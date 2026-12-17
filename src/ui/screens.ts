@@ -217,7 +217,7 @@ export function controlsHtml(input: Input, players: number): string {
     return [b.up[0], b.left[0], b.down[0], b.right[0]].filter(Boolean).map((c) => `<kbd>${keyLabel(c)}</kbd>`).join('');
   };
   const cols = players === 2 ? [0, 1] : [0];
-  return `<table class="controls">${players === 2 ? '<tr class="head"><td></td><td>P1 · Mây</td><td>P2 · Khôi</td></tr>' : ''}${rows
+  return `<table class="controls">${players === 2 ? `<tr class="head"><td></td><td>P1 · ${t('char.may')}</td><td>P2 · ${t('char.khoi')}</td></tr>` : ''}${rows
     .filter(([a]) => !(players === 2 && a === 'swap'))
     .map(([a, k]) => `<tr><td>${t(k)}</td>${cols.map((p) => `<td>${keys(p, a) || '—'}</td>`).join('')}</tr>`)
     .join('')}</table>`;
