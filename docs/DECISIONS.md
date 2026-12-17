@@ -39,10 +39,10 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 
 ## Art + feel pass (lighting, surroundings, tap-to-work, story voice)
 - Lighting: ACES filmic tone mapping, warm key + cool fill + darker hemisphere ground, deeper checker floor, CSS vignette.
-- Surroundings (src/render/surround.ts): shop floor with display case + seated customers, passers-by, street of shophouses behind, sidewalks, seasonal decor by real month (Noel 12, Tết 1–2, Trung thu 9–10, else bunting). Static parts are merged per material to limit draw calls (kitchen room + non-animated stations are baked too: level 1-3 went 1163 → 479 draw calls).
+- Surroundings (src/render/surround.ts): shop floor with display case + seated customers, passers-by, street of shophouses behind, sidewalks, seasonal decor by real month (Noel 12, Tết 1–2, Trung thu 9–10, else bunting). Static parts are merged per material to limit draw calls (kitchen room + non-animated stations are baked too: level 1-3 went 1163 → ~700 draw calls (animated stations stay live; only their cabinets are merged)).
 - Tap to work: one press latches the chef onto timed station work (sift/chop/wash…); walking off or finishing releases it. Mash tools still count taps.
 - Held ingredients use the crate-icon size (×1.6) so they don't shrink when picked up.
 - Holding dirty plates + interacting with a dirty pile/return shelf grabs the whole pile.
 - Sifter sits on a mixing bowl (item anchor raised).
 - World 1 dialogue rewritten: plain speech, no punchlines; clues unchanged.
-- Deferred: removable mixer bowl (needs a new carryable container + recipe flow).
+- Mixer bowl is carryable: empty-hand pick lifts it with its contents (hand-food outputs like dough still come out bare-handed). A bowl on a counter takes more ingredients but only mixes back on the stand; pour into a tin/pot from the bowl. A bowl-less stand refuses food.

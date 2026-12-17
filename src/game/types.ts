@@ -22,7 +22,7 @@ export type StationType =
   | 'bin';
 
 export type ContainerType = 'plate' | 'tin' | 'tray' | 'pot' | 'peel' | 'dish' | 'cup' | 'piping';
-export type ItemType = 'food' | ContainerType | 'dirty' | 'extinguisher' | 'torch';
+export type ItemType = 'food' | ContainerType | 'dirty' | 'extinguisher' | 'torch' | 'bowl';
 
 export interface Item {
   uid: number;
@@ -41,6 +41,8 @@ export interface Item {
   flip: number;
   /** coffee machine: brewing started */
   brewing?: boolean;
+  /** bowl lifted off a mixer: the mixer's state travels with it (contents mirrors it for display) */
+  mix?: MixerState;
 }
 
 export interface MixerState {
@@ -48,6 +50,8 @@ export interface MixerState {
   out: string | null;
   progress: number;
   time: number;
+  /** the bowl has been carried off the stand */
+  away?: boolean;
 }
 
 export interface Station {

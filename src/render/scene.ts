@@ -148,6 +148,8 @@ export class SceneView {
     this.particles.forEach((p) => p.mesh.removeFromParent());
     this.particles = [];
     this.buildRoom(game);
+    // room pieces only (taken before stations are added: animated stations must stay live)
+    const roomParts = this.world.children.filter((o) => o.name !== 'cat' && o !== this.surround?.group);
     for (const st of game.stations) {
       const v = stationView(st);
       v.group.position.set(st.x, 0, st.y);
@@ -156,8 +158,7 @@ export class SceneView {
       this.stationViews.set(st.id, v);
     }
     // one merged mesh per material for the room and every station that never animates
-    const roomParts = this.world.children.filter((o) => o.name !== 'cat' && o !== this.surround?.group);
-    const staticStations = [...this.stationViews.values()].filter((v) => !v.update).map((v) => v.group);
+    const staticStations = [...this.stationViews.values()].flatMap((v) => (v.update ? v.group.children.filter((c) => c.userData.static) : [v.group]));
     const baked = new THREE.Group();
     this.world.add(baked);
     bakeStatic([...roomParts, ...staticStations], baked);

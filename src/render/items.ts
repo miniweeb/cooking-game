@@ -257,6 +257,21 @@ function tinModel(contents: string[]): THREE.Group {
   return g;
 }
 
+/** The mixer's steel bowl, carried around: mixed product as one smooth fill, loose ingredients as dollops. */
+function bowlModel(contents: string[], mixed: boolean): THREE.Group {
+  const g = new THREE.Group();
+  g.add(at(cyl(0.24, 0.15, 0.24, PAL.metal, 22), 0, 0.12, 0));
+  g.add(at(torus(0.24, 0.014, PAL.metal), 0, 0.24, 0).rotateX(Math.PI / 2));
+  for (const sx of [-1, 1]) g.add(at(torus(0.05, 0.012, PAL.metal, Math.PI), sx * 0.26, 0.18, 0).rotateZ(sx * -Math.PI / 2));
+  if (mixed && contents[0]) g.add(at(sph(0.22, FOOD_LOOK[contents[0]]?.c1 ?? 0xffffff, 16), 0, 0.21, 0, [1, 0.3, 1]));
+  else
+    contents.forEach((c, i) => {
+      const a = (i / Math.max(1, contents.length)) * Math.PI * 2;
+      g.add(at(sph(0.08, FOOD_LOOK[c]?.c1 ?? 0xffffff, 10), Math.cos(a) * 0.08, 0.2, Math.sin(a) * 0.08, [1, 0.6, 1]));
+    });
+  return g;
+}
+
 function trayModel(contents: string[]): THREE.Group {
   const g = new THREE.Group();
   g.add(at(rbox(0.56, 0.04, 0.42, 0.02, 0x8a97a3), 0, 0.02, 0));
@@ -412,6 +427,8 @@ export function itemModel(it: Item): THREE.Group {
       return torchModel();
     case 'plate':
       return plateModel(it.contents);
+    case 'bowl':
+      return bowlModel(it.contents, !!it.mix?.out);
     case 'dirty': {
       const g = new THREE.Group();
       for (let i = 0; i < Math.min(it.count, 6); i++) {

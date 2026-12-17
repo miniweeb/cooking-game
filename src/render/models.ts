@@ -19,6 +19,8 @@ function counterBase(color = PAL.counterBody, top = PAL.counterTop): THREE.Group
   g.add(at(rbox(1.0, 0.12, 1.0, 0.04, top), 0, COUNTER_H - 0.06, 0));
   // little front panel detail
   g.add(at(rbox(0.7, 0.38, 0.02, 0.01, PAL.counterSide), 0, 0.4, 0.49));
+  // the cabinet never moves: safe to merge even when the station on top animates
+  for (const c of g.children) c.userData.static = true;
   return g;
 }
 
@@ -127,8 +129,9 @@ export function stationView(st: Station): StationView {
           const mixing = m.progress > 0 && !m.out;
           head.rotation.z = mixing ? Math.sin(t * 40) * 0.04 : 0;
           head.position.y = COUNTER_H + 0.62 + (mixing ? Math.abs(Math.sin(t * 25)) * 0.02 : 0);
+          bowl.visible = !m.away;
           const n = m.out ? 3 : m.contents.length;
-          fill.visible = n > 0;
+          fill.visible = n > 0 && !m.away;
           fill.position.y = COUNTER_H + 0.24 + n * 0.025;
           const c = m.out === 'batter' ? PAL.batter : m.out === 'cream_whipped' ? 0xfffbf2 : m.contents.includes('egg') ? 0xffe08a : 0xf3ead8;
           fillMat.color.setHex(c);

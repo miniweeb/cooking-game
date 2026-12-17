@@ -459,8 +459,10 @@ export class Game {
     if (st.fire > 0) return false;
     if (st.item) return true;
     switch (st.type) {
-      case 'mixer':
-        return !!st.mixer?.out && !!FOODS[st.mixer.out]?.hand;
+      case 'mixer': {
+        const m = st.mixer;
+        return !!m && !m.away && (!!m.out || m.contents.length > 0);
+      }
       case 'crate':
         return true;
       case 'plates':
@@ -482,10 +484,25 @@ export class Game {
       return true;
     }
     switch (st.type) {
-      case 'mixer':
-        chef.held = this.makeItem('food', st.mixer!.out!);
-        st.mixer!.out = null;
-        st.mixer!.progress = 0;
+      case 'mixer': {
+        const m = st.mixer!;
+        if (m.out && FOODS[m.out]?.hand) {
+          chef.held = this.makeItem('food', m.out);
+          m.out = null;
+          m.progress = 0;
+          return true;
+        }
+        // lift the whole bowl off the stand, mid-mix or finished
+        const b = this.makeItem('bowl');
+        b.mix = { contents: [...m.contents], out: m.out, progress: m.progress, time: m.time };
+        syncBowl(b);
+        chef.held = b;
+        m.contents = [];
+        m.out = null;
+        m.progress = 0;
+        m.away = true;
+        return true;
+      }
         return true;
       case 'crate':
         chef.held = this.makeItem('food', st.food);
@@ -513,6 +530,18 @@ export class Game {
     const h = chef.held!;
     if (st.fire > 0) return false;
     if (st.type === 'serve') return this.serve(chef, st);
+    if (h.type === 'bowl') return this.placeBowl(chef, h, st);
+    if (st.item?.type === 'bowl' && isContainer(h)) {
+      // scoop the finished mix from a bowl on the counter
+      const mx = st.item.mix!;
+      if (mx.out && this.containerTake(h, mx.out)) {
+        mx.out = null;
+        mx.progress = 0;
+        syncBowl(st.item);
+        return true;
+      }
+      return false;
+    }
     if (st.type === 'mixer' && isContainer(h)) {
       const m = st.mixer!;
       if (m.out && this.containerTake(h, m.out)) {
@@ -533,6 +562,47 @@ export class Game {
       return false;
     }
     if (this.insert(st, h)) {
+      chef.held = null;
+      return true;
+    }
+    return false;
+  }
+
+  private placeBowl(chef: Chef, b: Item, st: Station): boolean {
+    const mx = b.mix!;
+    if (st.type === 'mixer') {
+      const m = st.mixer!;
+      if (!m.away) return false;
+      Object.assign(m, { contents: [...mx.contents], out: mx.out, progress: mx.progress, time: mx.time, away: false });
+      chef.held = null;
+      return true;
+    }
+    if (st.type === 'bin') {
+      if (!mx.out && !mx.contents.length) return false;
+      mx.contents = [];
+      mx.out = null;
+      mx.progress = 0;
+      syncBowl(b);
+      this.emit({ type: 'trash', station: st.id });
+      return false;
+    }
+    if (st.item) {
+      // pour the finished mix into a tin/pot sitting there, or tip a loose ingredient in
+      const t = st.item;
+      if (isContainer(t) && mx.out && this.containerTake(t, mx.out)) {
+        mx.out = null;
+        mx.progress = 0;
+        syncBowl(b);
+        return true;
+      }
+      if (t.type === 'food' && bowlAdd(b, t.food!)) {
+        st.item = null;
+        return true;
+      }
+      return false;
+    }
+    if (st.type === 'counter') {
+      st.item = b;
       chef.held = null;
       return true;
     }
@@ -581,6 +651,7 @@ export class Game {
   insert(st: Station, it: Item): boolean {
     if (st.fire > 0) return false;
     // food onto a container sitting on the station
+    if (st.item?.type === 'bowl' && it.type === 'food') return bowlAdd(st.item, it.food!);
     if (st.item && it.type === 'food' && isContainer(st.item)) {
       return this.containerTake(st.item, it.food!);
     }
@@ -604,7 +675,7 @@ export class Game {
         return true;
       case 'mixer': {
         const m = st.mixer!;
-        if (it.type !== 'food') return false;
+        if (it.type !== 'food' || m.away) return false;
         if (m.out) {
           // chain mixing: a finished product can be mixed further (meringue + almond...)
           if (!mixerAccepts([m.out], it.food!)) return false;
@@ -870,7 +941,7 @@ export class Game {
 
   private updateMixer(st: Station, dt: number) {
     const m = st.mixer!;
-    if (m.out || st.fire > 0) return;
+    if (m.out || m.away || st.fire > 0) return;
     const rule = mixMatch(m.contents);
     if (!rule) return;
     m.time = rule.time;
@@ -1076,6 +1147,28 @@ export class Game {
     }
     return null;
   }
+}
+
+/** Keep a bowl's display contents in step with its mixer state. */
+function syncBowl(b: Item): void {
+  const m = b.mix!;
+  b.contents = m.out ? [m.out] : [...m.contents];
+}
+
+/** Tip an ingredient into a carried bowl (same rules as the mixer). */
+function bowlAdd(b: Item, food: string): boolean {
+  const m = b.mix!;
+  if (m.out) {
+    if (!mixerAccepts([m.out], food)) return false;
+    m.contents = [m.out, food];
+    m.out = null;
+  } else {
+    if (!mixerAccepts(m.contents, food)) return false;
+    m.contents.push(food);
+  }
+  m.progress = 0;
+  syncBowl(b);
+  return true;
 }
 
 export function isContainer(it: Item | null | undefined): it is Item {

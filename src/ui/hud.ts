@@ -217,7 +217,7 @@ export class Hud {
       const bubbleKey = `b${st.id}`;
       let contents: string[] = [];
       if (st.type === 'mixer' && st.mixer) contents = st.mixer.out ? [st.mixer.out] : st.mixer.contents;
-      else if (st.item && (st.item.type === 'plate' || st.item.type === 'tin') && st.item.contents.length) contents = st.item.contents;
+      else if (st.item && (st.item.type === 'plate' || st.item.type === 'tin' || st.item.type === 'bowl') && st.item.contents.length) contents = st.item.contents;
       if (contents.length) {
         live.add(bubbleKey);
         const el = this.bar(bubbleKey, 'bubble');

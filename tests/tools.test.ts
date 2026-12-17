@@ -30,6 +30,10 @@ function face(g: Game, s: Station) {
   throw new Error('no access');
 }
 
+/** An empty counter the chef can stand next to. */
+const freeCounter = (g: Game) =>
+  g.stations.find((s) => s.type === 'counter' && !s.item && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !g.solid(s.x + dx, s.y + dy)))!;
+
 describe('tool mechanics', () => {
   it('rolling pin needs repeated taps, holding does nothing', () => {
     const g = mk();
@@ -144,6 +148,53 @@ describe('tool mechanics', () => {
     expect(g.insert(m, g.makeItem('food', 'almond_sifted'))).toBe(true);
     run(g, 60 * 3.2);
     expect(m.mixer!.out).toBe('macaron_batter');
+  });
+
+  it('mixer bowl can be carried off, filled on a counter, and mixed again', () => {
+    const g = mk();
+    const m = st(g, 'mixer');
+    g.insert(m, g.makeItem('food', 'egg'));
+    face(g, m);
+    run(g, 1, { pick: true });
+    const bowl = g.chefs[0].held!;
+    expect(bowl.type).toBe('bowl');
+    expect(bowl.contents).toEqual(['egg']);
+    expect(m.mixer!.away).toBe(true);
+    // a bowl-less stand neither mixes nor accepts food
+    expect(g.insert(m, g.makeItem('food', 'sugar'))).toBe(false);
+    // set it on a counter and tip sugar in there
+    const counter = freeCounter(g);
+    face(g, counter);
+    run(g, 1, { pick: true });
+    expect(counter.item).toBe(bowl);
+    expect(g.insert(counter, g.makeItem('food', 'sugar'))).toBe(true);
+    expect(bowl.contents).toEqual(['egg', 'sugar']);
+    run(g, 60 * 5);
+    expect(bowl.mix!.out).toBeNull(); // no mixing off the stand
+    run(g, 1, { pick: true });
+    face(g, m);
+    run(g, 1, { pick: true });
+    expect(m.mixer!.away).toBe(false);
+    run(g, 60 * 4.2);
+    expect(m.mixer!.out).toBe('meringue');
+  });
+
+  it('finished batter is poured from a carried bowl into a tin', () => {
+    const g = mk();
+    const m = st(g, 'mixer');
+    m.mixer!.out = 'batter';
+    face(g, m);
+    run(g, 1, { pick: true });
+    const bowl = g.chefs[0].held!;
+    expect(bowl.contents).toEqual(['batter']);
+    const counter = freeCounter(g);
+    const tin = g.makeItem('tin');
+    counter.item = tin;
+    face(g, counter);
+    run(g, 1, { pick: true });
+    expect(tin.contents).toEqual(['batter']);
+    expect(bowl.contents).toEqual([]);
+    expect(g.chefs[0].held).toBe(bowl);
   });
 
   it('turntable frosts sponge + cream on a plate', () => {
