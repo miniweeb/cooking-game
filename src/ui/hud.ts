@@ -72,6 +72,8 @@ export class Hud {
 
   reset(): void {
     this.starsKey = '';
+    this.guideEl?.classList.remove('show');
+    this.guideKey = '';
     this.ordersEl.innerHTML = '';
     this.markers.innerHTML = '';
     this.orderCards.clear();
@@ -162,6 +164,7 @@ export class Hud {
   }
 
   update(game: Game, view: SceneView, dt: number): void {
+    this.root.classList.toggle('practice', !!game.practice);
     // orders
     game.orders.forEach((o, i) => {
       let card = this.orderCards.get(o.uid);
@@ -251,7 +254,7 @@ export class Hud {
       }
     });
     for (const [k, el] of this.bars) {
-      if (!live.has(k)) {
+      if (!live.has(k) && k !== 'guideArrow') {
         el.remove();
         this.bars.delete(k);
       }
@@ -260,6 +263,35 @@ export class Hud {
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0) this.toastEl.classList.remove('show');
+    }
+  }
+
+  private guideEl: HTMLElement | null = null;
+  private guideKey = '';
+
+  /** Practice / tutorial hint card plus a bouncing arrow over the target station. */
+  setGuide(html: string | null, target: { x: number; y: number } | null, view: SceneView): void {
+    if (!this.guideEl) {
+      this.guideEl = document.createElement('div');
+      this.guideEl.className = 'guide';
+      this.root.appendChild(this.guideEl);
+    }
+    if (html === null) {
+      this.guideEl.classList.remove('show');
+      this.guideKey = '';
+    } else if (html !== this.guideKey) {
+      this.guideKey = html;
+      this.guideEl.innerHTML = html;
+      this.guideEl.classList.remove('show', 'flash');
+      void this.guideEl.offsetWidth;
+      this.guideEl.classList.add('show', 'flash');
+    }
+    const arrow = this.bar('guideArrow', 'guide-arrow');
+    if (!arrow.innerHTML) arrow.innerHTML = '<span>▼</span>';
+    arrow.style.display = target && html !== null ? '' : 'none';
+    if (target) {
+      const p = view.project(target.x, COUNTER_H + 1.5, target.y);
+      arrow.style.transform = `translate(${p.x}px, ${p.y}px)`;
     }
   }
 

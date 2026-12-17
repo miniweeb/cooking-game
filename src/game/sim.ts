@@ -67,10 +67,13 @@ export interface GameOptions {
   /** chefs in the kitchen (default: max(2, players)); 1 = solo chef */
   chefs?: number;
   characters?: string[];
+  /** untimed practice of one recipe: no clock, no expiry, ends after one delivery */
+  practice?: string;
 }
 
 export class Game {
   readonly level: LevelData;
+  readonly practice: string | null;
   readonly width: number;
   readonly height: number;
   readonly grid: (Station | null)[][];
@@ -97,6 +100,7 @@ export class Game {
 
   constructor(level: LevelData, opts: GameOptions = {}) {
     this.level = level;
+    this.practice = opts.practice ?? null;
     this.rng = new Rng(opts.seed ?? 1234);
     this.height = level.layout.length;
     this.width = Math.max(...level.layout.map((r) => r.length));
@@ -215,7 +219,7 @@ export class Game {
     this.events = [];
     this.time += dt;
     const prevLeft = this.timeLeft;
-    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    if (!this.practice) this.timeLeft = Math.max(0, this.timeLeft - dt);
     if (prevLeft > TUNING.timeWarn && this.timeLeft <= TUNING.timeWarn) this.emit({ type: 'timeWarn' });
 
     // player -> chef mapping & swap
@@ -952,6 +956,11 @@ export class Game {
   }
 
   private updateOrders(dt: number) {
+    if (this.practice) {
+      if (!this.orders.length && !this.delivered) this.spawnOrder(this.practice);
+      if (this.delivered && !this.ended) this.ended = true;
+      return;
+    }
     for (const o of this.orders) o.timeLeft -= dt;
     const expired = this.orders.filter((o) => o.timeLeft <= 0);
     for (const o of expired) {
@@ -973,10 +982,10 @@ export class Game {
     }
   }
 
-  private spawnOrder() {
-    const recipe = this.rng.pick(this.level.orders.pool);
+  private spawnOrder(forced?: string) {
+    const recipe = forced ?? this.rng.pick(this.level.orders.pool);
     const t = RECIPES[recipe].time;
-    const parts = this.level.orders.variants ? this.rng.pick(recipeVariants(recipe)) : defaultParts(recipe);
+    const parts = this.level.orders.variants && !forced ? this.rng.pick(recipeVariants(recipe)) : defaultParts(recipe);
     const o: Order = { uid: this.uid++, recipe, parts, timeLeft: t, timeTotal: t };
     this.orders.push(o);
     this.emit({ type: 'orderNew', order: o.uid, recipe });

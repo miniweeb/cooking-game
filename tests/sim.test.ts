@@ -102,3 +102,30 @@ describe('party sizes', () => {
     expect(g.chefs[2].character).toBe('teo');
   });
 });
+
+import { nextStep } from '../src/game/guide';
+describe('practice & guide', () => {
+  it('practice has no clock, one order, and ends after one delivery', () => {
+    const g = new Game(LEVELS['1-1'], { seed: 3, practice: 'cream_cake' });
+    steps(g, 60 * 5);
+    expect(g.timeLeft).toBe(LEVELS['1-1'].duration);
+    expect(g.orders.map((o) => o.recipe)).toEqual(['cream_cake']);
+    const first = nextStep(g);
+    expect(first?.kind).toBe('crate');
+    const done = simulate(g);
+    expect(done.ended).toBe(true);
+    expect(done.delivered).toBe(1);
+    expect(done.score).toBeGreaterThan(0);
+  });
+  it('guide points somewhere sensible for every new recipe of world 1', () => {
+    for (const id of ['1-2', '1-3']) {
+      for (const r of LEVELS[id].newRecipes ?? []) {
+        const g = new Game(LEVELS[id], { seed: 1, practice: r });
+        steps(g, 2);
+        const s = nextStep(g);
+        expect(s, `${id} ${r}`).not.toBeNull();
+        expect(s && 'station' in s ? s.station : null, `${id} ${r}`).not.toBeNull();
+      }
+    }
+  });
+});

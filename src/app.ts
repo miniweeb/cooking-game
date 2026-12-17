@@ -11,7 +11,9 @@ import type { GameEvent, PlayerInput } from './game/types';
 import { SceneView } from './render/scene';
 import { Hud } from './ui/hud';
 import { SaveStore } from './core/save';
-import { Panel, briefHtml, langLabel, navHint, resultHtml, titleHtml } from './ui/screens';
+import { Panel, bindLabel, briefHtml, langLabel, navHint, resultHtml, titleHtml } from './ui/screens';
+import { icon } from './ui/icons';
+import { nextStep } from './game/guide';
 import { defaultSettings, sanitizeSettings, type GameSettings } from './core/settings';
 import { StoryView } from './ui/storyView';
 import { scenesAfter, scenesBefore, worldScenes } from './game/story';
@@ -28,6 +30,8 @@ export class App implements MenuHost {
   private deviceSig = '';
   private rebuild: (() => void) | null = null;
   private story!: StoryView;
+  private practiceDone = false;
+  private movedFrom: { x: number; y: number } | null = null;
   private view: SceneView;
   private hud: Hud;
   ui: HTMLElement;
@@ -199,7 +203,7 @@ export class App implements MenuHost {
     });
   }
 
-  private startBrief() {
+  private newGame(practice?: string) {
     const party = this.settings.party;
     const players = party.players;
     this.input.seats = players === 1 ? [] : party.devices.slice(0, players).map((d) => [d]);
@@ -207,17 +211,48 @@ export class App implements MenuHost {
       seed: (Math.random() * 1e9) | 0,
       players,
       chefs: players === 1 ? party.soloChefs : players,
+      practice,
     });
     this.view.build(this.game);
     this.bot = this.params.has('bot') ? new Bot(this.game, 0) : null;
+    this.practiceDone = false;
+    this.movedFrom = null;
+  }
+
+  private startBrief() {
+    this.newGame();
     this.showBrief();
+  }
+
+  /** Recipes this level offers as an untimed practice run (1-1: the tutorial). */
+  private practiceRecipes(): string[] {
+    const lv = LEVELS[this.levelId];
+    if (!lv) return [];
+    if (lv.id === '1-1') return [lv.orders.pool[0]];
+    return lv.newRecipes ?? [];
+  }
+
+  private startPractice(recipe: string) {
+    this.newGame(recipe);
+    this.beginCountdown();
   }
 
   private showBrief() {
     const back = () => (this.levelId === 'lab' ? this.showTitle() : this.showLevels());
     this.screen('brief', (focus) => {
+      const seen = this.save.slot()?.briefsSeen ?? [];
+      const practice = this.practiceRecipes().map((r) => {
+        const fresh = !seen.includes(`practice:${r}`);
+        return {
+          label: this.levelId === '1-1' ? `🎓 ${t('brief.tutorial')}` : `🧁 ${t('brief.practice', { recipe: t(`recipe.${r}`) })}`,
+          action: () => this.startPractice(r),
+          cls: fresh ? 'primary' : '',
+        };
+      });
+      const firstPractice = practice.some((p) => p.cls === 'primary');
       const p = new Panel(this.ui, 'brief-panel', briefHtml(LEVELS[this.levelId], this.input, this.players, this.settings.party.soloChefs), [
-        { label: t('brief.start'), action: () => this.beginCountdown(), cls: 'primary' },
+        ...practice,
+        { label: t('brief.start'), action: () => this.beginCountdown(), cls: firstPractice ? '' : 'primary' },
         { label: t('menu.back'), action: back },
       ], { horizontal: true, focus });
       p.onBack = back;
@@ -241,7 +276,9 @@ export class App implements MenuHost {
     this.screen('pause', (focus) => {
       const p = new Panel(this.ui, 'pause', `<h2>${t('pause.title')}</h2>`, [
         { label: t('pause.resume'), action: () => this.resume(), cls: 'primary' },
-        { label: t('pause.restart'), action: () => this.restart() },
+        ...(this.game?.practice
+          ? [{ label: t('pause.quitPractice'), action: () => (audio.stopMusic(), this.startBrief()) }]
+          : [{ label: t('pause.restart'), action: () => this.restart() }]),
         { label: t('pause.brief'), action: () => this.showPauseBrief() },
         { label: t('menu.settings'), action: () => this.showSettings(() => this.showPause()) },
         { label: langLabel(), action: () => setLang(getLang() === 'vi' ? 'en' : 'vi') },
@@ -343,7 +380,18 @@ export class App implements MenuHost {
           first = false;
           this.acc -= STEP;
         }
-        if (g.ended && !this.resultShown) {
+        if (g.practice) this.updateGuide(g);
+        if (g.ended && g.practice) {
+          if (!this.practiceDone) {
+            this.practiceDone = true;
+            this.hud.toast(t('guide.done'), 'good', 2);
+            this.save.mark('briefsSeen', `practice:${g.practice}`);
+            setTimeout(() => {
+              audio.stopMusic();
+              this.startBrief();
+            }, 2200);
+          }
+        } else if (g.ended && !this.resultShown) {
           this.resultShown = true;
           setTimeout(() => {
             const after = g.stars() > 0 && !this.bot && this.levelId !== 'lab' ? scenesAfter(this.levelId) : [];
@@ -361,6 +409,38 @@ export class App implements MenuHost {
     }
     this.input.endFrame();
     requestAnimationFrame((t2) => this.frame(t2));
+  }
+
+  /** Practice / tutorial hint for the next step of the order. */
+  private updateGuide(g: Game) {
+    const lower = (x: string) => (getLang() === 'vi' ? x.charAt(0).toLowerCase() + x.slice(1) : x.toLowerCase());
+    const dev = this.input.lastDevice === 'gamepad' ? ('pad0' as const) : ('kb0' as const);
+    const keys = {
+      pick: bindLabel(this.input, dev, 'pick'),
+      use: bindLabel(this.input, dev, 'use'),
+      move: dev === 'pad0' ? `<kbd class="pad">${t('ctl.stick')}</kbd>` : ['up', 'left', 'down', 'right'].map((a) => bindLabel(this.input, dev, a as 'up')).join(''),
+    };
+    const c = g.chefs[g.control[0]];
+    if (!this.movedFrom) this.movedFrom = { x: c.x, y: c.y };
+    const tutorial = this.levelId === '1-1';
+    const head = `<div class="g-head">${t(tutorial ? 'guide.tutorial' : 'guide.title', { recipe: t(`recipe.${g.practice}`) })}</div>`;
+    let body = '';
+    let target: { x: number; y: number } | null = null;
+    if (tutorial && Math.hypot(c.x - this.movedFrom.x, c.y - this.movedFrom.y) < 1.5) {
+      body = t('guide.move', keys);
+    } else {
+      const st = nextStep(g);
+      if (!st) return this.hud.setGuide(null, null, this.view);
+      target = st.station;
+      if (st.kind === 'crate') body = `${icon(st.food, 'icon')} ${t('guide.crate', { ...keys, food: lower(t(`food.${st.food}`)) })}`;
+      else if (st.kind === 'tool') {
+        const how = `guide.how.${st.tool}`;
+        const howTxt = t(how, keys);
+        body = `${icon(st.food, 'icon')} ${t('guide.tool', { food: lower(t(`food.${st.food}`)), tool: lower(t(`station.${st.tool}`)) })}${howTxt !== how ? `<br><small>${howTxt}</small>` : ''}`;
+      } else if (st.kind === 'plate') body = `${icon('t_plate', 'icon')} ${t('guide.plate', { foods: st.foods.map((f) => lower(t(`food.${f}`))).join(', ') })}`;
+      else body = `${icon('t_serve', 'icon')} ${t('guide.serve', keys)}`;
+    }
+    this.hud.setGuide(`${head}<div class="g-body">${body}</div><div class="g-sub">${t('guide.sub')}</div>`, target, this.view);
   }
 
   private handleEvents(events: GameEvent[]) {

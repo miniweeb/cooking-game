@@ -251,3 +251,21 @@ table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
 .story .text { margin: .1em 0 .3em; min-height: 2.7em; line-height: 1.35; font-weight: 600; }
 .story .foot { display: flex; justify-content: space-between; align-items: center; font-size: .65em; opacity: .85; }
 .story .btn.skip { min-width: 0; font-size: 1em; padding: .1em 1em; }
+
+/* ---------- practice / tutorial guide */
+.guide {
+  position: absolute; right: .8em; top: .8em; width: min(24em, 40vw); background: #fff; border: 3px solid var(--ink); border-radius: 18px;
+  box-shadow: 0 5px 0 rgba(58,43,63,.3); padding: .5em .8em .6em; opacity: 0; transform: translateY(-1em); transition: opacity .25s, transform .25s;
+}
+.guide.show { opacity: 1; transform: none; }
+.guide.flash { animation: guideFlash .6s; }
+@keyframes guideFlash { 30% { background: #fff3b0; } }
+.guide .g-head { font-weight: 800; color: var(--coral-d); font-size: .9em; }
+.guide .g-body { font-weight: 700; font-size: 1.05em; line-height: 1.35; margin: .2em 0; }
+.guide .g-body .icon { width: 1.8em; height: 1.8em; vertical-align: -.5em; }
+.guide .g-body small { font-weight: 600; font-size: .85em; opacity: .85; }
+.guide .g-sub { font-size: .75em; opacity: .6; }
+.marker.guide-arrow { translate: -50% -100%; font-size: 2.2em; color: var(--coral); -webkit-text-stroke: 2px var(--ink); }
+.marker.guide-arrow span { display: block; animation: arrowBob .7s ease-in-out infinite; }
+@keyframes arrowBob { 50% { transform: translateY(-.35em); } }
+.hud.practice .timer-box, .hud.practice .star-track { display: none; }
