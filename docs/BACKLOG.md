@@ -34,17 +34,17 @@
 - [x] Bồn rửa không đặt cạnh quầy giao; trạm trên tường trái/phải xoay theo hướng sàn
 - [x] Quầy giao món nổi bật (mái che sọc + cột)
 - [x] Nạp font trước khi dựng UI (tránh chữ Việt hiện font dự phòng)
-- [ ] Sảnh chọn người chơi: 1P chơi 1 nhân vật hoặc 2 nhân vật (đổi qua lại); 2–3 người: mỗi người bấm nút để vào (bàn phím trái, bàn phím phải, tay cầm 1/2), tối đa 3
-- [ ] Hiện mốc điểm 1/2/3 sao trên HUD (thanh điểm có vạch sao)
-- [ ] Cốt truyện hiện trước & sau mỗi thế giới (M4)
-- [ ] Làm thử món mới 1 lần, không tính giờ/điểm, trước màn có món mới
-- [ ] Nhập tên người chơi (theo hồ sơ)
-- [ ] Bảng thành tích (phục vụ 100 khách, 50 sao, …)
-- [ ] Đồng tiền thưởng → cửa hàng skin; thiết kế skin riêng cho từng nhân vật
+- [x] Sảnh chọn người chơi: 1P chơi 1 nhân vật hoặc 2 nhân vật (đổi qua lại); 2–3 người: mỗi người bấm nút để vào (bàn phím trái, bàn phím phải, tay cầm 1/2), tối đa 3
+- [x] Hiện mốc điểm 1/2/3 sao trên HUD (thanh điểm có vạch sao)
+- [x] Cốt truyện hiện trước & sau mỗi thế giới (M4)
+- [x] Làm thử món mới 1 lần, không tính giờ/điểm, trước màn có món mới
+- [x] Nhập tên người chơi (theo hồ sơ)
+- [x] Bảng thành tích (phục vụ 100 khách, 50 sao, …)
+- [x] Đồng tiền thưởng → cửa hàng skin; thiết kế skin riêng cho từng nhân vật
 - [ ] Chơi 2 máy qua "mã chia sẻ" (WebRTC P2P, trao đổi mã thủ công, không cần server) — nghiên cứu sau M5
 
 ## M4
-- [ ] Thế giới 1: 5 màn, cảnh truyện, tutorial tương tác 1-1, brief mỗi màn, sổ công thức, nhạc
+- [ ] Thế giới 1: [x] 5 màn, cảnh truyện mở/đóng, tutorial 1-1, brief, nhạc · [ ] sổ công thức trong pause, ký ức nhặt trong màn
 
 ## M5
 - [ ] TG2–6, cơ chế mới mỗi TG, boss, 2 kết, ký ức, Bếp sáng tạo, test bot 30 màn

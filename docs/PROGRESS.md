@@ -1,9 +1,9 @@
 # PROGRESS
 
 ## Trạng thái
-- Mốc hiện tại: **M2 xong** → bắt đầu **M3**
+- Mốc hiện tại: **M3 xong**, **M4 đang làm** (thế giới 1 đủ 5 màn + truyện)
 - Đang dở: —
-- Bước tiếp theo: M3 — menu chính đầy đủ (chọn slot, chọn màn), cài đặt, gán phím + tay cầm, 2 người, UI export/import save.
+- Bước tiếp theo: sổ công thức trong pause, ký ức nhặt trong màn, rồi M5 (TG2–6).
 
 ## Đã xong
 - M1: màn 1-1 chơi trọn vẹn với bánh kem (trơn / dâu).
@@ -25,10 +25,12 @@
 
 - M3 (phần lớn): tay cầm + gán phím + menu đầy đủ (chọn ngày, hồ sơ, cài đặt 3 tab), thông báo nổi, rung tay cầm theo sự kiện, `scripts/playtest-menus.mjs` giả lập tay cầm (rút ra giữa trận → tạm dừng).
 
+- Góp ý người chơi (đợt 1): camera chừa chỗ HUD, đi chéo mượt (nội suy), icon thùng to, nhạc trang chủ, slogan mới, bố trí bồn rửa/quầy giao, sảnh 1–3 người (1P: 1 hoặc 2 nhân vật; mỗi người chọn bàn phím trái/phải/tay cầm), vạch 1/2/3 sao trên HUD, làm thử món mới (không giờ, có chỉ dẫn từng bước), truyện mở/đóng thế giới (chân dung SVG 7 nhân vật × 8 cảm xúc), nhập tên, xu → tủ đồ 12 skin, bảng 14 thành tích.
+
 ## Vấn đề đã biết
-- **Chưa push được**: Claude chưa có quyền ghi repo (cần cài Claude GitHub App / kết nối GitHub). Commit đang nằm cục bộ.
 - ~600 draw call; cần gộp mesh tĩnh (M6).
 
 ## Nhật ký
 - 2026-12-17: Khởi tạo repo, GDD, STORY, BACKLOG, DECISIONS, GLOSSARY. Hoàn thành M1.
 - 2026-12-17: M2 xong. M3: input/menus/rebinding (52 test pass).
+- 2026-12-17: Xử lý góp ý người chơi; TG1 đủ 5 màn + truyện; tên/xu/thành tích/skin (67 test pass).
