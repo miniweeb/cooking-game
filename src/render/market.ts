@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { foodModel } from './items';
 import { chefView, type ChefSkin, type ChefView } from './models';
-import { PAL, at, box, cone, cyl, rbox, sph, torus } from './kit';
+import { PAL, at, box, cone, cyl, mat, rbox, setAutoDetail, sph, torus } from './kit';
 import { GATE_X, SHOPPERS, STALLS, growth, plantById, streetLayout, vendorOf, type Spot } from '../game/market';
 import type { GardenPlot } from '../core/save';
 import { animateNpc, catView, npcView, type CatView, type NpcLook, type NpcView } from './npc';
@@ -60,6 +60,11 @@ function sign(text: string, sub: string, bg: string, w = 2.1): THREE.Mesh {
   return new THREE.Mesh(new THREE.PlaneGeometry(w, (w * 160) / 512), new THREE.MeshBasicMaterial({ map: signTexture(text, sub, bg), transparent: true }));
 }
 
+setAutoDetail([0xf3e3c3, 0xe9d3ab], 'paving');
+setAutoDetail([0xd9b98c, 0xcfae80], 'speckle');
+setAutoDetail([0xffd6a5, 0xcaffbf, 0xa0c4ff, 0xffc6ff, 0xfdffb6, 0xbdb2ff, 0xffadad, 0x9bf6ff], 'plaster');
+setAutoDetail([0xc8553d], 'tile');
+setAutoDetail([0x6ab04c], 'leaf');
 const HOUSE_COLORS = [0xffd6a5, 0xcaffbf, 0xa0c4ff, 0xffc6ff, 0xfdffb6, 0xbdb2ff, 0xffadad, 0x9bf6ff];
 const POT_FLOWERS = [0x52b788, 0xff8fab, 0xffd166];
 
@@ -99,7 +104,7 @@ function shophouse(i: number): THREE.Group {
 /** Overflowing basket (thúng) of produce. */
 function basket(food: string): THREE.Group {
   const g = new THREE.Group();
-  g.add(at(cyl(0.34, 0.26, 0.22, 0xc98b54, 16), 0, 0.11, 0));
+  g.add(at(cyl(0.34, 0.26, 0.22, 0xc98b54, 16, mat(0xc98b54, { detail: 'wicker', repeat: 3 })), 0, 0.11, 0));
   const rim = at(torus(0.34, 0.03, 0x8d5a34), 0, 0.22, 0);
   rim.rotation.x = Math.PI / 2;
   g.add(rim);

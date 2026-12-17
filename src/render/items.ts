@@ -18,9 +18,13 @@ function shapeModel(l: Look): THREE.Group {
   const c2 = l.c2 ?? l.c1;
   switch (l.shape) {
     case 'sack': {
-      g.add(at(rbox(0.34, 0.36, 0.24, 0.1, l.c1), 0, 0.18, 0));
+      const burlap = mat(l.c1, { detail: 'fabric', repeat: 2 });
+      g.add(at(rbox(0.34, 0.36, 0.24, 0.1, l.c1, burlap), 0, 0.18, 0));
       g.add(at(box(0.35, 0.07, 0.25, c2), 0, 0.16, 0));
-      g.add(at(cone(0.12, 0.12, l.c1, 8), 0, 0.4, 0));
+      g.add(at(cone(0.12, 0.12, l.c1, 8, burlap), 0, 0.4, 0));
+      g.add(at(torus(0.07, 0.015, 0x8d5a34), 0, 0.36, 0).rotateX(Math.PI / 2));
+      g.add(at(cyl(0.06, 0.06, 0.01, 0xffffff, 14), 0, 0.26, 0.122).rotateX(Math.PI / 2));
+      g.add(at(cyl(0.035, 0.035, 0.012, c2, 10), 0, 0.26, 0.126).rotateX(Math.PI / 2));
       break;
     }
     case 'carton': {
@@ -28,11 +32,15 @@ function shapeModel(l: Look): THREE.Group {
       const roof = at(cone(0.17, 0.1, c2, 4), 0, 0.37, 0);
       roof.rotation.y = Math.PI / 4;
       g.add(roof, at(box(0.23, 0.08, 0.23, c2), 0, 0.15, 0));
+      g.add(at(cyl(0.035, 0.035, 0.04, c2, 10), 0.05, 0.4, 0.04));
+      g.add(at(box(0.12, 0.02, 0.005, 0xffffff), 0, 0.22, 0.113), at(box(0.08, 0.02, 0.005, 0xffffff), 0, 0.25, 0.113));
       break;
     }
     case 'block':
       g.add(at(rbox(0.34, 0.16, 0.24, 0.04, l.c1), 0, 0.08, 0));
       g.add(at(box(0.3, 0.02, 0.2, c2), 0, 0.165, 0));
+      g.add(at(box(0.35, 0.16, 0.012, c2), 0, 0.08, 0.002));
+      if (l.c1 === 0xffd166) for (const [x, y] of [[-0.08, 0.09], [0.06, 0.05], [0.1, 0.11]]) g.add(at(sph(0.025, 0xe9b949, 6), x, y, 0.12, [1, 1, 0.3]));
       break;
     case 'balls': {
       const n = l.n ?? 2;
@@ -40,7 +48,16 @@ function shapeModel(l: Look): THREE.Group {
         const a = (i / n) * Math.PI * 2;
         const r = n === 1 ? 0 : n <= 3 ? 0.08 : 0.1;
         const big = n === 1 ? 0.16 : n <= 3 ? 0.1 : 0.06;
-        g.add(at(sph(big, i % 2 ? c2 : l.c1, 12), Math.cos(a) * r, big, Math.sin(a) * r, n <= 2 ? [1, 1.2, 1] : 1));
+        const col = i % 2 ? c2 : l.c1;
+        const egg = l.c1 === 0xfff6e6;
+        g.add(at(sph(big, col, 12, egg ? mat(col, { detail: 'speckle' }) : undefined), Math.cos(a) * r, big, Math.sin(a) * r, n <= 2 ? [1, 1.2, 1] : 1));
+        if (l.c1 === 0xe63946)
+          for (let k = 0; k < 5; k++) {
+            const leaf = at(cone(0.025, 0.07, 0x4caf50, 4), Math.cos(a) * r + Math.cos(k * 1.26) * 0.03, big * 2.15, Math.sin(a) * r + Math.sin(k * 1.26) * 0.03);
+            leaf.rotation.set(Math.sin(k * 1.26) * 1.3, 0, -Math.cos(k * 1.26) * 1.3);
+            g.add(leaf);
+          }
+        if (l.c1 === 0xffb627) g.add(at(sph(0.05, 0x4caf50, 6, mat(0x4caf50, { detail: 'leaf' })), 0.05, 0.33, 0, [1.6, 0.3, 0.8]));
       }
       if (n === 1) g.add(at(cyl(0.03, 0.03, 0.06, 0x4caf50, 6), 0, 0.33, 0));
       break;
@@ -54,6 +71,12 @@ function shapeModel(l: Look): THREE.Group {
         const b = at(cone(0.09, 0.17, l.c1, 10), x, 0.1, z);
         b.rotation.x = Math.PI;
         g.add(b, at(cyl(0.07, 0.07, 0.03, c2, 6), x, 0.19, z));
+        for (let k = 0; k < 5; k++) {
+          const sep = at(cone(0.022, 0.08, c2, 4), x + Math.cos(k * 1.26) * 0.05, 0.195, z + Math.sin(k * 1.26) * 0.05);
+          sep.rotation.set(Math.sin(k * 1.26) * 1.4, 0, -Math.cos(k * 1.26) * 1.4);
+          g.add(sep);
+        }
+        g.add(at(cyl(0.01, 0.01, 0.05, 0x2d6a4f, 4), x, 0.23, z));
       }
       break;
     case 'pile': {
@@ -75,9 +98,14 @@ function shapeModel(l: Look): THREE.Group {
     case 'cake': {
       const frosted = l.c3 !== undefined;
       g.add(at(cyl(0.24, 0.24, 0.18, frosted ? c2 : l.c1, 20), 0, 0.09, 0));
-      g.add(at(cyl(0.245, 0.245, 0.03, frosted ? l.c1 : c2, 20), 0, 0.17, 0));
+      g.add(at(cyl(0.245, 0.245, 0.03, frosted ? l.c1 : c2, 20, frosted ? undefined : mat(c2, { detail: 'crust' })), 0, 0.17, 0));
       if (frosted) {
-        g.add(at(cyl(0.255, 0.255, 0.1, l.c1, 20), 0, 0.14, 0));
+        g.add(at(cyl(0.255, 0.255, 0.1, l.c1, 20, mat(l.c1, { detail: 'cream' })), 0, 0.14, 0));
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          g.add(at(sph(0.03, l.c1, 6), Math.cos(a) * 0.25, 0.02, Math.sin(a) * 0.25));
+          if (i % 3 === 0) g.add(at(sph(0.022, l.c1, 6), Math.cos(a) * 0.256, 0.11, Math.sin(a) * 0.256, [1, 1.8, 1]));
+        }
         for (let i = 0; i < 8; i++) {
           const a = (i / 8) * Math.PI * 2;
           g.add(at(cone(0.045, 0.08, l.c3!, 8), Math.cos(a) * 0.19, 0.22, Math.sin(a) * 0.19));
@@ -90,13 +118,19 @@ function shapeModel(l: Look): THREE.Group {
         [-0.1, 0],
         [0.1, 0.04],
       ]) {
-        g.add(at(cyl(0.1, 0.07, 0.12, c2, 10), x, 0.06, z));
-        g.add(at(sph(0.11, l.c1, 10), x, 0.13, z, [1, 0.7, 1]));
+        g.add(at(cyl(0.1, 0.07, 0.12, c2, 10, mat(c2, { detail: 'plank', repeat: 2 })), x, 0.06, z));
+        g.add(at(sph(0.11, l.c1, 10, mat(l.c1, { detail: 'sponge' })), x, 0.13, z, [1, 0.7, 1]));
+        g.add(at(sph(0.025, 0xe63946, 8), x, 0.215, z));
       }
       break;
     case 'donut':
       g.add(at(torus(0.13, 0.07, l.c1), 0, 0.07, 0).rotateX(Math.PI / 2));
       g.add(at(torus(0.13, 0.05, c2), 0, 0.1, 0).rotateX(Math.PI / 2));
+      for (let i = 0; i < 10; i++) {
+        const sp = at(box(0.03, 0.008, 0.008, [0xff70a6, 0x70d6ff, 0xffd670][i % 3]), Math.cos(i * 0.63) * 0.13, 0.15, Math.sin(i * 0.63) * 0.13);
+        sp.rotation.y = i;
+        g.add(sp);
+      }
       break;
     case 'croissant':
       for (let i = -2; i <= 2; i++) {

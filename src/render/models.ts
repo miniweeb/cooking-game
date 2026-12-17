@@ -375,10 +375,21 @@ export function chefView(character: string, playerColor: number, skin?: ChefSkin
   const body = new THREE.Group();
   root.add(body);
   // torso: rounded bean
-  body.add(at(sph(0.3, L.shirt, 16), 0, 0.42, 0, [1, 1.05, 0.9]));
-  body.add(at(cyl(0.29, 0.31, 0.12, L.apron, 16), 0, 0.3, 0.02, [1, 1, 0.92]));
-  body.add(at(rbox(0.32, 0.3, 0.06, 0.03, L.apron), 0, 0.42, 0.25));
+  const shirtM = mat(L.shirt, { detail: 'fabric', repeat: 2 });
+  const apronM = mat(L.apron, { detail: 'fabric', repeat: 1 });
+  body.add(at(sph(0.3, L.shirt, 16, shirtM), 0, 0.42, 0, [1, 1.05, 0.9]));
+  body.add(at(cyl(0.29, 0.31, 0.12, L.apron, 16, apronM), 0, 0.3, 0.02, [1, 1, 0.92]));
+  body.add(at(rbox(0.32, 0.3, 0.06, 0.03, L.apron, apronM), 0, 0.42, 0.25));
+  // apron details: front pocket with a stitched edge, neck strap, two buttons on the shirt
+  body.add(at(rbox(0.16, 0.08, 0.02, 0.01, L.apron, mat(L.apron, { detail: 'fabric', repeat: 3 })), 0, 0.36, 0.285));
+  body.add(at(box(0.15, 0.008, 0.005, 0xffffff), 0, 0.395, 0.297));
+  for (const x of [-0.12, 0.12]) {
+    const strap = at(cyl(0.015, 0.015, 0.24, L.apron, 6, apronM), x, 0.62, 0.2);
+    strap.rotation.z = x > 0 ? -0.5 : 0.5;
+    body.add(strap);
+  }
   body.add(at(sph(0.035, L.accent, 8), 0, 0.46, 0.29));
+  for (const y of [0.66, 0.6]) body.add(at(sph(0.016, 0xffffff, 6), 0.0, y, 0.27));
 
   const head = new THREE.Group();
   head.position.set(0, 0.98, 0);

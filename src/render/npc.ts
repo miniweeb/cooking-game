@@ -1,6 +1,6 @@
 // Market folk: vendors, shoppers and a cat. Same chunky proportions as the chefs, own looks.
 import * as THREE from 'three';
-import { PAL, at, box, cone, cyl, rbox, sph, torus } from './kit';
+import { PAL, at, box, cone, cyl, mat, rbox, sph, torus } from './kit';
 
 export interface NpcLook {
   skin: string;
@@ -33,9 +33,16 @@ export function npcView(look: NpcLook, scale = 1): NpcView {
   const body = new THREE.Group();
   root.add(body);
   const shirt = c(look.shirt);
-  body.add(at(sph(0.3, shirt, 14), 0, 0.44, 0, [1, 1.1, 0.9]));
-  body.add(at(cyl(0.27, 0.3, 0.2, c(look.pants), 14), 0, 0.22, 0));
-  if (look.apron) body.add(at(rbox(0.34, 0.4, 0.06, 0.03, c(look.apron)), 0, 0.36, 0.25));
+  body.add(at(sph(0.3, shirt, 14, mat(shirt, { detail: 'fabric', repeat: 2 })), 0, 0.44, 0, [1, 1.1, 0.9]));
+  body.add(at(cyl(0.27, 0.3, 0.2, c(look.pants), 14, mat(c(look.pants), { detail: 'knit', repeat: 2 })), 0, 0.22, 0));
+  // shirt buttons + a little breast pocket
+  for (const y of [0.62, 0.52, 0.42]) body.add(at(sph(0.015, 0xfaf3e0, 6), 0, y, 0.275));
+  body.add(at(box(0.09, 0.07, 0.01, shirt, mat(shirt, { detail: 'fabric', repeat: 3 })), 0.12, 0.6, 0.255));
+  if (look.apron) {
+    const am = mat(c(look.apron), { detail: 'fabric' });
+    body.add(at(rbox(0.34, 0.4, 0.06, 0.03, c(look.apron), am), 0, 0.36, 0.25));
+    body.add(at(rbox(0.2, 0.09, 0.02, 0.01, c(look.apron), am), 0, 0.28, 0.285));
+  }
   // collar
   body.add(at(torus(0.14, 0.035, shirt), 0, 0.72, 0.02, [1, 1, 0.6]));
 
@@ -55,7 +62,7 @@ export function npcView(look: NpcLook, scale = 1): NpcView {
   switch (look.hat) {
     case 'nonla': {
       head.add(at(sph(0.35, hair, 14), 0, 0.08, -0.04, [1, 0.8, 1]));
-      const hat = at(cone(0.62, 0.42, 0xf1dca7, 24), 0, 0.42, 0);
+      const hat = at(cone(0.62, 0.42, 0xf1dca7, 24, mat(0xf1dca7, { detail: 'wicker', repeat: 3 })), 0, 0.42, 0);
       head.add(hat);
       head.add(at(torus(0.5, 0.015, 0xd4b26a), 0, 0.27, 0, [1, 1, 1]).rotateX(Math.PI / 2));
       break;
@@ -96,7 +103,7 @@ export function npcView(look: NpcLook, scale = 1): NpcView {
   if (look.basket) {
     // woven shopping basket with produce peeking out, hangs off the right hand
     const b = new THREE.Group();
-    b.add(at(cyl(0.17, 0.13, 0.2, 0xc98b54, 12), 0, 0, 0));
+    b.add(at(cyl(0.17, 0.13, 0.2, 0xc98b54, 12, mat(0xc98b54, { detail: 'wicker', repeat: 2 })), 0, 0, 0));
     b.add(at(torus(0.16, 0.02, 0x8d5a34, Math.PI), 0, 0.1, 0));
     b.add(at(sph(0.07, 0xe8304a, 8), -0.05, 0.1, 0.02), at(sph(0.07, 0x80b918, 8), 0.06, 0.11, -0.02));
     b.position.set(0.05, -0.2, 0);

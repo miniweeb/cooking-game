@@ -1,6 +1,7 @@
 // Tiny modelling kit: cached toon materials and primitive geometries.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { detailTexture, hasCanvas, type Detail } from './detail';
 
 let gradient: THREE.DataTexture | null = null;
 function gradientMap(): THREE.DataTexture {
@@ -14,11 +15,20 @@ function gradientMap(): THREE.DataTexture {
 }
 
 const mats = new Map<string, THREE.Material>();
-export function mat(color: number | string, opts: { emissive?: number; transparent?: number } = {}): THREE.MeshToonMaterial {
-  const key = `${color}|${opts.emissive ?? ''}|${opts.transparent ?? ''}`;
+/** Colours that get a surface texture automatically (see detail.ts). */
+const AUTO_DETAIL: Record<number, Detail> = {};
+export function setAutoDetail(colors: number[], kind: Detail): void {
+  for (const c of colors) AUTO_DETAIL[c] = kind;
+}
+
+export function mat(color: number | string, opts: { emissive?: number; transparent?: number; detail?: Detail | 'none'; repeat?: number } = {}): THREE.MeshToonMaterial {
+  const hex = typeof color === 'number' ? color : new THREE.Color(color).getHex();
+  const detail = opts.detail === 'none' ? undefined : (opts.detail ?? AUTO_DETAIL[hex]);
+  const key = `${color}|${opts.emissive ?? ''}|${opts.transparent ?? ''}|${detail ?? ''}|${opts.repeat ?? 1}`;
   let m = mats.get(key) as THREE.MeshToonMaterial | undefined;
   if (!m) {
     m = new THREE.MeshToonMaterial({ color, gradientMap: gradientMap() });
+    if (detail && hasCanvas()) m.map = detailTexture(detail, opts.repeat ?? 1);
     if (opts.emissive !== undefined) {
       m.emissive = new THREE.Color(opts.emissive);
       m.emissiveIntensity = 1;
@@ -129,3 +139,18 @@ export const PAL = {
   skin: 0xf6c9a0,
   skin2: 0xe2ad84,
 };
+
+// surfaces that read better with texture: wood, counters, metal, food
+setAutoDetail([PAL.wood, PAL.woodDark, 0xd4a373, 0xc98b54, 0xbc8a5f, 0x8d5a34], 'wood');
+setAutoDetail([PAL.counterBody, PAL.counterSide], 'plank');
+setAutoDetail([PAL.counterTop, 0xfff3dc], 'stone');
+setAutoDetail([PAL.metal, PAL.metalDark, 0xaab4be, 0xb8c2cc, 0x5c677d, 0x7d8597, 0xadb5bd], 'metal');
+setAutoDetail([PAL.sponge, PAL.spongeDark, PAL.batter], 'sponge');
+setAutoDetail([PAL.strawberry], 'seeds');
+setAutoDetail([0x5e3a1e, 0x3e2512, 0x6b4423], 'soil');
+setAutoDetail([0x9ed98b, 0x8fce7a], 'grass');
+setAutoDetail([0x52b788, 0x40916c, 0x74c69d, 0x2d6a4f, PAL.leaf], 'leaf');
+setAutoDetail([0xe9a23b, 0xf6e2b3], 'crust');
+setAutoDetail([0xfffbf2, 0xffe5ec], 'cream');
+setAutoDetail([0xd9e8f5, 0xc9d3dc], 'metal');
+setAutoDetail([PAL.wall], 'plaster');

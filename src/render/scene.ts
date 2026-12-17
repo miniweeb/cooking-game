@@ -4,6 +4,7 @@ import type { Game } from '../game/sim';
 import type { Item, Station } from '../game/types';
 import { itemKey, itemModel, plateStack } from './items';
 import { PAL, at, box, cyl, mat, rbox, sph } from './kit';
+import { floorTexture } from './detail';
 import { COUNTER_H, chefView, flameView, stationView, type ChefSkin, type ChefView, type StationView } from './models';
 
 interface Particle {
@@ -188,19 +189,7 @@ export class SceneView {
     // checkered floor: one plane with a tiny nearest-filtered texture
     const W = g.width + 2;
     const H = g.height + 2;
-    const data = new Uint8Array(W * H * 4);
-    const ca = new THREE.Color(PAL.floorA);
-    const cb = new THREE.Color(PAL.floorB);
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const c = (x + y) % 2 === 0 ? ca : cb;
-        const i = ((H - 1 - y) * W + x) * 4;
-        data.set([c.r * 255, c.g * 255, c.b * 255, 255], i);
-      }
-    const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
-    tex.magFilter = THREE.NearestFilter;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.needsUpdate = true;
+    const tex = floorTexture(W, H, new THREE.Color(PAL.floorA), new THREE.Color(PAL.floorB));
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshToonMaterial({ map: tex }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set((g.width - 1) / 2, 0, (g.height - 1) / 2);
