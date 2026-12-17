@@ -41,6 +41,12 @@
 - [x] Nhập tên người chơi (theo hồ sơ)
 - [x] Bảng thành tích (phục vụ 100 khách, 50 sao, …)
 - [x] Đồng tiền thưởng → cửa hàng skin; thiết kế skin riêng cho từng nhân vật
+- [x] Font tiếng Việt lệch dấu → Baloo Bhai 2
+- [x] Trang chủ gọn: nút chính + hàng icon; slogan mới; bàn thấp hơn, camera xa hơn
+- [x] Nhạc ngay khi vào (nếu trình duyệt cho), không thì màn "nhấn phím bất kỳ"
+- [x] Chợ Mây: sạp nguyên liệu + dinh dưỡng + món ngoài đời
+- [x] Nhà vườn (mở sau ngày 1-3): trồng theo thời gian thật, thu hoạch ra xu
+- [ ] Nhà vườn: tưới cây, nông sản dùng làm thưởng trong bếp
 - [ ] Chơi 2 máy qua "mã chia sẻ" (WebRTC P2P, trao đổi mã thủ công, không cần server) — nghiên cứu sau M5
 
 ## M4

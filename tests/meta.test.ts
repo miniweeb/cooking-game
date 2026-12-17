@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptySlot, migrateSlot, cleanName } from '../src/core/save';
+import { SAVE_VERSION, emptySlot, migrateSlot, cleanName } from '../src/core/save';
 import { ACHIEVEMENTS, SKINS, applyRun, buySkin, coinsFor, skinOf, type RunResult } from '../src/game/meta';
 import en from '../src/data/i18n/en.json';
 
@@ -42,9 +42,10 @@ describe('meta progression', () => {
     for (const s of SKINS) expect(d[`skin.${s.id}`], s.id).toBeTruthy();
     for (const a of ACHIEVEMENTS) expect(d[`ach.${a.id}.name`] && d[`ach.${a.id}.desc`], a.id).toBeTruthy();
   });
-  it('v2 saves migrate to v3 with defaults; names are cleaned', () => {
+  it('v2 saves migrate to the current version with defaults; names are cleaned', () => {
     const s = migrateSlot({ v: 2, created: 1, levels: { '1-1': { stars: 1, best: 90, plays: 2 } }, coins: 'x', name: '<b>Mây</b>\u0007 rất rất rất dài dài' });
-    expect(s?.v).toBe(3);
+    expect(s?.v).toBe(SAVE_VERSION);
+    expect(s?.garden.size).toBe(3);
     expect(s?.coins).toBe(0);
     expect(s?.name.includes('<')).toBe(false);
     expect([...(s?.name ?? '')].length).toBeLessThanOrEqual(16);

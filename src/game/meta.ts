@@ -62,12 +62,7 @@ export function applyRun(slot: SlotData, r: RunResult): { coins: number; unlocke
   st.bestCombo = Math.max(st.bestCombo ?? 0, r.bestCombo);
   const coins = coinsFor(r);
   slot.coins += coins;
-  const unlocked = ACHIEVEMENTS.filter((a) => !slot.achievements.includes(a.id) && statValue(slot, a.stat) >= a.goal);
-  for (const a of unlocked) {
-    slot.achievements.push(a.id);
-    slot.coins += a.reward;
-  }
-  return { coins, unlocked };
+  return { coins, unlocked: grantAchievements(slot) };
 }
 
 export function skinOf(slot: SlotData | null, char: string): Skin {
@@ -86,4 +81,14 @@ export function buySkin(slot: SlotData, id: string): boolean {
   }
   slot.equipped[s.char] = id;
   return true;
+}
+
+/** Unlock every achievement whose goal is met (adds rewards); returns the new ones. */
+export function grantAchievements(slot: SlotData): Achievement[] {
+  const unlocked = ACHIEVEMENTS.filter((a) => !slot.achievements.includes(a.id) && statValue(slot, a.stat) >= a.goal);
+  for (const a of unlocked) {
+    slot.achievements.push(a.id);
+    slot.coins += a.reward;
+  }
+  return unlocked;
 }

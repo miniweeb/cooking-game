@@ -25,3 +25,6 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - M3: Gán phím = thay toàn bộ phím của hành động bằng 1 phím mới (đơn giản, dễ hiểu); Esc hủy trừ khi đang gán chính "Tạm dừng".
 - M3: Mở khóa ngày tiếp theo khi ngày trước có ≥ 1 sao; ngày chưa có dữ liệu hiện "Sắp ra lò".
 - 2026-12-17 — Font: gói @fontsource/baloo-2 đặt lệch dấu nặng và mất dấu huyền trên ê/ô. Đổi sang Baloo Bhai 2 (cùng thiết kế Baloo, dấu đúng). Đã thử Nunito nhưng trông nhạt.
+- 2026-12-17 — Chợ Mây thay cho bản đồ thế giới kiểu xe chạy: một con phố đi bộ, mỗi sạp là 1 nguyên liệu, mở khi người chơi mở được ngày đầu tiên dùng nguyên liệu đó. Đứng gần sạp sẽ hiện dinh dưỡng / 100 g (bảng thực phẩm thông dụng, số làm tròn, có ghi "ước tính" với món thay đổi theo hãng), món ngoài đời và một mẹo nhỏ. Phố chỉ hiện các sạp đã mở + 3 sạp sắp mở, cuối phố là rào "đang xây".
+- 2026-12-17 — "Đạt level 3" = qua ngày 1-3 (game chưa có cấp người chơi). Nhà vườn: cây lớn theo thời gian thật (lưu mốc giờ trồng), mua hạt bằng xu, thu hoạch lời xu; 3 luống miễn phí, mua thêm tới 6. Save lên v4.
+- 2026-12-17 — Màn "Nhấn phím bất kỳ" chỉ hiện khi trình duyệt chặn tự phát âm thanh; trình duyệt cho phép thì nhạc chạy ngay.

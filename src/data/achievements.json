@@ -13,6 +13,7 @@
     { "id": "tips_1000", "stat": "tips", "goal": 1000, "reward": 120 },
     { "id": "catcher", "stat": "catches", "goal": 50, "reward": 60 },
     { "id": "coop", "stat": "coopLevels", "goal": 1, "reward": 50 },
-    { "id": "world_1", "stat": "world1", "goal": 1, "reward": 150 }
+    { "id": "world_1", "stat": "world1", "goal": 1, "reward": 150 },
+    { "id": "green_thumb", "stat": "harvests", "goal": 10, "reward": 60 }
   ]
 }

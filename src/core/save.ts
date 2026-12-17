@@ -1,7 +1,7 @@
 // Save system: 3 slots in localStorage, versioned with migrations, export/import,
 // and corruption handling that never crashes the game.
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SLOT_COUNT = 3;
 const KEY = 'cloud9.save';
 const SETTINGS_KEY = 'cloud9.settings';
@@ -36,7 +36,21 @@ export interface SlotData {
   equipped: Record<string, string>;
   stats: Record<string, number>;
   achievements: string[];
+  /** v4: home garden plots (null = empty) */
+  garden: Garden;
 }
+
+export interface GardenPlot {
+  plant: string;
+  /** when it was planted (ms since epoch) */
+  at: number;
+}
+export interface Garden {
+  size: number;
+  plots: (GardenPlot | null)[];
+}
+const GARDEN_START = 3;
+const GARDEN_MAX = 6;
 
 export interface SaveRoot {
   v: number;
@@ -67,6 +81,7 @@ export function emptySlot(now = Date.now()): SlotData {
     equipped: {},
     stats: {},
     achievements: [],
+    garden: { size: GARDEN_START, plots: Array(GARDEN_START).fill(null) },
   };
 }
 
@@ -91,6 +106,8 @@ const MIGRATIONS: Record<number, (s: AnyObj) => AnyObj> = {
   },
   // v2 -> v3: new fields get defaults in sanitizeSlot
   2: (s) => ({ ...s, v: 3 }),
+  // v3 -> v4: garden gets defaults in sanitizeSlot
+  3: (s) => ({ ...s, v: 4 }),
 };
 
 export function migrateSlot(raw: unknown): SlotData | null {
@@ -145,7 +162,20 @@ export function sanitizeSlot(s: AnyObj): SlotData {
     equipped: strRecord(s.equipped),
     stats: numRecord(s.stats),
     achievements: [...new Set(strList(s.achievements))].slice(0, 200),
+    garden: cleanGarden(s.garden),
   };
+}
+
+function cleanGarden(x: unknown): Garden {
+  const g = (x && typeof x === 'object' ? x : {}) as AnyObj;
+  const size = Math.max(GARDEN_START, Math.min(GARDEN_MAX, Math.floor(num(g.size, GARDEN_START))));
+  const raw = Array.isArray(g.plots) ? g.plots : [];
+  const plots: (GardenPlot | null)[] = [];
+  for (let i = 0; i < size; i++) {
+    const p = raw[i] as AnyObj | null | undefined;
+    plots.push(p && typeof p === 'object' && typeof p.plant === 'string' && /^[a-z_]{1,24}$/.test(p.plant) ? { plant: p.plant, at: num(p.at, 0) } : null);
+  }
+  return { size, plots };
 }
 
 /** Player names: trimmed, no control characters, at most 16 characters. */

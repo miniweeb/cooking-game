@@ -305,3 +305,45 @@ table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
 .press-any { margin-top: 2.2em; font-size: 1.5em; font-weight: 800; color: var(--ink); background: rgba(255,255,255,.8);
   display: inline-block; padding: .2em 1.1em; border-radius: 999px; animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.06); opacity: .75; } }
+
+/* ---------------- market street */
+.panel.ghost { display: none; }
+.market-ui { position: absolute; inset: 0; pointer-events: none; }
+.mk-top { position: absolute; left: 1em; top: .8em; display: flex; gap: .6em; align-items: center; }
+.mk-title, .mk-coins {
+  background: #fff; border: 3px solid var(--ink); border-radius: 999px; padding: .1em .9em; font-weight: 800; font-size: 1.3em;
+  box-shadow: 0 3px 0 rgba(58,43,63,.35); display: inline-flex; align-items: center; gap: .3em;
+}
+.mk-coins .icon { width: 1.2em; height: 1.2em; }
+.mk-card {
+  position: absolute; right: 1em; top: 1em; width: 21em; max-width: 44vw; background: var(--cream); border: 4px solid var(--ink);
+  border-radius: 22px; padding: .7em 1em .8em; box-shadow: 0 6px 0 rgba(58,43,63,.35);
+  opacity: 0; transform: translateX(1.5em); transition: opacity .2s, transform .2s;
+}
+.mk-card.show { opacity: 1; transform: none; }
+.mk-head { display: flex; align-items: center; gap: .5em; }
+.mk-head h3 { margin: 0; font-size: 1.5em; }
+.mk-head .icon.big { width: 2.6em; height: 2.6em; }
+.mk-sub { font-weight: 800; color: var(--coral-d); margin: .5em 0 .2em; font-size: .95em; }
+.mk-kcal { font-size: 1em; } .mk-kcal b { font-size: 1.6em; }
+.mk-bar { display: grid; grid-template-columns: 5.4em 1fr 3.4em; align-items: center; gap: .4em; font-size: .95em; }
+.mk-bar b { text-align: right; }
+.mk-track { height: .6em; background: #eadfd2; border-radius: 999px; overflow: hidden; }
+.mk-track i { display: block; height: 100%; border-radius: 999px; }
+.mk-bar.p i { background: #ff8fab; } .mk-bar.f i { background: #ffd166; } .mk-bar.c i { background: #7bdcb5; }
+.mk-extra { font-size: .9em; opacity: .8; margin-top: .2em; }
+.mk-dishes { display: flex; flex-wrap: wrap; gap: .3em; }
+.mk-dishes span { background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 0 .6em; font-weight: 700; font-size: .9em; }
+.mk-fact { margin: .6em 0 0; font-size: .95em; line-height: 1.3; }
+.mk-locked { font-weight: 700; margin: .5em 0 0; }
+.mk-prompt {
+  position: absolute; left: 50%; bottom: 3.6em; transform: translateX(-50%); background: #fff; border: 3px solid var(--ink);
+  border-radius: 999px; padding: .2em 1.1em; font-weight: 800; font-size: 1.2em; opacity: 0; transition: opacity .15s; white-space: nowrap;
+}
+.mk-prompt.show { opacity: 1; }
+.mk-hint { position: absolute; left: 50%; bottom: .8em; transform: translateX(-50%); background: rgba(255,255,255,.8); border-radius: 999px; padding: .1em .9em; font-size: .95em; white-space: nowrap; }
+.mk-note { margin: 0 0 .4em; opacity: .8; }
+.btn.seed { display: flex; align-items: center; gap: .6em; min-width: 22em; text-align: left; }
+.btn.seed .seed-info { margin-left: auto; font-weight: 600; font-size: .9em; }
+.btn.seed.disabled { opacity: .5; }
+.seed-dot { width: 1em; height: 1em; border-radius: 50%; border: 2px solid var(--ink); flex: none; }

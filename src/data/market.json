@@ -1,0 +1,151 @@
+{
+  "_note": "Nutrition per 100 g, rounded, from common food tables (USDA FoodData Central style). Items marked approx vary a lot by brand.",
+  "stalls": [
+    {
+      "food": "flour", "color": "#f4d58d",
+      "n": { "kcal": 364, "protein": 10.3, "fat": 1, "carbs": 76, "extra": { "vi": "Xơ 2,7 g", "en": "Fibre 2.7 g" } },
+      "dishes": { "vi": ["Bánh mì", "Bánh bông lan", "Mì sợi"], "en": ["Bread", "Sponge cake", "Noodles"] },
+      "fact": { "vi": "Rây bột cho bột tơi và có thêm không khí, nhờ vậy bánh bông lan mới xốp.", "en": "Sifting loosens flour and traps air, which is why sponge cakes come out fluffy." }
+    },
+    {
+      "food": "egg", "color": "#ffe8b0",
+      "n": { "kcal": 143, "protein": 12.6, "fat": 9.5, "carbs": 0.7, "extra": { "vi": "Có choline, vitamin B12", "en": "Choline, vitamin B12" } },
+      "dishes": { "vi": ["Trứng chiên", "Bánh flan", "Cơm chiên"], "en": ["Fried egg", "Crème caramel", "Fried rice"] },
+      "fact": { "vi": "Lòng trắng đánh bông có thể nở gấp khoảng 6–8 lần thể tích ban đầu.", "en": "Whipped egg whites can grow to roughly 6–8 times their volume." }
+    },
+    {
+      "food": "strawberry", "color": "#ff6b81",
+      "n": { "kcal": 32, "protein": 0.7, "fat": 0.3, "carbs": 7.7, "extra": { "vi": "Vitamin C ~59 mg", "en": "Vitamin C ~59 mg" } },
+      "dishes": { "vi": ["Bánh kem dâu", "Sinh tố dâu", "Mứt dâu Đà Lạt"], "en": ["Strawberry shortcake", "Strawberry smoothie", "Strawberry jam"] },
+      "fact": { "vi": "Dâu tây là loại quả hiếm hoi có hạt nằm bên ngoài, mỗi quả khoảng 200 hạt.", "en": "Strawberries wear their seeds outside — about 200 per berry." }
+    },
+    {
+      "food": "cream", "color": "#fff4e0",
+      "n": { "kcal": 340, "protein": 2.8, "fat": 36, "carbs": 2.7, "extra": { "vi": "Kem tươi béo (whipping)", "en": "Heavy whipping cream" } },
+      "dishes": { "vi": ["Kem tươi phủ bánh", "Súp kem nấm", "Cà phê kem"], "en": ["Cake frosting", "Cream of mushroom soup", "Cream-topped coffee"] },
+      "fact": { "vi": "Kem tươi cần đủ lạnh mới đánh bông được: chất béo lạnh giữ bọt khí ổn định.", "en": "Cream only whips when cold: chilled fat holds the air bubbles in place." }
+    },
+    {
+      "food": "butter", "color": "#ffe066",
+      "n": { "kcal": 717, "protein": 0.9, "fat": 81, "carbs": 0.1, "extra": { "vi": "Vitamin A", "en": "Vitamin A" } },
+      "dishes": { "vi": ["Bánh sừng bò", "Bánh quy bơ", "Bắp xào bơ"], "en": ["Croissant", "Butter cookies", "Buttered corn"] },
+      "fact": { "vi": "Bánh sừng bò có hàng chục lớp vì bơ được cán gấp nhiều lần vào bột.", "en": "Croissants get dozens of layers because butter is folded into the dough again and again." }
+    },
+    {
+      "food": "salted_egg", "color": "#ffb347",
+      "n": { "kcal": 185, "protein": 12.8, "fat": 13.8, "carbs": 1.5, "approx": true, "extra": { "vi": "Nhiều muối (natri cao)", "en": "Very salty (high sodium)" } },
+      "dishes": { "vi": ["Bánh bông lan trứng muối", "Bánh trung thu", "Cua rang trứng muối"], "en": ["Salted egg sponge", "Mooncake", "Salted egg crab"] },
+      "fact": { "vi": "Trứng muối thường làm từ trứng vịt ngâm nước muối khoảng 3–4 tuần.", "en": "Salted eggs are usually duck eggs cured in brine for about 3–4 weeks." }
+    },
+    {
+      "food": "floss", "color": "#d4a373",
+      "n": { "kcal": 400, "protein": 30, "fat": 13, "carbs": 40, "approx": true, "extra": { "vi": "Thường có nhiều đường", "en": "Usually quite sugary" } },
+      "dishes": { "vi": ["Bánh mì chà bông", "Cơm cháy chà bông", "Bánh bông lan trứng muối"], "en": ["Floss bread roll", "Crispy rice with floss", "Salted egg sponge"] },
+      "fact": { "vi": "Chà bông làm từ thịt ninh mềm, xé tơi rồi rang khô đến khi bông như sợi len.", "en": "Meat floss is stewed meat shredded and dry-roasted until it turns fluffy like wool." }
+    },
+    {
+      "food": "sprinkles", "color": "#c77dff",
+      "n": { "kcal": 450, "protein": 0, "fat": 8, "carbs": 90, "approx": true, "extra": { "vi": "Gần như toàn đường", "en": "Almost pure sugar" } },
+      "dishes": { "vi": ["Cupcake", "Donut", "Kem ốc quế"], "en": ["Cupcakes", "Doughnuts", "Ice-cream cones"] },
+      "fact": { "vi": "Cốm màu chỉ để trang trí — rắc vừa đủ cho vui mắt thôi nhé.", "en": "Sprinkles are pure decoration — a pinch goes a long way." }
+    },
+    {
+      "food": "sugar", "color": "#ffffff",
+      "n": { "kcal": 387, "protein": 0, "fat": 0, "carbs": 100 },
+      "dishes": { "vi": ["Kẹo đậu phộng", "Nước đường thắng (caramel)", "Chè"], "en": ["Peanut brittle", "Caramel", "Sweet soups (chè)"] },
+      "fact": { "vi": "Đường không chỉ tạo vị ngọt mà còn giữ ẩm và giúp vỏ bánh vàng đẹp.", "en": "Sugar does more than sweeten: it keeps cakes moist and browns the crust." }
+    },
+    {
+      "food": "milk", "color": "#e3f2fd",
+      "n": { "kcal": 61, "protein": 3.2, "fat": 3.3, "carbs": 4.8, "extra": { "vi": "Canxi ~113 mg", "en": "Calcium ~113 mg" } },
+      "dishes": { "vi": ["Sữa chua", "Bánh flan", "Trà sữa"], "en": ["Yoghurt", "Crème caramel", "Milk tea"] },
+      "fact": { "vi": "Sữa chua là sữa được vi khuẩn có lợi lên men, biến đường lactose thành axit lactic.", "en": "Yoghurt is milk fermented by friendly bacteria that turn lactose into lactic acid." }
+    },
+    {
+      "food": "cocoa", "color": "#7f5539",
+      "n": { "kcal": 228, "protein": 19.6, "fat": 13.7, "carbs": 58, "extra": { "vi": "Xơ ~37 g, sắt", "en": "Fibre ~37 g, iron" } },
+      "dishes": { "vi": ["Bánh brownie", "Ca cao nóng", "Bánh tiramisu"], "en": ["Brownies", "Hot cocoa", "Tiramisu"] },
+      "fact": { "vi": "Việt Nam trồng ca cao nhiều ở Tây Nguyên và Đông Nam Bộ, như Bến Tre, Đắk Lắk.", "en": "Vietnam grows cocoa in the Central Highlands and the south, e.g. Bến Tre and Đắk Lắk." }
+    },
+    {
+      "food": "matcha", "color": "#80b918",
+      "n": { "kcal": 320, "protein": 30, "fat": 5, "carbs": 39, "approx": true, "extra": { "vi": "Có caffeine", "en": "Contains caffeine" } },
+      "dishes": { "vi": ["Bánh matcha", "Matcha latte", "Kem trà xanh"], "en": ["Matcha cake", "Matcha latte", "Green tea ice cream"] },
+      "fact": { "vi": "Matcha là lá trà được che nắng vài tuần trước khi hái rồi xay thành bột mịn.", "en": "Matcha comes from tea leaves shaded for weeks before harvest, then stone-ground." }
+    },
+    {
+      "food": "chocolate", "color": "#5e3023",
+      "n": { "kcal": 598, "protein": 7.8, "fat": 43, "carbs": 46, "extra": { "vi": "Sô-cô-la đen 70–85%", "en": "Dark chocolate 70–85%" } },
+      "dishes": { "vi": ["Bánh sô-cô-la chảy", "Bánh quy sô-cô-la chip", "Fondue"], "en": ["Lava cake", "Choc-chip cookies", "Fondue"] },
+      "fact": { "vi": "Sô-cô-la tan ở khoảng 34 °C, gần nhiệt độ cơ thể nên mới tan ngay trong miệng.", "en": "Chocolate melts around 34 °C, just under body heat — that's why it melts in your mouth." }
+    },
+    {
+      "food": "almond", "color": "#e9c46a",
+      "n": { "kcal": 579, "protein": 21, "fat": 50, "carbs": 22, "extra": { "vi": "Vitamin E, xơ 12,5 g", "en": "Vitamin E, fibre 12.5 g" } },
+      "dishes": { "vi": ["Bánh macaron", "Sữa hạnh nhân", "Bánh tart hạnh nhân"], "en": ["Macarons", "Almond milk", "Frangipane tart"] },
+      "fact": { "vi": "Macaron dùng bột hạnh nhân thay bột mì nên vỏ bánh mỏng giòn mà ruột dẻo.", "en": "Macarons use ground almonds instead of flour, giving a crisp shell and chewy middle." }
+    },
+    {
+      "food": "mango", "color": "#ffbe0b",
+      "n": { "kcal": 60, "protein": 0.8, "fat": 0.4, "carbs": 15, "extra": { "vi": "Vitamin C ~36 mg", "en": "Vitamin C ~36 mg" } },
+      "dishes": { "vi": ["Xoài lắc", "Sinh tố xoài", "Bánh mousse xoài"], "en": ["Shaken green mango", "Mango smoothie", "Mango mousse"] },
+      "fact": { "vi": "Xoài cát Hòa Lộc (Tiền Giang) là một trong những giống xoài nổi tiếng nhất Việt Nam.", "en": "Hòa Lộc mango from Tiền Giang is one of Vietnam's most famous varieties." }
+    },
+    {
+      "food": "blueberry", "color": "#4361ee",
+      "n": { "kcal": 57, "protein": 0.7, "fat": 0.3, "carbs": 14.5, "extra": { "vi": "Chất chống oxy hoá", "en": "Antioxidants" } },
+      "dishes": { "vi": ["Bánh muffin việt quất", "Sữa chua việt quất", "Bánh cheesecake"], "en": ["Blueberry muffins", "Blueberry yoghurt", "Cheesecake"] },
+      "fact": { "vi": "Màu xanh tím của việt quất đến từ sắc tố anthocyanin.", "en": "Blueberries owe their colour to pigments called anthocyanins." }
+    },
+    {
+      "food": "tomato", "color": "#e63946",
+      "n": { "kcal": 18, "protein": 0.9, "fat": 0.2, "carbs": 3.9, "extra": { "vi": "Lycopene, vitamin C", "en": "Lycopene, vitamin C" } },
+      "dishes": { "vi": ["Canh chua", "Pizza", "Trứng xào cà chua"], "en": ["Sour soup", "Pizza", "Tomato scrambled eggs"] },
+      "fact": { "vi": "Về mặt thực vật học, cà chua là một loại quả mọng.", "en": "Botanically, a tomato is a berry." }
+    },
+    {
+      "food": "cheese", "color": "#ffd166",
+      "n": { "kcal": 300, "protein": 22, "fat": 22, "carbs": 2.2, "extra": { "vi": "Mozzarella, canxi cao", "en": "Mozzarella, high calcium" } },
+      "dishes": { "vi": ["Pizza", "Bánh mì nướng phô mai", "Mì Ý bỏ lò"], "en": ["Pizza", "Cheese toast", "Baked pasta"] },
+      "fact": { "vi": "Mozzarella kéo sợi được nhờ protein casein giãn ra khi nóng.", "en": "Mozzarella stretches because its casein proteins loosen when hot." }
+    },
+    {
+      "food": "sausage", "color": "#bc4749",
+      "n": { "kcal": 300, "protein": 13, "fat": 26, "carbs": 2, "approx": true, "extra": { "vi": "Nhiều muối", "en": "Salty" } },
+      "dishes": { "vi": ["Pizza xúc xích", "Bánh mì xúc xích", "Xôi lạp xưởng"], "en": ["Sausage pizza", "Sausage roll", "Sticky rice with sausage"] },
+      "fact": { "vi": "Lạp xưởng là “anh em” của xúc xích, được phơi khô và có vị ngọt.", "en": "Lạp xưởng is a sweet, dried cousin of the sausage." }
+    },
+    {
+      "food": "crackers", "color": "#ddb892",
+      "n": { "kcal": 430, "protein": 6.7, "fat": 10, "carbs": 77, "approx": true, "extra": { "vi": "Bánh quy giòn", "en": "Graham-style crackers" } },
+      "dishes": { "vi": ["Đế bánh cheesecake", "Bánh s'mores", "Bánh quy kẹp kem"], "en": ["Cheesecake base", "S'mores", "Cream sandwiches"] },
+      "fact": { "vi": "Đế cheesecake chỉ cần bánh quy nghiền trộn bơ chảy rồi nén chặt.", "en": "A cheesecake base is just crushed biscuits, melted butter and a firm press." }
+    },
+    {
+      "food": "cream_cheese", "color": "#fefae0",
+      "n": { "kcal": 350, "protein": 6.2, "fat": 34, "carbs": 5.5 },
+      "dishes": { "vi": ["Cheesecake", "Bánh mì kem phô mai", "Kem phủ red velvet"], "en": ["Cheesecake", "Bagel with cream cheese", "Red velvet frosting"] },
+      "fact": { "vi": "Cream cheese là phô mai tươi, không ủ chín nên mềm và hơi chua nhẹ.", "en": "Cream cheese is a fresh, unaged cheese — soft and lightly tangy." }
+    },
+    {
+      "food": "mascarpone", "color": "#fff1e6",
+      "n": { "kcal": 430, "protein": 4.6, "fat": 44, "carbs": 4.8, "approx": true },
+      "dishes": { "vi": ["Tiramisu", "Kem phủ bánh", "Mì Ý sốt kem"], "en": ["Tiramisu", "Cake frosting", "Creamy pasta"] },
+      "fact": { "vi": "Mascarpone đến từ vùng Lombardy, nước Ý, làm từ kem sữa đông tụ bằng axit.", "en": "Mascarpone comes from Lombardy, Italy, made by curdling cream with acid." }
+    },
+    {
+      "food": "ladyfinger", "color": "#f2cc8f",
+      "n": { "kcal": 365, "protein": 10.6, "fat": 9, "carbs": 60, "approx": true },
+      "dishes": { "vi": ["Tiramisu", "Bánh charlotte", "Chấm cà phê sữa"], "en": ["Tiramisu", "Charlotte cake", "Dunked in coffee"] },
+      "fact": { "vi": "Bánh sâm panh (ladyfinger) xốp khô nên thấm cà phê rất nhanh.", "en": "Ladyfingers are dry and airy, so they soak up coffee in seconds." }
+    }
+  ],
+  "plants": [
+    { "id": "mint", "minutes": 1, "seed": 2, "coins": 6, "color": "#52b788" },
+    { "id": "strawberry", "minutes": 3, "seed": 5, "coins": 15, "color": "#ff4d6d" },
+    { "id": "pandan", "minutes": 6, "seed": 8, "coins": 26, "color": "#2d6a4f" },
+    { "id": "blueberry", "minutes": 12, "seed": 12, "coins": 45, "color": "#4361ee" },
+    { "id": "mango", "minutes": 30, "seed": 20, "coins": 100, "color": "#ffbe0b" }
+  ],
+  "plotPrices": [0, 0, 0, 80, 160, 280]
+}

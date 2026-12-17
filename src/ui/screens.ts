@@ -289,6 +289,7 @@ export function resultHtml(score: number, stars: number, delivered: number, fail
 export const langLabel = (): string => `${t('menu.language')}: ${getLang() === 'vi' ? 'Tiếng Việt' : 'English'}`;
 
 const MINI_ICONS: Record<string, string> = {
+  basket: '<path d="M4 10h16l-1.8 9H5.8z" fill="#f4a259"/><path d="M8 10l3-5M16 10l-3-5" fill="none"/><path d="M8 13v3M12 13v3M16 13v3" fill="none"/>',
   shirt: '<path d="M9 4l3 2 3-2 5 3-2 4-2-1v10H8V10l-2 1-2-4z" fill="#ff8fa3"/>',
   trophy: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#ffd23f"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none"/><path d="M12 13v4M8 20h8v-3H8z" fill="#ffd23f"/>',
   gear: '<circle cx="12" cy="12" r="3.2" fill="#fff"/><path d="M12 3l1.6 2.4 2.8-.8.6 2.8 2.6 1.2-1.2 2.6 1.2 2.6-2.6 1.2-.6 2.8-2.8-.8L12 21l-1.6-2.4-2.8.8-.6-2.8-2.6-1.2L5.6 12 4.4 9.4 7 8.2l.6-2.8 2.8.8z" fill="#7bdcb5"/><circle cx="12" cy="12" r="3.2" fill="#fff"/>',
