@@ -1,9 +1,8 @@
 // Everything outside the kitchen: the shop floor with customers in front, the street behind,
 // sidewalks on the sides, and seasonal decorations (Tết, Trung thu, Noel, or spring bunting).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SHOPPERS } from '../game/market';
-import { at, box, cone, cyl, mat, rbox, sph, torus } from './kit';
+import { at, bakeStatic, box, cone, cyl, mat, rbox, sph, torus } from './kit';
 import { animateNpc, npcView, type NpcView } from './npc';
 
 export type Season = 'tet' | 'midautumn' | 'noel' | 'spring';
@@ -52,41 +51,11 @@ export class Surroundings {
     this.bake();
   }
 
-  /** Merge every static mesh per material: the street + shop decor become a handful of draw calls. */
+  /** Merge every static part (all but the walking passers-by) into a few draw calls. */
   private bake() {
-    const keep = new Set<THREE.Object3D>([...this.diners.map((d) => d.v.group), ...this.swing]);
-    this.swing.length = 0; // lanterns bake too: a still lantern is cheaper than 40 draw calls
-    keep.clear();
-    for (const d of this.diners) keep.add(d.v.group);
-    const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
-    const casts = new Map<THREE.Material, boolean>();
-    this.group.updateMatrixWorld(true);
-    const dead: THREE.Object3D[] = [];
-    for (const child of this.group.children) {
-      if (keep.has(child)) continue;
-      child.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh || Array.isArray(m.material)) return;
-        const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-        for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
-        if (!geo.attributes.uv) return;
-        geo.applyMatrix4(m.matrixWorld);
-        const list = byMat.get(m.material) ?? [];
-        list.push(geo);
-        byMat.set(m.material, list);
-        casts.set(m.material, (casts.get(m.material) ?? false) || m.castShadow);
-      });
-      dead.push(child);
-    }
-    for (const d of dead) d.removeFromParent();
-    for (const [material, geos] of byMat) {
-      const merged = mergeGeometries(geos, false);
-      if (!merged) continue;
-      const mesh = new THREE.Mesh(merged, material);
-      mesh.castShadow = casts.get(material) ?? false;
-      mesh.receiveShadow = true;
-      this.group.add(mesh);
-    }
+    const walkers = new Set<THREE.Object3D>(this.diners.map((d) => d.v.group));
+    this.swing.length = 0; // lanterns are baked too
+    bakeStatic(this.group.children.filter((c) => !walkers.has(c)), this.group);
   }
 
   // ------------------------------------------------------------ front of house (z > H)

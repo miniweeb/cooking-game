@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Game } from '../game/sim';
 import type { Item, Station } from '../game/types';
 import { itemKey, itemModel, plateStack } from './items';
-import { PAL, at, box, cyl, mat, rbox, sph } from './kit';
+import { PAL, at, box, cyl, mat, rbox, sph, bakeStatic } from './kit';
 import { floorTexture } from './detail';
 import { Surroundings } from './surround';
 import { COUNTER_H, chefView, flameView, stationView, type ChefSkin, type ChefView, type StationView } from './models';
@@ -155,6 +155,12 @@ export class SceneView {
       this.world.add(v.group);
       this.stationViews.set(st.id, v);
     }
+    // one merged mesh per material for the room and every station that never animates
+    const roomParts = this.world.children.filter((o) => o.name !== 'cat' && o !== this.surround?.group);
+    const staticStations = [...this.stationViews.values()].filter((v) => !v.update).map((v) => v.group);
+    const baked = new THREE.Group();
+    this.world.add(baked);
+    bakeStatic([...roomParts, ...staticStations], baked);
     this.chefViews = game.chefs.map((c, i) => {
       const v = chefView(c.character, PLAYER_COLORS[i], this.skins[c.character]);
       this.world.add(v.group);

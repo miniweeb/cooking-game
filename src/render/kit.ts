@@ -1,5 +1,6 @@
 // Tiny modelling kit: cached toon materials and primitive geometries.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { detailTexture, hasCanvas, type Detail } from './detail';
 
@@ -60,7 +61,9 @@ function geo<T extends THREE.BufferGeometry>(key: string, make: () => T): T {
 
 export function mesh(g: THREE.BufferGeometry, m: THREE.Material, shadow = true): THREE.Mesh {
   const me = new THREE.Mesh(g, m);
-  me.castShadow = shadow;
+  // tiny trims (knobs, rivets, sprinkles) don't need a shadow pass of their own
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  me.castShadow = shadow && g.boundingSphere!.radius > 0.09;
   me.receiveShadow = true;
   return me;
 }
@@ -154,3 +157,42 @@ setAutoDetail([0xe9a23b, 0xf6e2b3], 'crust');
 setAutoDetail([0xfffbf2, 0xffe5ec], 'cream');
 setAutoDetail([0xd9e8f5, 0xc9d3dc], 'metal');
 setAutoDetail([PAL.wall], 'plaster');
+
+/**
+ * Merge every mesh under `roots` into one mesh per material, added to `into`.
+ * Source meshes are removed (their empty groups stay, so items can still be parented to them).
+ * Only for things that never move again: each merged mesh is one draw call instead of dozens.
+ */
+export function bakeStatic(roots: THREE.Object3D[], into: THREE.Object3D): void {
+  const byMat = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; cast: boolean; recv: boolean }>();
+  const dead: THREE.Mesh[] = [];
+  for (const r of roots) {
+    r.updateMatrixWorld(true);
+    r.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || Array.isArray(m.material) || !m.visible) return;
+      const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
+      if (!geo.attributes.uv || !geo.attributes.normal) return;
+      geo.applyMatrix4(m.matrixWorld);
+      const e = byMat.get(m.material) ?? { geos: [], cast: false, recv: false };
+      e.geos.push(geo);
+      e.cast ||= m.castShadow;
+      e.recv ||= m.receiveShadow;
+      byMat.set(m.material, e);
+      dead.push(m);
+    });
+  }
+  for (const m of dead) m.removeFromParent();
+  into.updateMatrixWorld(true);
+  const inv = into.matrixWorld.clone().invert();
+  for (const [material, e] of byMat) {
+    const merged = mergeGeometries(e.geos, false);
+    if (!merged) continue;
+    merged.applyMatrix4(inv);
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.castShadow = e.cast;
+    mesh.receiveShadow = true;
+    into.add(mesh);
+  }
+}
