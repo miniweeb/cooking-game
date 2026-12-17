@@ -295,6 +295,17 @@ export class SaveStore {
     }
   }
 
+  /** Raw parsed settings (or null); callers sanitize. */
+  loadSettingsRaw(): unknown {
+    const raw = this.read(SETTINGS_KEY);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
   saveSettings(s: object): void {
     this.write(SETTINGS_KEY, JSON.stringify(s));
   }

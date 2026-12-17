@@ -23,9 +23,12 @@
   - Hệ lưu `src/core/save.ts`: 3 slot, version + migration v1→v2, làm sạch dữ liệu rác, backup save hỏng, export/import có checksum, chạy được khi không có localStorage.
   - Model 3D + icon SVG sinh từ một bảng hình dáng chung (`src/render/foodLook.ts`).
 
+- M3 (phần lớn): tay cầm + gán phím + menu đầy đủ (chọn ngày, hồ sơ, cài đặt 3 tab), thông báo nổi, rung tay cầm theo sự kiện, `scripts/playtest-menus.mjs` giả lập tay cầm (rút ra giữa trận → tạm dừng).
+
 ## Vấn đề đã biết
 - **Chưa push được**: Claude chưa có quyền ghi repo (cần cài Claude GitHub App / kết nối GitHub). Commit đang nằm cục bộ.
 - ~600 draw call; cần gộp mesh tĩnh (M6).
 
 ## Nhật ký
 - 2026-12-17: Khởi tạo repo, GDD, STORY, BACKLOG, DECISIONS, GLOSSARY. Hoàn thành M1.
+- 2026-12-17: M2 xong. M3: input/menus/rebinding (52 test pass).

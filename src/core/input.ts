@@ -1,10 +1,13 @@
-// Keyboard (and later gamepad) input mapped to per-player actions via rebindable bindings.
+// Keyboard + gamepad input mapped to per-player actions via rebindable bindings.
 import type { PlayerInput } from '../game/types';
 
 export type Action = 'up' | 'down' | 'left' | 'right' | 'pick' | 'use' | 'dash' | 'throw' | 'swap' | 'pause';
 export const ACTIONS: Action[] = ['up', 'down', 'left', 'right', 'pick', 'use', 'dash', 'throw', 'swap', 'pause'];
+/** Actions a player can rebind (movement on gamepads is always stick + d-pad). */
+export const BUTTON_ACTIONS: Action[] = ['pick', 'use', 'dash', 'throw', 'swap', 'pause'];
 
 export type KeyBindings = Record<Action, string[]>;
+export type PadBindings = Record<Action, number[]>;
 
 export const DEFAULT_KEYS: KeyBindings[] = [
   {
@@ -28,21 +31,94 @@ export const DEFAULT_KEYS: KeyBindings[] = [
     use: ['ShiftRight', 'Numpad1'],
     dash: ['ControlRight', 'Numpad2'],
     throw: ['Period', 'Numpad3'],
-    swap: [],
+    swap: ['Slash'],
     pause: [],
   },
 ];
 
+/** Standard-mapping button indices. */
+export const DEFAULT_PAD: PadBindings = {
+  up: [12],
+  down: [13],
+  left: [14],
+  right: [15],
+  pick: [0],
+  use: [2],
+  dash: [1],
+  throw: [5],
+  swap: [3],
+  pause: [9],
+};
+
+export interface InputSettings {
+  keys: KeyBindings[];
+  pads: PadBindings[];
+  deadzone: number;
+  rumble: boolean;
+}
+
+export const defaultInputSettings = (): InputSettings => ({
+  keys: DEFAULT_KEYS.map((b) => structuredClone(b)),
+  pads: [structuredClone(DEFAULT_PAD), structuredClone(DEFAULT_PAD)],
+  deadzone: 0.25,
+  rumble: true,
+});
+
+export type PadStyle = 'xbox' | 'playstation' | 'generic';
+
+export function padStyle(id: string): PadStyle {
+  const s = id.toLowerCase();
+  if (/playstation|dualshock|dualsense|054c|sony/.test(s)) return 'playstation';
+  if (/xbox|xinput|045e|microsoft/.test(s)) return 'xbox';
+  return 'generic';
+}
+
+const PAD_LABELS: Record<PadStyle, string[]> = {
+  xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', '↑', '↓', '←', '→', 'Xbox'],
+  playstation: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3', '↑', '↓', '←', '→', 'PS'],
+  generic: ['1', '2', '3', '4', 'L1', 'R1', 'L2', 'R2', 'Select', 'Start', 'L3', 'R3', '↑', '↓', '←', '→', 'Home'],
+};
+
+export function padLabel(style: PadStyle, button: number): string {
+  return PAD_LABELS[style][button] ?? `B${button}`;
+}
+
+export type MenuDir = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'tabL' | 'tabR';
+
+interface PadState {
+  buttons: boolean[];
+  prev: boolean[];
+  axes: number[];
+  id: string;
+  index: number;
+}
+
 export class Input {
   private down = new Set<string>();
   private pressed = new Set<string>();
-  bindings: KeyBindings[] = DEFAULT_KEYS.map((b) => structuredClone(b));
-  /** Players: in 1P mode the P2 keyboard layout also drives player 1 (arrows + Enter). */
+  settings: InputSettings = defaultInputSettings();
   players = 1;
   lastDevice: 'keyboard' | 'gamepad' = 'keyboard';
+  lastPadStyle: PadStyle = 'xbox';
+  /** gamepad index used by each player (null = keyboard only) */
+  padOf: (number | null)[] = [null, null];
+  private pads: PadState[] = [];
+  private menuRepeat = new Map<MenuDir, number>();
+  private menuDirs = new Set<MenuDir>();
+  /** listener for raw key capture (rebinding) */
+  capture: ((code: string) => void) | null = null;
+  padCapture: ((button: number) => void) | null = null;
+  onPadChange: ((connected: boolean, id: string) => void) | null = null;
 
   constructor(target: Window = window) {
     target.addEventListener('keydown', (e) => {
+      if (this.capture) {
+        e.preventDefault();
+        const f = this.capture;
+        this.capture = null;
+        f(e.code);
+        return;
+      }
       if (isGameKey(e.code)) e.preventDefault();
       if (!e.repeat) this.pressed.add(e.code);
       this.down.add(e.code);
@@ -50,25 +126,75 @@ export class Input {
     });
     target.addEventListener('keyup', (e) => this.down.delete(e.code));
     target.addEventListener('blur', () => this.down.clear());
+    target.addEventListener('gamepadconnected', (e) => {
+      this.assignPads();
+      this.onPadChange?.(true, (e as GamepadEvent).gamepad.id);
+    });
+    target.addEventListener('gamepaddisconnected', (e) => {
+      this.assignPads();
+      this.onPadChange?.(false, (e as GamepadEvent).gamepad.id);
+    });
   }
 
-  private bindsFor(player: number): KeyBindings[] {
-    // single player may use either keyboard layout
-    if (this.players === 1 && player === 0) return this.bindings;
-    return [this.bindings[player]];
+  private rawPads(): Gamepad[] {
+    if (typeof navigator === 'undefined' || !navigator.getGamepads) return [];
+    return [...navigator.getGamepads()].filter((p): p is Gamepad => !!p && p.connected);
+  }
+
+  /** Pads are assigned to players in connection order. */
+  assignPads(): void {
+    const pads = this.rawPads();
+    this.padOf = [pads[0]?.index ?? null, pads[1]?.index ?? null];
+  }
+
+  /** Poll gamepads; call once at the start of every frame. */
+  poll(dt: number): void {
+    const pads = this.rawPads();
+    this.pads = pads.map((p) => {
+      const old = this.pads.find((o) => o.index === p.index);
+      const buttons = p.buttons.map((b) => b.pressed || b.value > 0.5);
+      if (buttons.some(Boolean) || p.axes.some((a) => Math.abs(a) > 0.5)) {
+        this.lastDevice = 'gamepad';
+        this.lastPadStyle = padStyle(p.id);
+      }
+      return { buttons, prev: old?.buttons ?? buttons.map(() => false), axes: [...p.axes], id: p.id, index: p.index };
+    });
+    if (this.padCapture) {
+      for (const p of this.pads)
+        p.buttons.forEach((b, i) => {
+          if (b && !p.prev[i] && this.padCapture) {
+            const f = this.padCapture;
+            this.padCapture = null;
+            f(i);
+          }
+        });
+    }
+    if (this.padOf.every((p) => p === null) && this.pads.length) this.assignPads();
+    this.updateMenu(dt);
+  }
+
+  /** In 1P every connected pad drives player 0. */
+  private padsFor(player: number): PadState[] {
+    if (this.players === 1) return player === 0 ? this.pads : [];
+    const p = this.pads.find((q) => q.index === this.padOf[player]);
+    return p ? [p] : [];
+  }
+
+  private keyBinds(player: number): KeyBindings[] {
+    if (this.players === 1 && player === 0) return this.settings.keys;
+    return [this.settings.keys[player]];
   }
 
   isDown(player: number, a: Action): boolean {
-    return this.bindsFor(player).some((b) => b[a].some((k) => this.down.has(k)));
+    if (this.keyBinds(player).some((b) => b[a].some((k) => this.down.has(k)))) return true;
+    const pb = this.settings.pads[player] ?? DEFAULT_PAD;
+    return this.padsFor(player).some((p) => pb[a].some((i) => p.buttons[i]));
   }
 
   wasPressed(player: number, a: Action): boolean {
-    return this.bindsFor(player).some((b) => b[a].some((k) => this.pressed.has(k)));
-  }
-
-  /** Any key pressed this frame (for menus): returns the code. */
-  anyPressed(): string | null {
-    return this.pressed.values().next().value ?? null;
+    if (this.keyBinds(player).some((b) => b[a].some((k) => this.pressed.has(k)))) return true;
+    const pb = this.settings.pads[player] ?? DEFAULT_PAD;
+    return this.padsFor(player).some((p) => pb[a].some((i) => p.buttons[i] && !p.prev[i]));
   }
 
   pressedCode(code: string): boolean {
@@ -76,8 +202,19 @@ export class Input {
   }
 
   read(player: number): PlayerInput {
-    const x = (this.isDown(player, 'right') ? 1 : 0) - (this.isDown(player, 'left') ? 1 : 0);
-    const y = (this.isDown(player, 'down') ? 1 : 0) - (this.isDown(player, 'up') ? 1 : 0);
+    let x = (this.isDown(player, 'right') ? 1 : 0) - (this.isDown(player, 'left') ? 1 : 0);
+    let y = (this.isDown(player, 'down') ? 1 : 0) - (this.isDown(player, 'up') ? 1 : 0);
+    const dz = this.settings.deadzone;
+    for (const p of this.padsFor(player)) {
+      const ax = p.axes[0] ?? 0;
+      const ay = p.axes[1] ?? 0;
+      const m = Math.hypot(ax, ay);
+      if (m > dz) {
+        const k = Math.min(1, (m - dz) / (1 - dz)) / m;
+        x = ax * k;
+        y = ay * k;
+      }
+    }
     return {
       moveX: x,
       moveY: y,
@@ -90,14 +227,92 @@ export class Input {
     };
   }
 
+  // ------------------------------------------------------------ menus
+  private updateMenu(dt: number) {
+    this.menuDirs.clear();
+    const held = new Set<MenuDir>();
+    const k = (codes: string[]) => codes.some((c) => this.down.has(c) || this.pressed.has(c));
+    if (k(['ArrowUp', 'KeyW'])) held.add('up');
+    if (k(['ArrowDown', 'KeyS'])) held.add('down');
+    if (k(['ArrowLeft', 'KeyA'])) held.add('left');
+    if (k(['ArrowRight', 'KeyD'])) held.add('right');
+    for (const p of this.pads) {
+      const ax = p.axes[0] ?? 0;
+      const ay = p.axes[1] ?? 0;
+      if (p.buttons[12] || ay < -0.6) held.add('up');
+      if (p.buttons[13] || ay > 0.6) held.add('down');
+      if (p.buttons[14] || ax < -0.6) held.add('left');
+      if (p.buttons[15] || ax > 0.6) held.add('right');
+      if (p.buttons[0] && !p.prev[0]) this.menuDirs.add('confirm');
+      if (p.buttons[1] && !p.prev[1]) this.menuDirs.add('back');
+      if (p.buttons[4] && !p.prev[4]) this.menuDirs.add('tabL');
+      if (p.buttons[5] && !p.prev[5]) this.menuDirs.add('tabR');
+    }
+    if (['Enter', 'Space', 'NumpadEnter'].some((c) => this.pressed.has(c))) this.menuDirs.add('confirm');
+    if (['Escape', 'Backspace'].some((c) => this.pressed.has(c))) this.menuDirs.add('back');
+    if (this.pressed.has('KeyQ') || this.pressed.has('PageUp')) this.menuDirs.add('tabL');
+    if (this.pressed.has('KeyE') || this.pressed.has('PageDown')) this.menuDirs.add('tabR');
+    for (const d of ['up', 'down', 'left', 'right'] as MenuDir[]) {
+      if (!held.has(d)) {
+        this.menuRepeat.delete(d);
+        continue;
+      }
+      const t = this.menuRepeat.get(d);
+      const fresh = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].some(
+        (c) => this.pressed.has(c) && DIR_OF[c] === d,
+      );
+      if (t === undefined || fresh) {
+        this.menuDirs.add(d);
+        this.menuRepeat.set(d, 0.38);
+      } else if (t - dt <= 0) {
+        this.menuDirs.add(d);
+        this.menuRepeat.set(d, 0.09);
+      } else this.menuRepeat.set(d, t - dt);
+    }
+  }
+
+  menu(d: MenuDir): boolean {
+    return this.menuDirs.has(d);
+  }
+
+  /** Any pause button from any device. */
+  anyPause(): boolean {
+    if (this.settings.keys.some((b) => b.pause.some((k) => this.pressed.has(k)))) return true;
+    return this.pads.some((p) => (p.buttons[9] && !p.prev[9]) || (p.buttons[8] && !p.prev[8]));
+  }
+
+  connectedPads(): { index: number; id: string; style: PadStyle }[] {
+    return this.pads.map((p) => ({ index: p.index, id: p.id, style: padStyle(p.id) }));
+  }
+
+  rumble(player: number, strength = 0.5, ms = 120): void {
+    if (!this.settings.rumble) return;
+    for (const p of this.padsFor(player)) {
+      const gp = navigator.getGamepads?.()[p.index];
+      const act = gp?.vibrationActuator as unknown as { playEffect?: (t: string, o: object) => Promise<unknown> } | undefined;
+      act?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {});
+    }
+  }
+
   /** Call once per rendered frame after the game consumed presses. */
   endFrame(): void {
     this.pressed.clear();
   }
 }
 
+const DIR_OF: Record<string, MenuDir> = {
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+};
+
 function isGameKey(code: string): boolean {
-  return code.startsWith('Arrow') || code === 'Space' || code === 'Tab';
+  return code.startsWith('Arrow') || code === 'Space' || code === 'Tab' || code === 'Backspace' || code === 'Slash';
 }
 
 /** Human-readable label for a key code (language-neutral glyphs). */
@@ -106,20 +321,42 @@ export function keyLabel(code: string): string {
   if (code.startsWith('Digit')) return code.slice(5);
   if (code.startsWith('Numpad')) return 'Num ' + code.slice(6);
   const map: Record<string, string> = {
-    Space: '␣ Space',
-    ShiftLeft: '⇧ L',
-    ShiftRight: '⇧ R',
-    ControlLeft: 'Ctrl L',
-    ControlRight: 'Ctrl R',
-    Enter: '↵ Enter',
+    Space: 'Space',
+    ShiftLeft: 'L-Shift',
+    ShiftRight: 'R-Shift',
+    ControlLeft: 'L-Ctrl',
+    ControlRight: 'R-Ctrl',
+    AltLeft: 'L-Alt',
+    AltRight: 'R-Alt',
+    Enter: 'Enter',
     Escape: 'Esc',
+    Backspace: '⌫',
     ArrowUp: '↑',
     ArrowDown: '↓',
     ArrowLeft: '←',
     ArrowRight: '→',
     Period: '.',
     Comma: ',',
+    Slash: '/',
+    Semicolon: ';',
+    Quote: "'",
     Tab: 'Tab',
   };
   return map[code] ?? code;
+}
+
+/** Find duplicate bindings: returns list of [player, action, otherPlayer, otherAction, code]. */
+export function findConflicts(keys: KeyBindings[], players: number): { p: number; a: Action; p2: number; a2: Action; code: string }[] {
+  const out: { p: number; a: Action; p2: number; a2: Action; code: string }[] = [];
+  const seen = new Map<string, { p: number; a: Action }>();
+  for (let p = 0; p < Math.max(players, 1) && p < keys.length; p++) {
+    for (const a of ACTIONS) {
+      for (const code of keys[p][a]) {
+        const prev = seen.get(code);
+        if (prev && !(prev.p === p && prev.a === a)) out.push({ p: prev.p, a: prev.a, p2: p, a2: a, code });
+        else seen.set(code, { p, a });
+      }
+    }
+  }
+  return out;
 }

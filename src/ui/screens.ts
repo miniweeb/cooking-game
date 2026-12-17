@@ -1,6 +1,6 @@
 // Menu screens (title, briefing, pause, results). Fully keyboard-navigable.
 import { getLang, t } from '../core/i18n';
-import { keyLabel, type Input } from '../core/input';
+import { keyLabel, padLabel, type Input } from '../core/input';
 import type { Action } from '../core/input';
 import { defaultParts } from '../game/data';
 import { recipeChains } from '../game/recipeSteps';
@@ -10,35 +10,65 @@ import { audio } from '../audio/audio';
 
 
 export interface MenuItem {
-  label: string;
-  action: () => void;
+  label: string | (() => string);
+  /** confirm action */
+  action?: () => void;
+  /** left / right on a vertical list (sliders, toggles) */
+  adjust?: (d: -1 | 1) => void;
+  /** value shown on the right, re-read on every refresh */
+  value?: () => string;
   cls?: string;
+  /** custom inner HTML instead of a label */
+  html?: () => string;
+  title?: string;
 }
 
-/** A focusable overlay panel. Arrow keys / WASD move, Enter / Space confirm, Esc = back. */
+export interface PanelOptions {
+  horizontal?: boolean;
+  /** grid navigation with this many columns */
+  cols?: number;
+  focus?: number;
+  /** extra HTML placed after the menu */
+  footer?: string;
+}
+
+/** A focusable overlay panel, fully usable by keyboard, gamepad or mouse. */
 export class Panel {
   el: HTMLElement;
   private buttons: HTMLButtonElement[] = [];
   private focus = 0;
   onBack: (() => void) | null = null;
+  onTab: ((d: -1 | 1) => void) | null = null;
+  private opts: PanelOptions;
 
   constructor(
     parent: HTMLElement,
     cls: string,
     html: string,
-    items: MenuItem[],
-    private horizontal = false,
+    private items: MenuItem[],
+    opts: PanelOptions | boolean = {},
   ) {
+    this.opts = typeof opts === 'boolean' ? { horizontal: opts } : opts;
     this.el = document.createElement('div');
     this.el.className = `panel ${cls}`;
-    this.el.innerHTML = html + `<div class="menu ${horizontal ? 'row' : ''}"></div>`;
+    const cols = this.opts.cols;
+    this.el.innerHTML =
+      html +
+      `<div class="menu ${this.opts.horizontal ? 'row' : ''} ${cols ? 'grid' : ''}" ${cols ? `style="grid-template-columns:repeat(${cols},1fr)"` : ''}></div>` +
+      (this.opts.footer ?? '');
     const menu = this.el.querySelector('.menu')!;
     items.forEach((it, i) => {
       const b = document.createElement('button');
-      b.className = `btn ${it.cls ?? ''}`;
-      b.textContent = it.label;
-      b.addEventListener('click', () => {
+      b.className = `btn ${it.cls ?? ''} ${it.value || it.adjust ? 'opt' : ''}`;
+      if (it.title) b.title = it.title;
+      b.addEventListener('click', (e) => {
         audio.unlock();
+        if (it.adjust && !it.action) {
+          const r = b.getBoundingClientRect();
+          this.adjust(i, (e as MouseEvent).clientX < r.left + r.width / 2 ? -1 : 1);
+          return;
+        }
+        if (!it.action) return;
         audio.play('confirm');
         it.action();
       });
@@ -46,30 +76,73 @@ export class Panel {
       menu.appendChild(b);
       this.buttons.push(b);
     });
+    this.refresh();
     parent.appendChild(this.el);
-    this.setFocus(0);
+    this.setFocus(this.opts.focus ?? 0);
+  }
+
+  get focused(): number {
+    return this.focus;
+  }
+
+  /** Re-render labels and values (after a setting changed). */
+  refresh(): void {
+    this.items.forEach((it, i) => {
+      const b = this.buttons[i];
+      if (it.html) b.innerHTML = it.html();
+      else {
+        const label = typeof it.label === 'function' ? it.label() : it.label;
+        b.innerHTML = it.value
+          ? `<span class="opt-label">${label}</span><span class="opt-value">${it.adjust ? '<i>‹</i>' : ''}${it.value()}${it.adjust ? '<i>›</i>' : ''}</span>`
+          : label;
+      }
+    });
+  }
+
+  private adjust(i: number, d: -1 | 1) {
+    const it = this.items[i];
+    if (!it?.adjust) return;
+    it.adjust(d);
+    audio.play('ui');
+    this.refresh();
   }
 
   setFocus(i: number): void {
     if (!this.buttons.length) return;
     this.focus = (i + this.buttons.length) % this.buttons.length;
     this.buttons.forEach((b, k) => b.classList.toggle('focus', k === this.focus));
+    this.buttons[this.focus].scrollIntoView?.({ block: 'nearest' });
   }
 
-  /** Handle navigation; returns true if input consumed. */
+  private move(d: number) {
+    this.setFocus(this.focus + d);
+    audio.play('ui');
+  }
+
   handle(input: Input): void {
-    const prev = this.horizontal ? ['ArrowLeft', 'KeyA'] : ['ArrowUp', 'KeyW'];
-    const next = this.horizontal ? ['ArrowRight', 'KeyD'] : ['ArrowDown', 'KeyS'];
-    if (prev.some((k) => input.pressedCode(k))) {
-      this.setFocus(this.focus - 1);
-      audio.play('ui');
+    const cols = this.opts.cols;
+    if (cols) {
+      const n = this.buttons.length;
+      if (input.menu('left')) this.move(-1);
+      if (input.menu('right')) this.move(1);
+      if (input.menu('up') && this.focus - cols >= 0) this.move(-cols);
+      if (input.menu('down')) this.move(this.focus + cols < n ? cols : 0);
+    } else if (this.opts.horizontal) {
+      if (input.menu('left') || input.menu('up')) this.move(-1);
+      if (input.menu('right') || input.menu('down')) this.move(1);
+    } else {
+      if (input.menu('up')) this.move(-1);
+      if (input.menu('down')) this.move(1);
+      if (input.menu('left')) this.adjust(this.focus, -1);
+      if (input.menu('right')) this.adjust(this.focus, 1);
     }
-    if (next.some((k) => input.pressedCode(k))) {
-      this.setFocus(this.focus + 1);
-      audio.play('ui');
-    }
-    if (['Enter', 'Space', 'NumpadEnter'].some((k) => input.pressedCode(k))) this.buttons[this.focus]?.click();
-    if (input.pressedCode('Escape') && this.onBack) {
+    if (input.menu('tabL') && this.onTab) this.onTab(-1);
+    else if (input.menu('tabR') && this.onTab) this.onTab(1);
+    if (input.menu('confirm')) {
+      const it = this.items[this.focus];
+      if (it?.action) this.buttons[this.focus].click();
+      else if (it?.adjust) this.adjust(this.focus, 1);
+    } else if (input.menu('back') && this.onBack) {
       audio.play('ui');
       this.onBack();
     }
@@ -78,6 +151,24 @@ export class Panel {
   destroy(): void {
     this.el.remove();
   }
+}
+
+/** Glyph for a binding on the device the player last used. */
+export function bindLabel(input: Input, player: number, a: Action): string {
+  if (input.lastDevice === 'gamepad') {
+    const b = input.settings.pads[player]?.[a]?.[0];
+    return b === undefined ? '' : `<kbd class="pad ${input.lastPadStyle}">${padLabel(input.lastPadStyle, b)}</kbd>`;
+  }
+  const c = input.settings.keys[player]?.[a]?.[0];
+  return c ? `<kbd>${keyLabel(c)}</kbd>` : '';
+}
+
+export function navHint(input: Input): string {
+  const pad = input.lastDevice === 'gamepad';
+  const st = input.lastPadStyle;
+  const ok = pad ? padLabel(st, 0) : 'Enter';
+  const back = pad ? padLabel(st, 1) : 'Esc';
+  return `<p class="nav-hint">${t('hint.nav', { ok: `<kbd>${ok}</kbd>`, back: `<kbd>${back}</kbd>` })}</p>`;
 }
 
 export function titleHtml(): string {
@@ -120,9 +211,10 @@ export function controlsHtml(input: Input, players: number): string {
     ['pause', 'ctl.pause'],
   ];
   const keys = (p: number, a: Action | 'move') => {
-    const b = input.bindings[p];
-    const codes = a === 'move' ? [b.up[0], b.left[0], b.down[0], b.right[0]] : b[a].slice(0, 1);
-    return codes.filter(Boolean).map((c) => `<kbd>${keyLabel(c)}</kbd>`).join('');
+    if (a !== 'move') return bindLabel(input, p, a);
+    if (input.lastDevice === 'gamepad') return `<kbd class="pad">${t('ctl.stick')}</kbd>`;
+    const b = input.settings.keys[p];
+    return [b.up[0], b.left[0], b.down[0], b.right[0]].filter(Boolean).map((c) => `<kbd>${keyLabel(c)}</kbd>`).join('');
   };
   const cols = players === 2 ? [0, 1] : [0];
   return `<table class="controls">${rows

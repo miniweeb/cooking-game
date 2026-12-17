@@ -19,3 +19,8 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - 2026-12-17 — Máy pha cà phê cần bấm 1 lần để pha. Túi bắt kem có 3 lần bắt mỗi lần đổ đầy.
 - 2026-12-17 — Save có checksum FNV-1a khi export để phát hiện file hỏng/sửa tay; save của bản mới hơn bị từ chối thay vì ghi đè.
 - 2026-12-17 — Thang điểm sao 1-1 đặt sao cho bot 1 đầu bếp tuần tự đạt ≥1 sao (test), người chơi 2 đầu bếp đạt 3 sao.
+- M3: Tay cầm gán theo thứ tự cắm (P1 = tay đầu tiên). Chế độ 1P: mọi tay cầm + cả 2 bộ phím đều điều khiển P1.
+- M3: Di chuyển trên tay cầm luôn là cần trái + D-pad (không cho gán lại), chỉ gán nút hành động — tránh tự khóa mình khỏi menu.
+- M3: Menu luôn dùng phím mũi tên/WASD + Enter/Space/Esc và A/B trên tay cầm cố định, độc lập phím gán trong game (không thể làm hỏng điều hướng menu).
+- M3: Gán phím = thay toàn bộ phím của hành động bằng 1 phím mới (đơn giản, dễ hiểu); Esc hủy trừ khi đang gán chính "Tạm dừng".
+- M3: Mở khóa ngày tiếp theo khi ngày trước có ≥ 1 sao; ngày chưa có dữ liệu hiện "Sắp ra lò".

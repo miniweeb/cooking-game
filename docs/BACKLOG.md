@@ -18,7 +18,12 @@
 - [x] Hệ công thức dữ liệu đầy đủ + biến thể; 16 dụng cụ; tính điểm theo màn; lưu 3 slot + migration + export/import
 
 ## M3
-- [ ] Menu đủ bằng phím/tay cầm, gán phím, cảnh báo trùng, deadzone/rung, 2 người, đổi ngôn ngữ nóng, GLOSSARY
+- [x] Input tay cầm (Gamepad API, Xbox/PS/generic), deadzone, rung, cắm/rút tự tạm dừng
+- [x] Menu chính, chọn ngày (6 thế giới × 5), hồ sơ 3 slot (xuất/nhập/xóa có xác nhận), cài đặt (ngôn ngữ, cỡ chữ, rung màn hình, âm lượng)
+- [x] Gán phím từng người (bàn phím P1/P2, tay cầm P1/P2), cảnh báo trùng, trả mặc định, lưu local
+- [x] Icon phím trong brief đổi theo thiết bị + theo phím đã gán
+- [ ] Kiểm thử 2 người với 2 tay cầm thật (chỉ giả lập được trong Playwright)
+- [ ] Cập nhật GLOSSARY với từ menu mới
 
 ## M4
 - [ ] Thế giới 1: 5 màn, cảnh truyện, tutorial tương tác 1-1, brief mỗi màn, sổ công thức, nhạc

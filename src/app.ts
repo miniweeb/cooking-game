@@ -11,19 +11,26 @@ import type { GameEvent, PlayerInput } from './game/types';
 import { SceneView } from './render/scene';
 import { Hud } from './ui/hud';
 import { SaveStore } from './core/save';
-import { Panel, briefHtml, langLabel, resultHtml, titleHtml } from './ui/screens';
+import { Panel, briefHtml, langLabel, navHint, resultHtml, titleHtml } from './ui/screens';
+import { defaultSettings, sanitizeSettings, type GameSettings } from './core/settings';
+import { levelSelect, settingsMenu, slotsMenu, type MenuHost } from './ui/menus';
 
-type Mode = 'title' | 'brief' | 'countdown' | 'play' | 'pause' | 'result';
+type Mode = 'title' | 'menu' | 'brief' | 'countdown' | 'play' | 'pause' | 'result';
 const STEP = 1 / 60;
 
-export class App {
-  private input = new Input();
+export class App implements MenuHost {
+  input = new Input();
+  settings: GameSettings = defaultSettings();
+  private noticeEl: HTMLElement;
+  private noticeTimer = 0;
+  private deviceSig = '';
+  private rebuild: (() => void) | null = null;
   private view: SceneView;
   private hud: Hud;
-  private ui: HTMLElement;
+  ui: HTMLElement;
   private game: Game | null = null;
   private levelId = levelIds()[0];
-  private players: 1 | 2 = 1;
+  players: 1 | 2 = 1;
   private mode: Mode = 'title';
   private panel: Panel | null = null;
   private acc = 0;
@@ -50,12 +57,24 @@ export class App {
     this.view.build(this.game);
     window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
     window.addEventListener('keydown', () => audio.unlock(), { once: true });
-    const settings = this.save.loadSettings({ lang: 'vi' as string });
-    setLang(settings.lang === 'en' ? 'en' : 'vi');
+    this.noticeEl = document.createElement('div');
+    this.noticeEl.className = 'notice';
+    this.ui.appendChild(this.noticeEl);
+    this.settings = sanitizeSettings(this.save.loadSettingsRaw());
+    setLang(this.settings.lang);
+    this.applySettings();
     onLangChange(() => {
-      this.save.saveSettings({ lang: getLang() });
-      this.refreshPanel();
+      this.settings.lang = getLang();
+      this.applySettings();
+      this.rebuild?.();
     });
+    this.input.onPadChange = (connected) => {
+      if (this.mode === 'play' || this.mode === 'countdown') {
+        this.showPause();
+        this.notify(t(connected ? 'pad.connected' : 'pad.disconnected'), connected ? 'good' : 'bad');
+      } else this.notify(t(connected ? 'pad.connectedMenu' : 'pad.disconnectedMenu'), connected ? 'good' : 'bad');
+    };
+    if (this.save.recovered) setTimeout(() => this.notify(t('slot.recovered'), 'bad'), 300);
     const lv = this.params.get('level');
     if (lv && LEVELS[lv]) this.levelId = lv;
     if (this.params.has('lab')) {
@@ -70,28 +89,83 @@ export class App {
     requestAnimationFrame((ts) => this.frame(ts));
   }
 
-  // ---------------------------------------------------------------- screens
-  private setPanel(p: Panel | null) {
+  // ---------------------------------------------------------------- host API
+  setPanel(p: Panel | null): void {
     this.panel?.destroy();
     this.panel = p;
   }
 
-  private refreshPanel() {
-    if (this.mode === 'title') this.showTitle();
-    else if (this.mode === 'brief') this.showBrief();
-    else if (this.mode === 'pause') this.showPause();
+  notify(msg: string, kind: 'info' | 'good' | 'bad' = 'info'): void {
+    if (!msg) {
+      this.noticeEl.classList.remove('show');
+      return;
+    }
+    this.noticeEl.textContent = msg;
+    this.noticeEl.className = `notice show ${kind}`;
+    this.noticeTimer = 2.6;
   }
 
-  private showTitle() {
-    this.mode = 'title';
+  applySettings(): void {
+    const s = this.settings;
+    this.input.settings = s.input;
+    document.documentElement.style.setProperty('--ui-scale', String(s.textScale));
+    audio.setVolumes(s.music, s.sfx);
+    this.view.screenShake = s.shake;
+    this.save.saveSettings(s);
+  }
+
+  startLevel(id: string): void {
+    this.levelId = id;
+    this.startBrief(this.players);
+  }
+
+  /** Show a menu screen and remember how to rebuild it (language / device change). */
+  private screen(mode: Mode, build: (focus?: number) => Panel) {
+    this.mode = mode;
     this.hud.show(false);
-    this.setPanel(
-      new Panel(this.ui, 'title', titleHtml(), [
-        { label: `${t('menu.play')} · ${t('menu.players1')}`, action: () => this.startBrief(1), cls: 'primary' },
-        { label: `${t('menu.play')} · ${t('menu.players2')}`, action: () => this.startBrief(2) },
-        { label: langLabel(), action: () => setLang(getLang() === 'vi' ? 'en' : 'vi') },
-      ]),
-    );
+    this.rebuild = () => this.setPanel(build(this.panel?.focused));
+    this.setPanel(build());
+  }
+
+  // ---------------------------------------------------------------- screens
+  private showTitle() {
+    this.screen('title', (focus) => {
+      const p = new Panel(
+        this.ui,
+        'title',
+        titleHtml(),
+        [
+          { label: t('menu.play'), action: () => this.showLevels(), cls: 'primary' },
+          {
+            label: () => t('menu.players'),
+            value: () => t(this.players === 1 ? 'menu.players1' : 'menu.players2'),
+            adjust: () => (this.players = this.players === 1 ? 2 : 1),
+          },
+          { label: t('menu.profile', { n: this.save.active + 1 }), action: () => this.showSlots() },
+          { label: t('menu.settings'), action: () => this.showSettings(() => this.showTitle()) },
+          { label: langLabel(), action: () => setLang(getLang() === 'vi' ? 'en' : 'vi') },
+        ],
+        { focus, footer: navHint(this.input) },
+      );
+      return p;
+    });
+  }
+
+  private showLevels(world = Number(this.levelId.split('-')[0]) || 1, first?: number) {
+    this.screen('menu', (focus) => levelSelect(this, world, () => this.showTitle(), (w) => this.showLevels(w, 0), focus ?? first ?? Math.max(0, Number(this.levelId.split('-')[1]) - 1)));
+  }
+
+  private showSlots() {
+    this.screen('menu', (focus) => slotsMenu(this, () => this.showTitle(), focus));
+  }
+
+  private showSettings(back: () => void) {
+    const st = { tab: 0, dev: 0, focus: 0 };
+    const prev = this.mode === 'pause' ? 'pause' : 'menu';
+    this.screen(prev, (focus) => {
+      if (focus !== undefined) st.focus = focus;
+      return settingsMenu(this, st, back);
+    });
   }
 
   private startBrief(players: 1 | 2) {
@@ -104,18 +178,20 @@ export class App {
   }
 
   private showBrief() {
-    this.mode = 'brief';
-    this.hud.show(false);
-    const p = new Panel(this.ui, 'brief-panel', briefHtml(LEVELS[this.levelId], this.input, this.players), [
-      { label: t('brief.start'), action: () => this.beginCountdown(), cls: 'primary' },
-      { label: t('menu.back'), action: () => this.showTitle() },
-    ], true);
-    p.onBack = () => this.showTitle();
-    this.setPanel(p);
+    const back = () => (this.levelId === 'lab' ? this.showTitle() : this.showLevels());
+    this.screen('brief', (focus) => {
+      const p = new Panel(this.ui, 'brief-panel', briefHtml(LEVELS[this.levelId], this.input, this.players), [
+        { label: t('brief.start'), action: () => this.beginCountdown(), cls: 'primary' },
+        { label: t('menu.back'), action: back },
+      ], { horizontal: true, focus });
+      p.onBack = back;
+      return p;
+    });
   }
 
   private beginCountdown() {
     this.setPanel(null);
+    this.rebuild = null;
     this.hud.reset();
     this.hud.show(true);
     this.mode = 'countdown';
@@ -126,20 +202,36 @@ export class App {
   }
 
   private showPause() {
-    this.mode = 'pause';
-    const p = new Panel(this.ui, 'pause', `<h2>${t('pause.title')}</h2>`, [
-      { label: t('pause.resume'), action: () => this.resume(), cls: 'primary' },
-      { label: t('pause.restart'), action: () => this.restart() },
-      { label: t('pause.brief'), action: () => this.showBrief() },
-      { label: langLabel(), action: () => setLang(getLang() === 'vi' ? 'en' : 'vi') },
-      { label: t('pause.quit'), action: () => this.quit() },
-    ]);
-    p.onBack = () => this.resume();
-    this.setPanel(p);
+    this.screen('pause', (focus) => {
+      const p = new Panel(this.ui, 'pause', `<h2>${t('pause.title')}</h2>`, [
+        { label: t('pause.resume'), action: () => this.resume(), cls: 'primary' },
+        { label: t('pause.restart'), action: () => this.restart() },
+        { label: t('pause.brief'), action: () => this.showPauseBrief() },
+        { label: t('menu.settings'), action: () => this.showSettings(() => this.showPause()) },
+        { label: langLabel(), action: () => setLang(getLang() === 'vi' ? 'en' : 'vi') },
+        { label: t('pause.quit'), action: () => this.quit() },
+      ], { focus, footer: navHint(this.input) });
+      p.onBack = () => this.resume();
+      return p;
+    });
+    this.hud.show(true);
+  }
+
+  /** Re-view the briefing from pause without leaving the match. */
+  private showPauseBrief() {
+    this.screen('pause', (focus) => {
+      const p = new Panel(this.ui, 'brief-panel', briefHtml(LEVELS[this.levelId], this.input, this.players), [
+        { label: t('menu.back'), action: () => this.showPause(), cls: 'primary' },
+      ], { horizontal: true, focus });
+      p.onBack = () => this.showPause();
+      return p;
+    });
+    this.hud.show(true);
   }
 
   private resume() {
     this.setPanel(null);
+    this.rebuild = null;
     this.mode = 'play';
   }
 
@@ -151,12 +243,14 @@ export class App {
 
   private quit() {
     audio.stopMusic();
-    this.showTitle();
+    if (this.levelId === 'lab' || this.bot) this.showTitle();
+    else this.showLevels();
   }
 
   private showResult() {
     const g = this.game!;
     this.mode = 'result';
+    this.rebuild = null;
     audio.stopMusic();
     const stars = g.stars();
     if (this.levelId !== 'lab' && !this.bot) this.newBest = this.save.recordLevel(this.levelId, g.score, stars, g.level.duration);
@@ -168,7 +262,7 @@ export class App {
       ...(stars && nextId ? [{ label: t('result.next'), action: () => ((this.levelId = nextId), this.startBrief(this.players)), cls: 'primary' }] : []),
       { label: t('result.menu'), action: () => this.quit() },
     ];
-    const p = new Panel(this.ui, 'result', resultHtml(g.score, stars, g.delivered, g.failed, g.tipsTotal, stars > 0, this.newBest), items, true);
+    const p = new Panel(this.ui, 'result', resultHtml(g.score, stars, g.delivered, g.failed, g.tipsTotal, stars > 0, this.newBest), items, { horizontal: true, focus: stars && nextId ? 1 : 0 });
     p.onBack = () => this.quit();
     this.setPanel(p);
   }
@@ -179,7 +273,14 @@ export class App {
     this.last = ts;
     const g = this.game;
 
-    if (this.panel) this.panel.handle(this.input);
+    this.input.poll(dt);
+    const sig = `${this.input.lastDevice}:${this.input.lastPadStyle}`;
+    if (sig !== this.deviceSig) {
+      this.deviceSig = sig;
+      this.rebuild?.();
+    }
+    if (this.noticeTimer > 0 && (this.noticeTimer -= dt) <= 0) this.noticeEl.classList.remove('show');
+    if (this.panel && !this.input.capture && !this.input.padCapture) this.panel.handle(this.input);
 
     if (g && this.mode === 'countdown') {
       this.countdown -= dt;
@@ -190,7 +291,7 @@ export class App {
     }
 
     if (g && this.mode === 'play') {
-      if (this.input.wasPressed(0, 'pause') || (this.players === 2 && this.input.wasPressed(1, 'pause'))) {
+      if (this.input.anyPause()) {
         this.showPause();
       } else {
         this.acc += dt * Number(this.params.get('speed') ?? 1);
@@ -213,7 +314,7 @@ export class App {
     } else this.acc = 0;
 
     if (g) {
-      if (this.mode !== 'title') this.hud.update(g, this.view, dt);
+      if (this.mode !== 'title' && this.mode !== 'menu') this.hud.update(g, this.view, dt);
       this.view.update(dt);
     }
     this.input.endFrame();
@@ -236,10 +337,12 @@ export class App {
         }
         case 'fireStart':
           audio.play('fireStart');
+          for (let p = 0; p < this.players; p++) this.input.rumble(p, 0.7, 250);
           this.view.addShake(0.6);
           break;
         case 'burnt':
           audio.play('burnt');
+          for (let p = 0; p < this.players; p++) this.input.rumble(p, 0.5, 180);
           this.view.addShake(0.3);
           break;
         case 'land':
@@ -250,6 +353,7 @@ export class App {
         case 'catch':
           audio.play(e.type);
           this.view.pop(e.chef);
+          if (e.type === 'catch') this.input.rumble(this.players === 2 ? e.chef : 0, 0.3, 80);
           break;
         case 'bakeDone':
         case 'mixDone': {

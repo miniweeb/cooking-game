@@ -21,7 +21,9 @@ const wait = (ms) => page.waitForTimeout(ms);
 await page.goto(base);
 await wait(1500);
 await shot('01-title');
-await page.keyboard.press('Enter');
+await page.keyboard.press('Enter'); // -> level select
+await wait(600);
+await page.keyboard.press('Enter'); // -> 1-1 brief
 await wait(800);
 await shot('02-brief');
 await page.keyboard.press('Enter');
