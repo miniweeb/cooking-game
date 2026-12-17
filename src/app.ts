@@ -424,7 +424,7 @@ export class App implements MenuHost {
     if (!this.movedFrom) this.movedFrom = { x: c.x, y: c.y };
     const tutorial = this.levelId === '1-1';
     const head = `<div class="g-head">${t(tutorial ? 'guide.tutorial' : 'guide.title', { recipe: t(`recipe.${g.practice}`) })}</div>`;
-    let body = '';
+    let body: string;
     let target: { x: number; y: number } | null = null;
     if (tutorial && Math.hypot(c.x - this.movedFrom.x, c.y - this.movedFrom.y) < 1.5) {
       body = t('guide.move', keys);
