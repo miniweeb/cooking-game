@@ -14,10 +14,11 @@ import { SaveStore } from './core/save';
 import { Panel, bindLabel, briefHtml, langLabel, navHint, resultHtml, titleHtml } from './ui/screens';
 import { icon } from './ui/icons';
 import { nextStep } from './game/guide';
+import { applyRun, skinOf, type RunResult } from './game/meta';
 import { defaultSettings, sanitizeSettings, type GameSettings } from './core/settings';
 import { StoryView } from './ui/storyView';
 import { scenesAfter, scenesBefore, worldScenes } from './game/story';
-import { levelSelect, lobbyMenu, partySummary, settingsMenu, slotsMenu, type MenuHost } from './ui/menus';
+import { CHARACTERS, achievementsMenu, levelSelect, lobbyMenu, nameMenu, partySummary, shopMenu, settingsMenu, slotsMenu, type MenuHost } from './ui/menus';
 
 type Mode = 'title' | 'menu' | 'brief' | 'countdown' | 'play' | 'pause' | 'result';
 const STEP = 1 / 60;
@@ -31,6 +32,7 @@ export class App implements MenuHost {
   private rebuild: (() => void) | null = null;
   private story!: StoryView;
   private practiceDone = false;
+  private run = { washed: 0, fireOut: 0, catches: 0, burnt: 0, bestCombo: 0 };
   private movedFrom: { x: number; y: number } | null = null;
   private view: SceneView;
   private hud: Hud;
@@ -67,6 +69,7 @@ export class App implements MenuHost {
     window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
     window.addEventListener('keydown', () => audio.unlock(), { once: true });
     this.story = new StoryView(this.ui, this.input);
+    for (const c of CHARACTERS) this.view.skins[c] = skinOf(this.save.slot(), c);
     this.noticeEl = document.createElement('div');
     this.noticeEl.className = 'notice';
     this.ui.appendChild(this.noticeEl);
@@ -166,13 +169,15 @@ export class App implements MenuHost {
         'title',
         titleHtml(),
         [
-          { label: t('menu.play'), action: () => this.showLevels(), cls: 'primary' },
+          { label: t('menu.play'), action: () => this.play(), cls: 'primary' },
           {
             label: () => t('menu.players'),
             value: () => partySummary(this.settings.party),
             action: () => this.showLobby(),
           },
-          { label: t('menu.profile', { n: this.save.active + 1 }), action: () => this.showSlots() },
+          { label: `${t('menu.profile', { n: this.save.active + 1 })}${this.save.slot()?.name ? ` · ${this.save.slot()!.name}` : ''}`, action: () => this.showSlots() },
+          { label: `👕 ${t('menu.shop')}`, action: () => this.screen('menu', (f) => shopMenu(this, 0, () => this.showTitle(), f)) },
+          { label: `🏆 ${t('menu.achievements')}`, action: () => this.screen('menu', (f) => achievementsMenu(this, () => this.showTitle(), f)) },
           { label: t('menu.settings'), action: () => this.showSettings(() => this.showTitle()) },
           { label: langLabel(), action: () => setLang(getLang() === 'vi' ? 'en' : 'vi') },
         ],
@@ -184,6 +189,18 @@ export class App implements MenuHost {
 
   private showLevels(world = Number(this.levelId.split('-')[0]) || 1, first?: number) {
     this.screen('menu', (focus) => levelSelect(this, world, () => this.showTitle(), (w) => this.showLevels(w, 0), focus ?? first ?? Math.max(0, Number(this.levelId.split('-')[1]) - 1)));
+  }
+
+  /** Play: ask for a name the first time, then pick a day. */
+  private play() {
+    if (!this.save.current().name) this.screen('menu', () => nameMenu(this, () => this.showLevels()));
+    else this.showLevels();
+  }
+
+  onSkinsChanged(): void {
+    const slot = this.save.slot();
+    for (const c of CHARACTERS) this.view.skins[c] = skinOf(slot, c);
+    if (this.game) this.view.build(this.game);
   }
 
   private showLobby() {
@@ -217,6 +234,7 @@ export class App implements MenuHost {
     this.bot = this.params.has('bot') ? new Bot(this.game, 0) : null;
     this.practiceDone = false;
     this.movedFrom = null;
+    this.run = { washed: 0, fireOut: 0, catches: 0, burnt: 0, bestCombo: 0 };
   }
 
   private startBrief() {
@@ -326,7 +344,18 @@ export class App implements MenuHost {
     this.rebuild = null;
     audio.stopMusic();
     const stars = g.stars();
-    if (this.levelId !== 'lab' && !this.bot) this.newBest = this.save.recordLevel(this.levelId, g.score, stars, g.level.duration);
+    let coins = 0;
+    if (this.levelId !== 'lab' && !this.bot) {
+      this.newBest = this.save.recordLevel(this.levelId, g.score, stars, g.level.duration);
+      const r: RunResult = { levelId: this.levelId, score: g.score, stars, served: g.delivered, tips: g.tipsTotal, players: this.players, ...this.run };
+      const applied = applyRun(this.save.current(), r);
+      coins = applied.coins;
+      const unlocked = applied.unlocked;
+      this.save.persist();
+      unlocked.forEach((a, i) =>
+        setTimeout(() => this.notify(t('ach.unlocked', { name: t(`ach.${a.id}.name`), n: a.reward }), 'good'), 1800 + i * 2800),
+      );
+    }
     for (let i = 0; i < stars; i++) setTimeout(() => audio.play('star'), 300 + i * 350);
     const ids = levelIds();
     const nextId = ids[ids.indexOf(this.levelId) + 1];
@@ -335,7 +364,7 @@ export class App implements MenuHost {
       ...(stars && nextId ? [{ label: t('result.next'), action: () => ((this.levelId = nextId), this.startBrief()), cls: 'primary' }] : []),
       { label: t('result.menu'), action: () => this.quit() },
     ];
-    const p = new Panel(this.ui, 'result', resultHtml(g.score, stars, g.delivered, g.failed, g.tipsTotal, stars > 0, this.newBest), items, { horizontal: true, focus: stars && nextId ? 1 : 0 });
+    const p = new Panel(this.ui, 'result', resultHtml(g.score, stars, g.delivered, g.failed, g.tipsTotal, stars > 0, this.newBest, coins), items, { horizontal: true, focus: stars && nextId ? 1 : 0 });
     p.onBack = () => this.quit();
     this.setPanel(p);
   }
@@ -447,6 +476,11 @@ export class App implements MenuHost {
     const g = this.game!;
     this.hud.onEvents(events, g, this.view);
     for (const e of events) {
+      if (e.type === 'washed') this.run.washed++;
+      else if (e.type === 'fireOut') this.run.fireOut++;
+      else if (e.type === 'catch') this.run.catches++;
+      else if (e.type === 'burnt') this.run.burnt++;
+      else if (e.type === 'serve') this.run.bestCombo = Math.max(this.run.bestCombo, e.combo);
       switch (e.type) {
         case 'work':
           audio.play(e.tool === 'board' ? 'chop' : e.tool === 'sifter' ? 'sift' : 'wash');

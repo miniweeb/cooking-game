@@ -269,3 +269,29 @@ table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
 .marker.guide-arrow span { display: block; animation: arrowBob .7s ease-in-out infinite; }
 @keyframes arrowBob { 50% { transform: translateY(-.35em); } }
 .hud.practice .timer-box, .hud.practice .star-track { display: none; }
+
+/* ---------- wardrobe / achievements / name */
+.panel .coins { font-weight: 800; margin: 0 0 .3em; }
+.btn.skin-card { min-width: 0; width: 10em; border-radius: 20px; display: flex; flex-direction: column; align-items: center; padding: .4em .3em .5em; line-height: 1.2; }
+.btn.skin-card .sk-por { width: 7em; height: 8.4em; display: block; }
+.btn.skin-card .sk-por svg { width: 100%; height: 100%; }
+.btn.skin-card b { font-size: .85em; }
+.btn.skin-card .sk-state { font-size: .75em; font-weight: 800; background: var(--sun); border-radius: 99px; padding: 0 .6em; margin-top: .2em; }
+.btn.skin-card.on { background: #c7f9cc; }
+.btn.skin-card.on .sk-state { background: #2d9a6a; color: #fff; }
+.btn.skin-card.poor .sk-state { background: #eee; color: #8a7f8e; }
+.panel.achievements { width: min(94vw, 52em); }
+.btn.ach-card { min-width: 0; display: flex; gap: .6em; align-items: center; text-align: left; border-radius: 18px; padding: .4em .8em; font-size: .95em; line-height: 1.2; }
+.btn.ach-card .ach-txt { display: flex; flex-direction: column; gap: .1em; flex: 1; }
+.btn.ach-card small { font-weight: 600; font-size: .78em; opacity: .8; }
+.btn.ach-card .meter { width: 100%; height: .5em; margin: .15em 0; }
+.btn.ach-card:not(.done) { background: #f6efe6; }
+.btn.ach-card.done { background: #fff3b0; }
+.name-input {
+  font: inherit; font-size: 1.4em; font-weight: 800; text-align: center; width: 12em; max-width: 80vw; padding: .2em .6em;
+  border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); outline: none; margin: .4em 0;
+}
+.name-input:focus { box-shadow: 0 0 0 4px var(--mint); }
+.coins-earned { font-weight: 800; font-size: 1.2em; color: #b07d00; margin: .4em 0 0; }
+.panel.title .menu { gap: .4em; }
+.panel.title .btn { font-size: 1.05em; }

@@ -1,0 +1,16 @@
+{
+  "skins": [
+    { "id": "may_default", "char": "may", "price": 0, "look": {} },
+    { "id": "may_strawberry", "char": "may", "price": 120, "look": { "shirt": "#e8304a", "apron": "#ffe5ec", "accent": "#4caf50" }, "hat": "leaf" },
+    { "id": "may_mint", "char": "may", "price": 160, "look": { "shirt": "#7bdcb5", "apron": "#ffffff", "accent": "#2ec4b6" }, "hat": "chefhat" },
+    { "id": "may_midnight", "char": "may", "price": 260, "look": { "shirt": "#22223b", "apron": "#4a4e69", "accent": "#ffd166" }, "hat": "star" },
+    { "id": "khoi_default", "char": "khoi", "price": 0, "look": {} },
+    { "id": "khoi_orange", "char": "khoi", "price": 120, "look": { "shirt": "#f77f00", "apron": "#fff3dc", "accent": "#d62828" } },
+    { "id": "khoi_sailor", "char": "khoi", "price": 160, "look": { "shirt": "#ffffff", "apron": "#1d3557", "accent": "#e63946" }, "hat": "beanie" },
+    { "id": "khoi_sunset", "char": "khoi", "price": 260, "look": { "shirt": "#9d4edd", "apron": "#ff9e00", "accent": "#ff6d00" }, "hat": "glasses" },
+    { "id": "teo_default", "char": "teo", "price": 0, "look": {} },
+    { "id": "teo_banana", "char": "teo", "price": 120, "look": { "shirt": "#ffd60a", "apron": "#6a994e", "accent": "#bc6c25" } },
+    { "id": "teo_watermelon", "char": "teo", "price": 160, "look": { "shirt": "#ef476f", "apron": "#06d6a0", "accent": "#073b4c" }, "hat": "beanie" },
+    { "id": "teo_ninja", "char": "teo", "price": 260, "look": { "shirt": "#495057", "apron": "#212529", "accent": "#e63946" }, "hat": "chefhat" }
+  ]
+}

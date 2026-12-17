@@ -11,7 +11,9 @@ import {
   type Action,
   type Input,
 } from '../core/input';
-import { SLOT_COUNT, type SaveStore } from '../core/save';
+import { SLOT_COUNT, cleanName, type SaveStore } from '../core/save';
+import { ACHIEVEMENTS, SKINS, buySkin, skinOf, statValue } from '../game/meta';
+import { portrait } from './portraits';
 import { TEXT_SCALES, type GameSettings, type Party } from '../core/settings';
 import { ALL_DEVICES, type Device } from '../core/input';
 import { LEVELS, levelIds } from '../game/levels';
@@ -30,6 +32,7 @@ export interface MenuHost {
   applySettings(): void;
   startLevel(id: string): void;
   replayWorld(world: number): void;
+  onSkinsChanged(): void;
 }
 
 export const WORLDS = 6;
@@ -113,7 +116,7 @@ export function slotsMenu(host: MenuHost, onBack: () => void, focus = host.save.
       label: '',
       cls: `slot-card ${i === host.save.active ? 'active' : ''}`,
       html: () =>
-        `<b>${t('menu.profile', { n: i + 1 })}</b>${i === host.save.active ? ` <em>${t('slot.active')}</em>` : ''}<br><span>${
+        `<b>${t('menu.profile', { n: i + 1 })}${s?.name ? ` · ${s.name}` : ''}</b>${i === host.save.active ? ` <em>${t('slot.active')}</em>` : ''}<br><span>${
           s ? t('slot.info', { stars: host.save.totalStars(i), days: Object.keys(s.levels).length, time: fmtTime(s.playTime) }) : t('slot.empty')
         }</span>`,
       action: () => host.setPanel(slotActions(host, i, onBack)),
@@ -130,7 +133,8 @@ function slotActions(host: MenuHost, i: number, onBack: () => void): Panel {
   const s = host.save.slot(i);
   const items: MenuItem[] = [];
   if (s) items.push({ label: t('slot.use'), cls: 'primary', action: () => (host.save.select(i), onBack()) });
-  else items.push({ label: t('slot.new'), cls: 'primary', action: () => (host.save.newSlot(i), onBack()) });
+  else items.push({ label: t('slot.new'), cls: 'primary', action: () => (host.save.newSlot(i), host.setPanel(nameMenu(host, onBack))) });
+  if (s) items.push({ label: `✏️ ${t('name.edit')}`, action: () => (host.save.select(i), host.setPanel(nameMenu(host, back))) });
   if (s)
     items.push({
       label: t('slot.export'),
@@ -431,5 +435,98 @@ export function lobbyMenu(host: MenuHost, onBack: () => void, focus = 0): Panel 
         return;
       }
   };
+  return panel;
+}
+
+// ------------------------------------------------------------------ wardrobe
+const SHOP_CHARS = ['may', 'khoi', 'teo'];
+
+export function shopMenu(host: MenuHost, tab: number, onBack: () => void, focus = 0): Panel {
+  const slot = host.save.current();
+  const char = SHOP_CHARS[tab];
+  const equipped = skinOf(slot, char).id;
+  const skins = SKINS.filter((s) => s.char === char);
+  let panel: Panel | null = null;
+  const re = (f = panel?.focused ?? focus) => host.setPanel(shopMenu(host, tab, onBack, f));
+  const items: MenuItem[] = skins.map((s) => {
+    const owned = s.price === 0 || slot.ownedSkins.includes(s.id);
+    const state = s.id === equipped ? t('shop.equipped') : owned ? t('shop.equip') : t('shop.buy', { n: s.price });
+    return {
+      label: '',
+      cls: `skin-card ${s.id === equipped ? 'on' : ''} ${!owned && slot.coins < s.price ? 'poor' : ''}`,
+      html: () => `<span class="sk-por">${portrait(char, 'happy', s)}</span><b>${t(`skin.${s.id}`)}</b><span class="sk-state">${state}</span>`,
+      action: () => {
+        if (s.id === equipped) return;
+        if (!buySkin(slot, s.id)) return host.notify(t('shop.poor'), 'bad');
+        if (!owned) host.notify(t('shop.bought'), 'good');
+        host.save.persist();
+        host.onSkinsChanged();
+        re();
+      },
+    };
+  });
+  items.push({ label: t('menu.back'), action: onBack, cls: 'wide' });
+  const tabs = tabsHtml(SHOP_CHARS.map((c) => t(`char.${c}`)), tab, host.input);
+  const html = `<h2>${t('shop.title')}</h2><p class="coins">${icon('coin', 'icon small')} ${t('shop.coins', { n: slot.coins })}</p>${tabs}`;
+  panel = new Panel(host.ui, 'shop', html, items, { cols: skins.length, focus, footer: navHint(host.input) });
+  const go = (i: number) => host.setPanel(shopMenu(host, i, onBack, 0));
+  panel.onTab = (d) => go((tab + d + SHOP_CHARS.length) % SHOP_CHARS.length);
+  panel.onBack = onBack;
+  wireTabs(panel, go);
+  return panel;
+}
+
+// ------------------------------------------------------------------ achievements
+export function achievementsMenu(host: MenuHost, onBack: () => void, focus = 0): Panel {
+  const slot = host.save.current();
+  const items: MenuItem[] = ACHIEVEMENTS.map((a) => {
+    const done = slot.achievements.includes(a.id);
+    const v = Math.min(a.goal, statValue(slot, a.stat));
+    return {
+      label: '',
+      cls: `ach-card ${done ? 'done' : ''}`,
+      html: () =>
+        `<span class="ach-ico">${icon(done ? 'star' : 'starEmpty', 'icon')}</span><span class="ach-txt"><b>${t(`ach.${a.id}.name`)}</b><small>${t(`ach.${a.id}.desc`)}</small>
+         <span class="meter"><i style="width:${(v / a.goal) * 100}%"></i></span><small>${t('ach.progress', { n: v, goal: a.goal })} · ${t('ach.reward', { n: a.reward })}</small></span>`,
+    };
+  });
+  items.push({ label: t('menu.back'), action: onBack, cls: 'wide' });
+  const html = `<h2>${t('ach.title')}</h2><p class="coins">${t('ach.count', { n: slot.achievements.length, total: ACHIEVEMENTS.length })}</p>`;
+  const p = new Panel(host.ui, 'achievements', html, items, { cols: 2, focus, footer: navHint(host.input) });
+  p.onBack = onBack;
+  return p;
+}
+
+// ------------------------------------------------------------------ player name
+export function nameMenu(host: MenuHost, done: () => void): Panel {
+  const slot = host.save.current();
+  const suggestions = t('name.suggestions').split(',').map((s) => s.trim());
+  const html = `<h2>${t('name.title')}</h2><input class="name-input" maxlength="16" placeholder="${t('name.placeholder')}" value="${slot.name.replace(/"/g, '')}">`;
+  let panel: Panel | null = null;
+  const field = () => panel!.el.querySelector('input') as HTMLInputElement;
+  const ok = () => {
+    const name = cleanName(field().value) || suggestions[Math.floor(Math.random() * suggestions.length)];
+    slot.name = name;
+    host.save.persist();
+    host.notify(t('name.hello', { name }), 'good');
+    done();
+  };
+  panel = new Panel(
+    host.ui,
+    'name',
+    html,
+    [
+      { label: t('name.ok'), action: ok, cls: 'primary' },
+      { label: `🎲 ${t('name.random')}`, action: () => (field().value = suggestions[Math.floor(Math.random() * suggestions.length)]) },
+    ],
+    { horizontal: true },
+  );
+  const inp = field();
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') ok();
+    e.stopPropagation();
+  });
+  setTimeout(() => inp.focus(), 50);
+  panel.onBack = done;
   return panel;
 }

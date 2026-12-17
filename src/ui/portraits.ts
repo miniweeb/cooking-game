@@ -17,6 +17,14 @@ interface Look {
   face?: string;
   /** brow thickness */
   brow?: number;
+  /** colors inside the SVG strings that a skin may recolor */
+  accentHex?: string;
+  apronHex?: string;
+}
+
+export interface PortraitSkin {
+  look: { shirt?: string; apron?: string; accent?: string; hair?: string };
+  hat?: string;
 }
 
 const INK = '#3a2b3f';
@@ -32,6 +40,8 @@ const LOOKS: Record<string, Look> = {
       <path d="M44 86 Q100 40 156 86" stroke="#ff4f6d" stroke-width="9" fill="none" stroke-linecap="round"/>
       <ellipse cx="150" cy="62" rx="14" ry="9" fill="#ff4f6d" transform="rotate(-30 150 62)"/><ellipse cx="164" cy="52" rx="14" ry="9" fill="#ff4f6d" transform="rotate(20 164 52)"/><circle cx="156" cy="58" r="5" fill="#e03a59"/>`,
     outfit: `<path d="M70 205 L70 240 L130 240 L130 205 Q100 214 70 205Z" fill="#fffaf0"/><circle cx="100" cy="222" r="4" fill="#ff4f6d"/>`,
+    accentHex: '#ff4f6d',
+    apronHex: '#fffaf0',
   },
   khoi: {
     skin: '#e2ad84',
@@ -42,6 +52,8 @@ const LOOKS: Record<string, Look> = {
     front: `<path d="M38 96 L46 60 L58 78 L66 44 L80 70 L92 38 L104 66 L118 40 L126 70 L142 50 L146 80 L162 72 L160 100 Q130 74 100 78 Q70 74 38 96Z" fill="#1f1b24"/>
       <path d="M40 74 Q100 22 160 74 Q130 60 100 60 Q70 60 40 74Z" fill="#118ab2"/><rect x="88" y="34" width="24" height="10" rx="5" fill="#118ab2" transform="rotate(180 100 39)"/><circle cx="100" cy="40" r="5" fill="#fff"/>`,
     outfit: `<path d="M62 200 L74 240 L126 240 L138 200 Q100 212 62 200Z" fill="#2ec4b6"/>`,
+    accentHex: '#118ab2',
+    apronHex: '#2ec4b6',
   },
   bach: {
     skin: '#f0c49b',
@@ -83,6 +95,7 @@ const LOOKS: Record<string, Look> = {
     trim: '#fff3dc',
     back: `<path d="M36 108 Q34 44 100 40 Q166 44 164 108 Z" fill="#7a4a2a"/>`,
     front: `<path d="M36 104 Q38 46 100 42 Q162 46 164 104 L156 100 L148 92 L130 94 L100 92 L70 94 L52 92 L44 100Z" fill="#7a4a2a"/><path d="M38 92 Q100 70 162 92" stroke="#ff9f1c" stroke-width="10" fill="none"/><path d="M104 44 Q112 18 128 24" stroke="#7a4a2a" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+    accentHex: '#ff9f1c',
     face: `<g fill="#c47a4a"><circle cx="66" cy="146" r="2.5"/><circle cx="74" cy="150" r="2.5"/><circle cx="126" cy="150" r="2.5"/><circle cx="134" cy="146" r="2.5"/></g>`,
   },
 };
@@ -161,9 +174,41 @@ function catPortrait(e: Emotion): string {
 }
 
 /** Portrait SVG of a character with an emotion. Unknown characters fall back to Mây. */
-export function portrait(character: string, e: Emotion = 'neutral'): string {
+function hatSvg(kind: string, accent: string): string {
+  switch (kind) {
+    case 'chefhat':
+      return `<rect x="62" y="30" width="76" height="40" rx="8" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="72" cy="26" r="22" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="100" cy="16" r="26" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="128" cy="26" r="22" fill="#fff" stroke="${INK}" stroke-width="4"/><rect x="64" y="34" width="72" height="20" fill="#fff"/>`;
+    case 'beanie':
+      return `<path d="M36 92 Q36 26 100 24 Q164 26 164 92Z" fill="${accent}" stroke="${INK}" stroke-width="4"/><rect x="32" y="80" width="136" height="20" rx="10" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="100" cy="22" r="13" fill="#fff" stroke="${INK}" stroke-width="4"/>`;
+    case 'leaf':
+      return `<path d="M100 54 Q124 22 150 34 Q130 62 100 54Z" fill="#4caf50" stroke="${INK}" stroke-width="3.5"/><path d="M100 54 L96 40" stroke="#2d6a4f" stroke-width="4"/>`;
+    case 'star':
+      return `<path d="M60 70 L65 82 L78 82 L68 90 L72 103 L60 95 L48 103 L52 90 L42 82 L55 82Z" fill="#ffd166" stroke="${INK}" stroke-width="3"/>`;
+    case 'glasses':
+      return `<g stroke="${INK}" stroke-width="4" fill="rgba(255,255,255,.2)"><circle cx="76" cy="120" r="17"/><circle cx="124" cy="120" r="17"/><path d="M93 118 L107 118" fill="none"/></g>`;
+    default:
+      return '';
+  }
+}
+
+export function portrait(character: string, e: Emotion = 'neutral', skin?: PortraitSkin): string {
   if (character === 'bot') return catPortrait(e);
-  const L = LOOKS[character] ?? LOOKS.may;
+  const base = LOOKS[character] ?? LOOKS.may;
+  const L = { ...base };
+  if (skin) {
+    const sw = (str: string | undefined) => {
+      if (!str) return str;
+      let out = str;
+      if (skin.look.accent && base.accentHex) out = out.split(base.accentHex).join(skin.look.accent);
+      if (skin.look.apron && base.apronHex) out = out.split(base.apronHex).join(skin.look.apron);
+      return out;
+    };
+    L.shirt = skin.look.shirt ?? base.shirt;
+    L.trim = skin.look.apron ?? base.trim;
+    L.front = sw(L.front)!;
+    L.outfit = sw(L.outfit);
+    L.back = sw(L.back)!;
+  }
   const blush = e === 'happy' || e === 'tender' || e === 'shock' ? 0.9 : e === 'angry' ? 0.6 : 0.45;
   return `<svg viewBox="0 0 200 240" class="portrait" style="--skin:${L.skin}">
     ${L.back}
@@ -179,6 +224,7 @@ export function portrait(character: string, e: Emotion = 'neutral'): string {
     ${mouth(e)}
     ${L.face ?? ''}
     ${L.front}
+    ${skin?.hat ? hatSvg(skin.hat, skin.look.accent ?? '#ff7a6b') : ''}
     ${e === 'angry' ? `<g fill="#e63946" transform="translate(150 54)"><path d="M0 -12 L4 -4 L12 0 L4 4 L0 12 L-4 4 L-12 0 L-4 -4Z"/></g>` : ''}
     ${e === 'shock' ? `<g stroke="${INK}" stroke-width="4" stroke-linecap="round"><path d="M168 54 L182 40"/><path d="M174 70 L192 66"/><path d="M160 44 L164 26"/></g>` : ''}
     ${e === 'tired' ? `<path d="M156 52 q8 -8 16 0 q8 8 16 0" stroke="#8ecae6" stroke-width="4" fill="none"/>` : ''}

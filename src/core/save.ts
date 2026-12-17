@@ -1,7 +1,7 @@
 // Save system: 3 slots in localStorage, versioned with migrations, export/import,
 // and corruption handling that never crashes the game.
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SLOT_COUNT = 3;
 const KEY = 'cloud9.save';
 const SETTINGS_KEY = 'cloud9.settings';
@@ -29,6 +29,13 @@ export interface SlotData {
   briefsSeen: string[];
   customRecipes: CustomRecipe[];
   playTime: number;
+  /** v3: player name, coins, skins, lifetime stats, achievements */
+  name: string;
+  coins: number;
+  ownedSkins: string[];
+  equipped: Record<string, string>;
+  stats: Record<string, number>;
+  achievements: string[];
 }
 
 export interface SaveRoot {
@@ -54,6 +61,12 @@ export function emptySlot(now = Date.now()): SlotData {
     briefsSeen: [],
     customRecipes: [],
     playTime: 0,
+    name: '',
+    coins: 0,
+    ownedSkins: [],
+    equipped: {},
+    stats: {},
+    achievements: [],
   };
 }
 
@@ -76,6 +89,8 @@ const MIGRATIONS: Record<number, (s: AnyObj) => AnyObj> = {
     delete out.best;
     return out;
   },
+  // v2 -> v3: new fields get defaults in sanitizeSlot
+  2: (s) => ({ ...s, v: 3 }),
 };
 
 export function migrateSlot(raw: unknown): SlotData | null {
@@ -124,7 +139,32 @@ export function sanitizeSlot(s: AnyObj): SlotData {
     briefsSeen: [...new Set(strList(s.briefsSeen))],
     customRecipes,
     playTime: Math.max(0, num(s.playTime)),
+    name: cleanName(s.name),
+    coins: Math.max(0, Math.floor(num(s.coins))),
+    ownedSkins: [...new Set(strList(s.ownedSkins))].slice(0, 200),
+    equipped: strRecord(s.equipped),
+    stats: numRecord(s.stats),
+    achievements: [...new Set(strList(s.achievements))].slice(0, 200),
   };
+}
+
+/** Player names: trimmed, no control characters, at most 16 characters. */
+export function cleanName(x: unknown): string {
+  if (typeof x !== 'string') return '';
+  const kept = [...x].filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127 && !'<>&"'.includes(ch));
+  return [...kept.join('').trim()].slice(0, 16).join('');
+}
+
+function strRecord(x: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (x && typeof x === 'object') for (const [k, v] of Object.entries(x as AnyObj)) if (typeof v === 'string' && k.length < 20) out[k] = v;
+  return out;
+}
+
+function numRecord(x: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (x && typeof x === 'object') for (const [k, v] of Object.entries(x as AnyObj)) if (k.length < 30) out[k] = Math.max(0, Math.floor(num(v)));
+  return out;
 }
 
 function hash(str: string): string {

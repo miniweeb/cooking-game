@@ -1,0 +1,18 @@
+{
+  "achievements": [
+    { "id": "first_serve", "stat": "served", "goal": 1, "reward": 20 },
+    { "id": "serve_100", "stat": "served", "goal": 100, "reward": 150 },
+    { "id": "serve_500", "stat": "served", "goal": 500, "reward": 400 },
+    { "id": "stars_10", "stat": "stars", "goal": 10, "reward": 80 },
+    { "id": "stars_50", "stat": "stars", "goal": 50, "reward": 300 },
+    { "id": "three_star", "stat": "threeStars", "goal": 1, "reward": 100 },
+    { "id": "combo_4", "stat": "bestCombo", "goal": 4, "reward": 60 },
+    { "id": "firefighter", "stat": "fireOut", "goal": 10, "reward": 80 },
+    { "id": "clean_run", "stat": "cleanRuns", "goal": 1, "reward": 60 },
+    { "id": "dishwasher", "stat": "washed", "goal": 100, "reward": 100 },
+    { "id": "tips_1000", "stat": "tips", "goal": 1000, "reward": 120 },
+    { "id": "catcher", "stat": "catches", "goal": 50, "reward": 60 },
+    { "id": "coop", "stat": "coopLevels", "goal": 1, "reward": 50 },
+    { "id": "world_1", "stat": "world1", "goal": 1, "reward": 150 }
+  ]
+}

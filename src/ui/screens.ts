@@ -254,7 +254,7 @@ export function briefHtml(level: LevelData, input: Input, players: number, soloC
   </div>`;
 }
 
-export function resultHtml(score: number, stars: number, delivered: number, failed: number, tips: number, pass: boolean, best = false): string {
+export function resultHtml(score: number, stars: number, delivered: number, failed: number, tips: number, pass: boolean, best = false, coins = 0): string {
   const st = [0, 1, 2].map((i) => `<span class="rstar ${i < stars ? 'on' : ''}" style="--d:${0.3 + i * 0.35}s">${icon(i < stars ? 'star' : 'starEmpty', 'icon huge')}</span>`).join('');
   return `<h2>${t('result.title')}</h2>
     <div class="rstars">${st}</div>
@@ -264,7 +264,7 @@ export function resultHtml(score: number, stars: number, delivered: number, fail
       <tr><td>${t('result.failed')}</td><td>${failed}</td></tr>
       <tr><td>${t('result.tips')}</td><td>${tips}</td></tr>
       <tr class="total"><td>${t('result.score')}</td><td>${score}</td></tr>
-    </table>${best ? `<p class="best">${t('result.best')}</p>` : ''}`;
+    </table>${coins ? `<p class="coins-earned">${icon('coin', 'icon small')} ${t('result.coins', { n: coins })}</p>` : ''}${best ? `<p class="best">${t('result.best')}</p>` : ''}`;
 }
 
 export const langLabel = (): string => `${t('menu.language')}: ${getLang() === 'vi' ? 'Tiếng Việt' : 'English'}`;

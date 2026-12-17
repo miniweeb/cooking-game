@@ -116,6 +116,8 @@ export class Input {
 
   constructor(target: Window = window) {
     target.addEventListener('keydown', (e) => {
+      // typing in a text field (player name) never drives the game or menus
+      if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
       if (this.capture) {
         e.preventDefault();
         const f = this.capture;

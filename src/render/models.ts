@@ -355,8 +355,22 @@ const LOOKS: Record<string, Look> = {
   teo: { shirt: 0x8ac926, apron: 0xfff3dc, skin: PAL.skin, hair: 0x7a4a2a, accent: 0xff9f1c },
 };
 
-export function chefView(character: string, playerColor: number): ChefView {
-  const L = LOOKS[character] ?? LOOKS.may;
+export interface ChefSkin {
+  look: { shirt?: string; apron?: string; accent?: string; hair?: string };
+  hat?: string;
+}
+
+const hex = (c: string | undefined, d: number) => (c ? parseInt(c.replace('#', ''), 16) : d);
+
+export function chefView(character: string, playerColor: number, skin?: ChefSkin): ChefView {
+  const base = LOOKS[character] ?? LOOKS.may;
+  const L: Look = {
+    ...base,
+    shirt: hex(skin?.look.shirt, base.shirt),
+    apron: hex(skin?.look.apron, base.apron),
+    accent: hex(skin?.look.accent, base.accent),
+    hair: hex(skin?.look.hair, base.hair),
+  };
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -419,6 +433,8 @@ export function chefView(character: string, playerColor: number): ChefView {
     head.add(at(cyl(0.05, 0.035, 0.32, L.hair, 8), -0.33, -0.05, 0.06));
   }
 
+  if (skin?.hat) head.add(hatModel(skin.hat, L));
+
   const handL = at(sph(0.1, L.skin, 10), -0.36, 0.45, 0.08);
   const handR = at(sph(0.1, L.skin, 10), 0.36, 0.45, 0.08);
   const footL = at(sph(0.11, 0x4a3b47, 10), -0.13, 0.06, 0.03, [1, 0.6, 1.3]);
@@ -437,6 +453,34 @@ export function chefView(character: string, playerColor: number): ChefView {
   holdAnchor.position.set(0, 0.5, 0.42);
   root.add(holdAnchor);
   return { group: root, body, head, handL, handR, footL, footR, eyes: [eyeL, eyeR], ring, holdAnchor };
+}
+
+/** Skin accessories sitting on the head group (head radius ~0.36). */
+function hatModel(kind: string, L: Look): THREE.Object3D {
+  switch (kind) {
+    case 'chefhat':
+      return group(at(cyl(0.22, 0.2, 0.22, 0xffffff, 16), 0, 0.42, -0.02), at(sph(0.26, 0xffffff, 14), 0, 0.6, -0.02, [1, 0.7, 1]));
+    case 'beanie':
+      return group(at(sph(0.38, L.accent, 16), 0, 0.14, -0.02, [1.02, 0.75, 1.02]), at(torus(0.34, 0.05, 0xffffff), 0, 0.12, -0.02).rotateX(Math.PI / 2), at(sph(0.08, 0xffffff, 8), 0, 0.44, -0.02));
+    case 'leaf': {
+      const leaf = at(sph(0.1, 0x4caf50, 8), 0.05, 0.42, 0, [1.6, 0.4, 0.8]);
+      leaf.rotation.z = 0.5;
+      return group(leaf, at(cyl(0.015, 0.015, 0.12, 0x2d6a4f, 6), -0.06, 0.4, 0));
+    }
+    case 'star': {
+      const st = at(cone(0.09, 0.05, 0xffd166, 5), 0.24, 0.3, 0.12);
+      st.rotation.x = Math.PI / 2;
+      return group(st, at(sph(0.04, 0xffd166, 8), 0.24, 0.3, 0.14));
+    }
+    case 'glasses':
+      return group(
+        at(torus(0.075, 0.018, 0x2b2234), -0.12, 0.03, 0.33),
+        at(torus(0.075, 0.018, 0x2b2234), 0.12, 0.03, 0.33),
+        at(box(0.08, 0.02, 0.02, 0x2b2234), 0, 0.04, 0.34),
+      );
+    default:
+      return new THREE.Group();
+  }
 }
 
 /** Flickering flame cluster used for fires. */

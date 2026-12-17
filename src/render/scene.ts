@@ -4,7 +4,7 @@ import type { Game } from '../game/sim';
 import type { Item, Station } from '../game/types';
 import { itemKey, itemModel, plateStack } from './items';
 import { PAL, at, box, cyl, mat, rbox, sph } from './kit';
-import { COUNTER_H, chefView, flameView, stationView, type ChefView, type StationView } from './models';
+import { COUNTER_H, chefView, flameView, stationView, type ChefSkin, type ChefView, type StationView } from './models';
 
 interface Particle {
   mesh: THREE.Mesh;
@@ -40,6 +40,8 @@ export class SceneView {
   private shake = 0;
   /** fraction of a sim step elapsed since the last step (0..1) */
   alpha = 1;
+  /** equipped outfits per character, applied on build() */
+  skins: Record<string, ChefSkin> = {};
   private hudPad = false;
   /** Reserve screen space for the in-game HUD (orders on top). */
   setHudPad(on: boolean): void {
@@ -144,7 +146,7 @@ export class SceneView {
       this.stationViews.set(st.id, v);
     }
     this.chefViews = game.chefs.map((c, i) => {
-      const v = chefView(c.character, PLAYER_COLORS[i]);
+      const v = chefView(c.character, PLAYER_COLORS[i], this.skins[c.character]);
       this.world.add(v.group);
       return v;
     });
