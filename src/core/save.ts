@@ -38,12 +38,16 @@ export interface SlotData {
   achievements: string[];
   /** v4: home garden plots (null = empty) */
   garden: Garden;
+  /** market quiz: food -> day it was last answered */
+  quiz: Record<string, string>;
 }
 
 export interface GardenPlot {
   plant: string;
   /** when it was planted (ms since epoch) */
   at: number;
+  /** watered once already */
+  w?: boolean;
 }
 export interface Garden {
   size: number;
@@ -82,6 +86,7 @@ export function emptySlot(now = Date.now()): SlotData {
     stats: {},
     achievements: [],
     garden: { size: GARDEN_START, plots: Array(GARDEN_START).fill(null) },
+    quiz: {},
   };
 }
 
@@ -163,6 +168,7 @@ export function sanitizeSlot(s: AnyObj): SlotData {
     stats: numRecord(s.stats),
     achievements: [...new Set(strList(s.achievements))].slice(0, 200),
     garden: cleanGarden(s.garden),
+    quiz: strRecord(s.quiz),
   };
 }
 
@@ -173,7 +179,7 @@ function cleanGarden(x: unknown): Garden {
   const plots: (GardenPlot | null)[] = [];
   for (let i = 0; i < size; i++) {
     const p = raw[i] as AnyObj | null | undefined;
-    plots.push(p && typeof p === 'object' && typeof p.plant === 'string' && /^[a-z_]{1,24}$/.test(p.plant) ? { plant: p.plant, at: num(p.at, 0) } : null);
+    plots.push(p && typeof p === 'object' && typeof p.plant === 'string' && /^[a-z_]{1,24}$/.test(p.plant) ? { plant: p.plant, at: num(p.at, 0), ...(p.w === true ? { w: true } : {}) } : null);
   }
   return { size, plots };
 }

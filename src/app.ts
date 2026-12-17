@@ -16,8 +16,8 @@ import { icon } from './ui/icons';
 import { nextStep } from './game/guide';
 import { applyRun, grantAchievements, skinOf, type RunResult } from './game/meta';
 import { MarketScene, type MarketState } from './render/market';
-import { MarketUi, plotPromptHtml } from './ui/marketUi';
-import { PLANTS, PLOT_PRICES, STALLS, buyPlot, gardenUnlocked, growth, harvest, plant, plantById, stallLevel, stallOpen, streetStalls, GATE_X, type Spot } from './game/market';
+import { MarketUi, greeting, plotPromptHtml, stallCardHtml, talkHtml, vendorName } from './ui/marketUi';
+import { PLANTS, PLOT_PRICES, QUIZ_REWARD, STALLS, answerQuiz, quizDone, quizFor, today, water, buyPlot, gardenUnlocked, growth, harvest, plant, plantById, stallLevel, stallOpen, streetStalls, GATE_X, type Spot } from './game/market';
 import { defaultSettings, sanitizeSettings, type GameSettings } from './core/settings';
 import { StoryView } from './ui/storyView';
 import { scenesAfter, scenesBefore, worldScenes } from './game/story';
@@ -52,6 +52,8 @@ export class App implements MenuHost {
   /** the invisible panel that owns Esc while walking the market (other panels = a sub-menu is open) */
   private marketGhost: Panel | null = null;
   private marketTick = 0;
+  private greetFor = -1;
+  private greetN = 0;
   private acc = 0;
   private last = performance.now();
   private countdown = 0;
@@ -239,24 +241,105 @@ export class App implements MenuHost {
     const back = bindLabel(this.input, this.input.lastDevice === 'gamepad' ? 'pad0' : 'kb0', 'pause');
     ui.setTop(slot.coins, t('market.hint', { back }));
     const now = Date.now();
+    const w = this.view.renderer.domElement.clientWidth;
+    const h = this.view.renderer.domElement.clientHeight;
+    ui.showStall(null, false);
     if (spot?.kind === 'stall') {
-      ui.showStall(spot.index, stallOpen(STALLS[spot.index].food, (id) => isUnlocked(this.save, id)));
-      ui.setPrompt('');
+      const open = stallOpen(STALLS[spot.index].food, (id) => isUnlocked(this.save, id));
+      if (open) {
+        if (this.greetFor !== spot.index) {
+          this.greetFor = spot.index;
+          this.greetN = Math.floor(Math.random() * 6);
+        }
+        const p = m.screenPos(spot, w, h, 2.45);
+        ui.setBubble(walking ? greeting(spot.index, this.greetN) : null, p.x, p.y);
+        ui.setPrompt(walking ? t('market.talk', { key: this.marketKey(), name: vendorName(spot.index) }) : '');
+      } else {
+        ui.setBubble(null);
+        const lv = stallLevel(STALLS[spot.index].food);
+        ui.setPrompt(lv ? t('market.closedPrompt', { day: lv }) : t('market.soonPrompt'));
+      }
     } else {
-      ui.showStall(null, false);
+      this.greetFor = -1;
+      ui.setBubble(null);
       if (spot?.kind === 'plot') {
         const owned = spot.index < slot.garden.size;
-        ui.setPrompt(plotPromptHtml(slot.garden.plots[spot.index] ?? null, owned, spot.index === slot.garden.size, PLOT_PRICES[spot.index] ?? 0, this.marketKey(), now));
+        ui.setPrompt(walking ? plotPromptHtml(slot.garden.plots[spot.index] ?? null, owned, spot.index === slot.garden.size, PLOT_PRICES[spot.index] ?? 0, this.marketKey(), now) : '');
       } else ui.setPrompt(!gardenUnlocked(slot) && m.pos.x < GATE_X + 2 ? `🔒 ${t('garden.locked')}` : '');
     }
+    if (walking && spot?.kind === 'stall' && (inp!.pick || inp!.useTap) && stallOpen(STALLS[spot.index].food, (id) => isUnlocked(this.save, id))) this.talkTo(spot.index);
     // plants grow while you watch
     this.marketTick += dt;
     if (this.marketTick > 1) {
       this.marketTick = 0;
-      if (slot.garden.plots.some((p) => p && growth(p, now) < 1 && growth(p, now + 1000) >= 1)) m.refresh(this.marketState());
+      if (slot.garden.plots.some((p) => p && growth(p, now) < 1)) m.refreshPlots(this.marketState());
     }
     if (walking && spot?.kind === 'plot' && (inp!.pick || inp!.useTap)) this.plotAction(spot);
     m.render(this.view.renderer);
+  }
+
+  /** Vendor chat: ask about the ingredient, take the daily quiz, or say bye. */
+  private talkTo(stall: number, line?: string) {
+    const m = this.market!;
+    m.talking = stall;
+    const slot = this.save.current();
+    const food = t(`food.${STALLS[stall].food}`);
+    const back = () => {
+      m.talking = null;
+      this.setPanel(this.marketGhost);
+    };
+    const done = quizDone(slot, stall);
+    const menu = new Panel(
+      this.ui,
+      'vendor-talk',
+      talkHtml(stall, line ?? greeting(stall, this.greetN)),
+      [
+        { label: t('market.ask', { food }), action: () => this.stallInfo(stall) },
+        { label: done ? t('market.quizDone') : t('market.quizBtn', { n: QUIZ_REWARD }), cls: done ? 'disabled' : '', action: done ? undefined : () => this.stallQuiz(stall) },
+        { label: t('market.bye'), action: back },
+      ],
+      { footer: navHint(this.input) },
+    );
+    menu.onBack = back;
+    this.swapMarketPanel(menu);
+  }
+
+  private stallInfo(stall: number) {
+    const p = new Panel(this.ui, 'vendor-talk info', `<div class="mk-card show inline">${stallCardHtml(STALLS[stall], true)}</div>`, [{ label: t('menu.back'), action: () => this.talkTo(stall) }], {
+      footer: navHint(this.input),
+    });
+    p.onBack = () => this.talkTo(stall);
+    this.swapMarketPanel(p);
+  }
+
+  private stallQuiz(stall: number) {
+    const slot = this.save.current();
+    const q = quizFor(stall, getLang() === 'vi' ? 'vi' : 'en', Number(today().replace(/-/g, '')));
+    const food = t(`food.${STALLS[stall].food}`);
+    const p = new Panel(
+      this.ui,
+      'vendor-talk',
+      talkHtml(stall, t('market.quizQ', { food: getLang() === 'vi' ? food.charAt(0).toLowerCase() + food.slice(1) : food })),
+      q.options.map((o, i) => ({
+        label: o,
+        action: () => {
+          const ok = answerQuiz(slot, stall, q, i);
+          audio.play(ok ? 'star' : 'reject');
+          this.save.persist();
+          for (const a of grantAchievements(slot)) this.notify(t('ach.unlocked', { name: t(`ach.${a.id}.name`), n: a.reward }), 'good');
+          this.talkTo(stall, ok ? t('market.right', { n: QUIZ_REWARD }) : t('market.wrong', { a: q.options[q.answer] }));
+        },
+      })),
+      { footer: navHint(this.input) },
+    );
+    p.onBack = () => this.talkTo(stall);
+    this.swapMarketPanel(p);
+  }
+
+  /** Show a market sub-panel without destroying the invisible walking panel. */
+  private swapMarketPanel(p: Panel) {
+    if (this.panel && this.panel !== this.marketGhost) this.panel.destroy();
+    this.panel = p;
   }
 
   private plotAction(spot: Spot) {
@@ -266,7 +349,7 @@ export class App implements MenuHost {
     const done = (msg: string, kind: 'good' | 'bad' = 'good') => {
       this.save.persist();
       for (const a of grantAchievements(slot)) this.notify(t('ach.unlocked', { name: t(`ach.${a.id}.name`), n: a.reward }), 'good');
-      this.market?.refresh(this.marketState());
+      this.market?.refreshPlots(this.marketState());
       this.notify(msg, kind);
     };
     if (i >= slot.garden.size) {
@@ -288,7 +371,14 @@ export class App implements MenuHost {
       }
       return;
     }
-    if (p) return;
+    if (p) {
+      if (water(slot, i, now).ok) {
+        audio.play('wash');
+        this.market?.splash(i);
+        done(t('garden.watered'));
+      }
+      return;
+    }
     // empty plot: pick a seed
     const menu = new Panel(
       this.ui,
@@ -313,8 +403,7 @@ export class App implements MenuHost {
       { footer: navHint(this.input) },
     );
     menu.onBack = () => this.setPanel(this.marketGhost);
-    // keep the ghost alive underneath: swap without destroying it
-    this.panel = menu;
+    this.swapMarketPanel(menu);
   }
 
   /** "Press any key": browsers only allow sound after a user gesture, so ask for one up front. */

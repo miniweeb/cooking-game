@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptySlot, migrateSlot } from '../src/core/save';
-import { MAX_PLOTS, PLANTS, STALLS, buyPlot, gardenUnlocked, growth, harvest, plant, stallLevel, stallOpen, streetLayout, streetStalls, TEASE } from '../src/game/market';
+import { QUIZ_REWARD, answerQuiz, quizDone, quizFor, water, MAX_PLOTS, PLANTS, STALLS, buyPlot, gardenUnlocked, growth, harvest, plant, stallLevel, stallOpen, streetLayout, streetStalls, TEASE } from '../src/game/market';
 import { RAW_FOODS } from './helpers/foods';
 import en from '../src/data/i18n/en.json';
 import vi from '../src/data/i18n/vi.json';
@@ -80,5 +80,39 @@ describe('garden', () => {
     const junk = migrateSlot({ ...s, garden: { size: 99, plots: [{ plant: '<x>' }, 5] } })!;
     expect(junk.garden.size).toBe(MAX_PLOTS);
     expect(junk.garden.plots.every((p) => p === null)).toBe(true);
+  });
+});
+
+describe('vendors', () => {
+  it('quiz has 3 distinct options and exactly one dish of this stall', () => {
+    for (let i = 0; i < STALLS.length; i++)
+      for (const lang of ['vi', 'en'] as const) {
+        const q = quizFor(i, lang, 20261217);
+        expect(new Set(q.options).size).toBe(3);
+        const mine = STALLS[i].dishes[lang].map((x) => x.toLowerCase());
+        expect(q.options.filter((o) => mine.includes(o.toLowerCase())).length).toBe(1);
+        expect(mine.includes(q.options[q.answer].toLowerCase())).toBe(true);
+      }
+  });
+  it('one quiz per stall per day; only right answers pay', () => {
+    const s = emptySlot();
+    const day = new Date(2026, 11, 17, 10).getTime();
+    const q = quizFor(0, 'vi', 1);
+    expect(answerQuiz(s, 0, q, q.answer, day)).toBe(true);
+    expect(s.coins).toBe(QUIZ_REWARD);
+    expect(quizDone(s, 0, day)).toBe(true);
+    expect(answerQuiz(s, 0, q, q.answer, day)).toBe(false);
+    expect(quizDone(s, 0, day + 86_400_000)).toBe(false);
+    expect(answerQuiz(s, 1, quizFor(1, 'vi', 1), (quizFor(1, 'vi', 1).answer + 1) % 3, day)).toBe(false);
+    expect(s.coins).toBe(QUIZ_REWARD);
+  });
+  it('watering once cuts the remaining time by a quarter', () => {
+    const s = emptySlot();
+    s.coins = 100;
+    plant(s, 0, 'mango', 0);
+    const mango = PLANTS.find((p) => p.id === 'mango')!;
+    expect(water(s, 0, 0).ok).toBe(true);
+    expect(water(s, 0, 0).ok).toBe(false);
+    expect(growth(s.garden.plots[0]!, mango.minutes * MIN * 0.75)).toBe(1);
   });
 });

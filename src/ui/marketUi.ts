@@ -1,7 +1,7 @@
 // HTML overlay for the market street: top bar, stall info card, action prompt.
 import { getLang, t } from '../core/i18n';
 import { icon } from './icons';
-import { STALLS, fmtLeft, growth, plantById, ripeAt, stallLevel, type StallData } from '../game/market';
+import { STALLS, fmtLeft, growth, plantById, ripeAt, stallLevel, vendorOf, type StallData } from '../game/market';
 import type { GardenPlot } from '../core/save';
 
 const BAR_MAX = 100; // grams per 100 g
@@ -34,7 +34,24 @@ export function plotPromptHtml(plot: GardenPlot | null, owned: boolean, buyable:
   if (!owned) return buyable ? t('garden.buy', { key, price }) : t('garden.buyFirst');
   if (!plot) return t('garden.plant', { key });
   if (growth(plot, now) >= 1) return t('garden.harvest', { key });
+  if (!plot.w) return t('garden.water', { key, left: fmtLeft(ripeAt(plot) - now) });
   return t('garden.growing', { name: t(`plant.${plantById(plot.plant)?.id ?? plot.plant}`), left: fmtLeft(ripeAt(plot) - now) });
+}
+
+export const vendorName = (stall: number): string => vendorOf(stall).name[getLang()];
+
+/** A vendor greeting with the food name dropped in (lower-cased mid-sentence in Vietnamese). */
+export function greeting(stall: number, n: number): string {
+  const key = `market.greet.${n % 6}`;
+  const food = t(`food.${STALLS[stall].food}`);
+  const raw = t(key, { food: '\u0000' });
+  const mid = !raw.startsWith('\u0000');
+  return raw.replace('\u0000', mid && getLang() === 'vi' ? food.charAt(0).toLowerCase() + food.slice(1) : food);
+}
+
+/** Header of the talk panel: vendor name tag + what they say. */
+export function talkHtml(stall: number, line: string): string {
+  return `<div class="vt-head"><span class="vt-name">${vendorName(stall)}</span><span class="vt-stall">${t('market.stallOf', { food: t(`food.${STALLS[stall].food}`) })}</span></div><p class="vt-line">${line}</p>`;
 }
 
 export class MarketUi {
@@ -43,13 +60,15 @@ export class MarketUi {
   private prompt: HTMLElement;
   private coins: HTMLElement;
   private hint: HTMLElement;
+  private bubble: HTMLElement;
   private lastCard = '';
 
   constructor(parent: HTMLElement) {
     this.el = document.createElement('div');
     this.el.className = 'market-ui';
     this.el.innerHTML = `<div class="mk-top"><span class="mk-title"></span><span class="mk-coins"></span></div>
-      <div class="mk-card"></div><div class="mk-prompt"></div><div class="mk-hint"></div>`;
+      <div class="mk-card"></div><div class="mk-bubble"></div><div class="mk-prompt"></div><div class="mk-hint"></div>`;
+    this.bubble = this.el.querySelector('.mk-bubble')!;
     this.card = this.el.querySelector('.mk-card')!;
     this.prompt = this.el.querySelector('.mk-prompt')!;
     this.coins = this.el.querySelector('.mk-coins')!;
@@ -69,6 +88,15 @@ export class MarketUi {
     this.lastCard = key;
     this.card.classList.toggle('show', index !== null);
     if (index !== null) this.card.innerHTML = stallCardHtml(STALLS[index], open);
+  }
+
+  /** Speech bubble at a screen point (null hides it). */
+  setBubble(text: string | null, x = 0, y = 0): void {
+    this.bubble.classList.toggle('show', !!text);
+    if (!text) return;
+    if (this.bubble.textContent !== text) this.bubble.textContent = text;
+    this.bubble.style.left = `${x}px`;
+    this.bubble.style.top = `${y}px`;
   }
 
   setPrompt(html: string): void {

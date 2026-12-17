@@ -14,6 +14,7 @@
     { "id": "catcher", "stat": "catches", "goal": 50, "reward": 60 },
     { "id": "coop", "stat": "coopLevels", "goal": 1, "reward": 50 },
     { "id": "world_1", "stat": "world1", "goal": 1, "reward": 150 },
+    { "id": "market_quiz", "stat": "quizzes", "goal": 10, "reward": 60 },
     { "id": "green_thumb", "stat": "harvests", "goal": 10, "reward": 60 }
   ]
 }

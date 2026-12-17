@@ -347,3 +347,23 @@ table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
 .btn.seed .seed-info { margin-left: auto; font-weight: 600; font-size: .9em; }
 .btn.seed.disabled { opacity: .5; }
 .seed-dot { width: 1em; height: 1em; border-radius: 50%; border: 2px solid var(--ink); flex: none; }
+.mk-bubble {
+  position: absolute; transform: translate(-50%, -100%); background: #fff; border: 3px solid var(--ink); border-radius: 18px;
+  padding: .25em .8em; font-weight: 700; max-width: 16em; text-align: center; line-height: 1.25; opacity: 0; transition: opacity .2s;
+  box-shadow: 0 3px 0 rgba(58,43,63,.3);
+}
+.mk-bubble::after {
+  content: ''; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); border: 9px solid transparent;
+  border-top-color: var(--ink); border-bottom: 0;
+}
+.mk-bubble.show { opacity: 1; }
+.panel.vendor-talk { min-width: 24em; max-width: 30em; text-align: left; top: auto; bottom: 1em; transform: translateX(-50%); }
+.vt-head { display: flex; align-items: baseline; gap: .6em; }
+.vt-name { background: var(--sun); border: 3px solid var(--ink); border-radius: 999px; padding: 0 .8em; font-weight: 800; font-size: 1.15em; }
+.vt-stall { opacity: .7; font-weight: 700; }
+.vt-line { font-size: 1.2em; margin: .5em 0 .2em; line-height: 1.35; }
+.panel.vendor-talk .menu { align-items: stretch; }
+.panel.vendor-talk .btn { text-align: left; }
+.btn.disabled { opacity: .5; }
+.mk-card.inline { position: static; width: auto; max-width: none; border: none; box-shadow: none; padding: 0; background: none; }
+.panel.vendor-talk.info { bottom: auto; top: 50%; transform: translate(-50%, -50%); }

@@ -28,7 +28,26 @@ export interface PlantData {
   color: string;
 }
 
+export interface Vendor {
+  name: { vi: string; en: string };
+  look: NpcLookData;
+}
+export interface NpcLookData {
+  skin: string;
+  hair: string;
+  shirt: string;
+  pants: string;
+  hat: string;
+  glasses?: boolean;
+  basket?: boolean;
+  apron?: string;
+}
+
 export const STALLS: StallData[] = data.stalls as StallData[];
+export const VENDORS: Vendor[] = data.vendors as Vendor[];
+export const SHOPPERS: NpcLookData[] = data.shoppers as NpcLookData[];
+export const QUIZ_REWARD: number = data.quizReward;
+export const vendorOf = (stall: number): Vendor => VENDORS[stall % VENDORS.length];
 export const PLANTS: PlantData[] = data.plants;
 export const PLOT_PRICES: number[] = data.plotPrices;
 export const MAX_PLOTS = PLOT_PRICES.length;
@@ -148,4 +167,67 @@ export function fmtLeft(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(s / 60);
   return `${m}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Watering a growing plant once cuts its remaining time by a quarter. */
+export function water(slot: SlotData, plot: number, now: number): GardenResult {
+  const p = slot.garden.plots[plot];
+  if (!p) return { ok: false, reason: 'empty' };
+  if (p.w || growth(p, now) >= 1) return { ok: false, reason: 'busy' };
+  const left = ripeAt(p) - now;
+  p.at -= left * 0.25;
+  p.w = true;
+  return { ok: true, coins: 0 };
+}
+
+// ------------------------------------------------------------------ vendor quiz
+/** local calendar day, e.g. "2026-12-17": one quiz per stall per day */
+export function today(now = Date.now()): string {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export interface Quiz {
+  options: string[];
+  answer: number;
+}
+
+function rand(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    return (s >>> 0) / 4294967296;
+  };
+}
+
+/** "Which dish uses <food>?" One right answer from this stall, two from stalls that don't list it. */
+export function quizFor(stall: number, lang: 'vi' | 'en', seed: number): Quiz {
+  const r = rand(seed * 31 + stall * 7 + 1);
+  const mine = STALLS[stall].dishes[lang];
+  const lower = new Set(mine.map((x) => x.toLowerCase()));
+  const right = mine[Math.floor(r() * mine.length)];
+  const pool = [...new Set(STALLS.flatMap((s, i) => (i === stall ? [] : s.dishes[lang])))].filter((x) => !lower.has(x.toLowerCase()));
+  const wrong: string[] = [];
+  while (wrong.length < 2 && pool.length) wrong.push(...pool.splice(Math.floor(r() * pool.length), 1));
+  const options = [right, ...wrong];
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  return { options, answer: options.indexOf(right) };
+}
+
+export const quizDone = (slot: SlotData, stall: number, now = Date.now()): boolean => slot.quiz[STALLS[stall].food] === today(now);
+
+export function answerQuiz(slot: SlotData, stall: number, q: Quiz, pick: number, now = Date.now()): boolean {
+  if (quizDone(slot, stall, now)) return false;
+  slot.quiz[STALLS[stall].food] = today(now);
+  const ok = pick === q.answer;
+  if (ok) {
+    slot.coins += QUIZ_REWARD;
+    slot.stats.quizzes = (slot.stats.quizzes ?? 0) + 1;
+  }
+  return ok;
 }
