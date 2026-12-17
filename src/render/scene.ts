@@ -42,6 +42,8 @@ export class SceneView {
   private camTarget = new THREE.Vector3();
   private time = 0;
   private blinkT: number[] = [0, 1.7];
+  private highlights: THREE.Mesh[] = [];
+  private pops: number[] = [0, 0];
   game: Game | null = null;
   screenShake = true;
 
@@ -130,6 +132,36 @@ export class SceneView {
       return v;
     });
     this.chefItems.clear();
+    this.highlights = game.chefs.map((_c, i) => {
+      const shape = new THREE.Shape();
+      const r = 0.12;
+      const h = 0.52;
+      shape.moveTo(-h + r, -h);
+      shape.lineTo(h - r, -h);
+      shape.quadraticCurveTo(h, -h, h, -h + r);
+      shape.lineTo(h, h - r);
+      shape.quadraticCurveTo(h, h, h - r, h);
+      shape.lineTo(-h + r, h);
+      shape.quadraticCurveTo(-h, h, -h, h - r);
+      shape.lineTo(-h, -h + r);
+      shape.quadraticCurveTo(-h, -h, -h + r, -h);
+      const hole = new THREE.Path();
+      const k = 0.43;
+      hole.moveTo(-k, -k);
+      hole.lineTo(k, -k);
+      hole.lineTo(k, k);
+      hole.lineTo(-k, k);
+      shape.holes.push(hole);
+      const m = new THREE.Mesh(
+        new THREE.ShapeGeometry(shape),
+        new THREE.MeshBasicMaterial({ color: PLAYER_COLORS[i], transparent: true, opacity: 0.9, depthWrite: false }),
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.renderOrder = 5;
+      m.visible = false;
+      this.world.add(m);
+      return m;
+    });
     this.frameCamera();
   }
 
@@ -208,6 +240,15 @@ export class SceneView {
     g.chefs.forEach((_c, i) => this.syncChef(i, dt));
     this.syncFloor();
     this.syncProjectiles();
+    this.highlights.forEach((h, i) => {
+      const chefId = g.control[i];
+      const st = chefId === undefined ? null : g.targetStation(g.chefs[chefId]);
+      h.visible = !!st;
+      if (st) {
+        h.position.set(st.x, (st.type === 'bin' ? 0.86 : COUNTER_H) + 0.02, st.y);
+        h.scale.setScalar(1 + Math.sin(t * 8) * 0.03);
+      }
+    });
     this.updateParticles(dt);
     const cat = this.world.getObjectByName('cat');
     if (cat) cat.scale.y = 1 + Math.sin(t * 1.5) * 0.04;
@@ -291,7 +332,7 @@ export class SceneView {
       const s = 0.4 + st.fire * 0.9;
       fl.scale.set(s, s * (1 + Math.sin(t * 20 + st.id) * 0.15), s);
       fl.children.forEach((c, i) => (c.scale.y = 1 + Math.sin(t * (14 + i * 3) + i) * 0.25));
-      if (Math.random() < dt * 10) this.emit('smoke', st.x, COUNTER_H + 0.7, st.y, 1);
+      if (Math.random() < dt * 5) this.emit('smoke', st.x, COUNTER_H + 0.8, st.y, 1);
       if (Math.random() < dt * 14) this.emit('ember', st.x, COUNTER_H + 0.3, st.y, 1);
     } else if (fl) {
       fl.removeFromParent();
@@ -317,7 +358,9 @@ export class SceneView {
     const dashing = c.dashTime > 0;
     v.body.position.y = bob;
     v.body.rotation.x = walk * 0.12 + (dashing ? 0.25 : 0);
-    v.body.scale.set(dashing ? 0.9 : 1, dashing ? 1.12 : 1 + Math.sin(t * 3 + i) * 0.015, dashing ? 0.9 : 1);
+    this.pops[i] = Math.max(0, this.pops[i] - dt);
+    const pop = Math.sin((this.pops[i] / 0.22) * Math.PI) * 0.12;
+    v.body.scale.set((dashing ? 0.9 : 1) + pop, (dashing ? 1.12 : 1 + Math.sin(t * 3 + i) * 0.015) - pop, (dashing ? 0.9 : 1) + pop);
     v.footL.position.z = 0.03 + Math.sin(phase) * 0.14 * walk;
     v.footR.position.z = 0.03 - Math.sin(phase) * 0.14 * walk;
     v.footL.position.y = 0.06 + Math.max(0, Math.sin(phase)) * 0.06 * walk;
@@ -347,6 +390,7 @@ export class SceneView {
     const controlled = g.control.includes(i);
     v.ring.visible = controlled;
     const ringColor = PLAYER_COLORS[Math.max(0, g.control.indexOf(i))];
+    this.highlights.forEach((h, k) => ((h.material as THREE.MeshBasicMaterial).color.setHex(PLAYER_COLORS[k])));
     (v.ring.material as THREE.MeshBasicMaterial).color.setHex(ringColor);
     v.ring.scale.setScalar(1 + Math.sin(t * 5) * 0.05);
     // held item
@@ -357,7 +401,7 @@ export class SceneView {
     if (c.spraying) {
       const fx = Math.cos(c.face);
       const fy = Math.sin(c.face);
-      for (let k = 0; k < 3; k++) this.emit('spray', c.x + fx * 0.6, 0.6, c.y + fy * 0.6, 1, fx, fy);
+      for (let k = 0; k < 2; k++) this.emit('spray', c.x + fx * 0.6, 0.6, c.y + fy * 0.6, 1, fx, fy);
     }
   }
 
@@ -394,12 +438,12 @@ export class SceneView {
   emit(kind: 'smoke' | 'ember' | 'flour' | 'dust' | 'spark' | 'spray' | 'steam', x: number, y: number, z: number, n = 1, dx = 0, dz = 0): void {
     if (this.particles.length > 400) return;
     const conf = {
-      smoke: { c: 0x6b6b75, s: 0.12, life: 1.4, grow: 1.6, g: -0.6, v: 0.4, op: 0.55 },
+      smoke: { c: 0x8a8a94, s: 0.09, life: 1.2, grow: 0.7, g: -0.7, v: 0.35, op: 0.45 },
       ember: { c: 0xffb703, s: 0.04, life: 0.6, grow: -0.5, g: -1.5, v: 0.8, op: 1 },
       flour: { c: 0xffffff, s: 0.06, life: 0.7, grow: 1.4, g: 0.6, v: 0.5, op: 0.8 },
       dust: { c: 0xe8d5b7, s: 0.07, life: 0.5, grow: 0.8, g: -0.3, v: 0.4, op: 0.7 },
       spark: { c: 0xffe066, s: 0.07, life: 0.9, grow: -0.6, g: 3, v: 3, op: 1 },
-      spray: { c: 0xe0fbfc, s: 0.08, life: 0.5, grow: 1.6, g: 1, v: 0.5, op: 0.8 },
+      spray: { c: 0xe0fbfc, s: 0.07, life: 0.45, grow: 1.2, g: 1, v: 0.5, op: 0.8 },
       steam: { c: 0xffffff, s: 0.08, life: 1, grow: 1.4, g: -0.8, v: 0.3, op: 0.5 },
     }[kind];
     for (let i = 0; i < n; i++) {
@@ -430,6 +474,11 @@ export class SceneView {
       keep.push(p);
     }
     this.particles = keep;
+  }
+
+  /** Squash-and-stretch pop on a chef (pick/place/catch). */
+  pop(chef: number): void {
+    this.pops[chef] = 0.22;
   }
 
   addShake(amount: number): void {

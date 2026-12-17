@@ -122,6 +122,7 @@ table.stats tr.total td { border-top: 3px solid var(--ink); font-size: 1.2em; }
 .timer-box { right: .8em; }
 .timer-box.low { background: #ffccd5; animation: pulse 1s infinite; }
 @keyframes pulse { 50% { transform: scale(1.08); } }
+@keyframes pulseScale { 50% { scale: 1.15; } }
 .combo { font-size: .6em; color: #fff; background: var(--coral); border-radius: 999px; padding: 0 .6em; }
 .combo:empty { display: none; }
 .combo.m3 { background: #f77f00; }
@@ -132,12 +133,12 @@ table.stats tr.total td { border-top: 3px solid var(--ink); font-size: 1.2em; }
 .marker.bar { width: 3.4em; height: .75em; margin: -.4em 0 0 -1.7em; background: #fff; border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; }
 .marker.bar i { display: block; height: 100%; background: #52b788; }
 .marker.bar.burn i { background: repeating-linear-gradient(45deg, #e63946 0 6px, #ff8fa3 6px 12px); }
-.marker.bar.burn { animation: pulse .4s infinite; }
+.marker.bar.burn { animation: pulseScale .4s infinite; }
 .marker.bubble {
   display: flex; gap: .05em; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: .1em .2em;
   transform-origin: 0 0; translate: -50% -100%;
 }
-.marker.firemark { translate: -50% -50%; animation: pulse .5s infinite; }
+.marker.firemark { translate: -50% -50%; animation: pulseScale .5s infinite; }
 
 .toast {
   position: absolute; left: 50%; top: 18%; transform: translate(-50%, -20px) scale(.8); opacity: 0;

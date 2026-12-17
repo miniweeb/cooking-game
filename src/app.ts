@@ -177,7 +177,7 @@ export class App {
       if (this.input.wasPressed(0, 'pause') || (this.players === 2 && this.input.wasPressed(1, 'pause'))) {
         this.showPause();
       } else {
-        this.acc += dt;
+        this.acc += dt * Number(this.params.get('speed') ?? 1);
         let first = true;
         const inputs: PlayerInput[] = [];
         for (let p = 0; p < this.players; p++) inputs.push(this.input.read(p));
@@ -229,6 +229,19 @@ export class App {
         case 'land':
           audio.play('land');
           break;
+        case 'pick':
+        case 'place':
+        case 'catch':
+          audio.play(e.type);
+          this.view.pop(e.chef);
+          break;
+        case 'bakeDone':
+        case 'mixDone': {
+          audio.play(e.type);
+          const st = g.stations[e.station];
+          this.view.emit('steam', st.x, 1.2, st.y, 6);
+          break;
+        }
         case 'dash':
           audio.play('dash');
           break;
