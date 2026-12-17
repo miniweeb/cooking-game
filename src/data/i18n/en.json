@@ -295,7 +295,7 @@
   "guide.how.board": "Put it on the board and hold {use}.",
   "guide.how.roller": "Put it on the rolling table and tap {use} repeatedly.",
   "guide.how.turntable": "Put sponge and cream on the turntable, hold {use}.",
-  "guide.how.mixer": "Drop each ingredient into the mixer. When it's done, scoop it with a tin or tray.",
+  "guide.how.mixer": "Drop each ingredient into the mixer. When it's done, hold a tin or tray and press {pick} to scoop.",
   "guide.how.oven": "Put the tin or tray in the oven. Take it out before it burns!",
   "guide.how.pizzaOven": "Slide the peel into the pizza oven.",
   "guide.how.stove": "Put the pot on the stove and wait.",
