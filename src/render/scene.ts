@@ -75,12 +75,12 @@ export class SceneView {
     this.scene.fog = new THREE.Fog(0x9fc9a0, 30, 60);
 
     // warm key from the window side, cool sky fill, a soft bounce from the front: reads as a lit room
-    const hemi = new THREE.HemisphereLight(0xdfeeff, 0x8a5a44, 1.0);
+    const hemi = new THREE.HemisphereLight(0xdfeeff, 0x6a4434, 0.75);
     this.scene.add(hemi);
     const fill = new THREE.DirectionalLight(0x9ec5ff, 0.55);
     fill.position.set(10, 6, -6);
     this.scene.add(fill);
-    const sun = new THREE.DirectionalLight(0xffe2b8, 2.6);
+    const sun = new THREE.DirectionalLight(0xffe2b8, 3.0);
     sun.position.set(-6, 14, 8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -89,7 +89,7 @@ export class SceneView {
     sun.shadow.camera.top = 18;
     sun.shadow.camera.bottom = -18;
     sun.shadow.bias = -0.0008;
-    sun.shadow.radius = 4;
+    sun.shadow.radius = 2.5;
     this.scene.add(sun);
     this.scene.add(sun.target);
     this.sun = sun;

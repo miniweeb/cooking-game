@@ -25,6 +25,22 @@ function counterBase(color = PAL.counterBody, top = PAL.counterTop): THREE.Group
 }
 
 export function stationView(st: Station): StationView {
+  const v = buildStation(st);
+  // tools sitting on a cabinet are drawn 1.3× so they read at a glance; the cabinet keeps tile size
+  const parts = v.group.children.filter((c) => !c.userData.static);
+  if (parts.length && parts.length < v.group.children.length && st.type !== 'counter' && st.type !== 'crate') {
+    // scale about the counter top without touching child positions (update() sets absolute heights)
+    const tool = new THREE.Group();
+    tool.position.y = COUNTER_H * (1 - 1.3);
+    tool.scale.setScalar(1.3);
+    for (const c of parts) tool.add(c);
+    v.group.add(tool);
+    v.itemAnchor.y = COUNTER_H + (v.itemAnchor.y - COUNTER_H) * 1.3;
+  }
+  return v;
+}
+
+function buildStation(st: Station): StationView {
   const anchor = new THREE.Vector3(0, COUNTER_H, 0);
   switch (st.type) {
     case 'counter':
@@ -45,7 +61,7 @@ export function stationView(st: Station): StationView {
       return { group: g, itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.05, 0) };
     }
     case 'sifter': {
-      const g = counterBase(0x9ccfd8, PAL.counterTop);
+      const g = counterBase(0x3f8fa8, PAL.counterTop);
       const ring = at(torus(0.3, 0.04, PAL.metal), 0.0, COUNTER_H + 0.1, 0);
       ring.rotation.x = Math.PI / 2;
       const mesh = at(cyl(0.29, 0.29, 0.01, 0xdfe7ee, 20), 0, COUNTER_H + 0.08, 0);
@@ -93,7 +109,7 @@ export function stationView(st: Station): StationView {
       return { group: g, itemAnchor: new THREE.Vector3(-0.05, COUNTER_H + 0.04, -0.05) };
     }
     case 'mixer': {
-      const g = counterBase(0xb5e3c9);
+      const g = counterBase(0x2f9e6e);
       const bodyMat = mat(0x7bdcb5);
       const base = at(rbox(0.5, 0.1, 0.5, 0.05, 0, bodyMat), 0, COUNTER_H + 0.05, 0);
       const column = at(rbox(0.16, 0.6, 0.18, 0.06, 0, bodyMat), 0, COUNTER_H + 0.35, -0.18);
@@ -182,7 +198,7 @@ export function stationView(st: Station): StationView {
       };
     }
     case 'sink': {
-      const g = counterBase(0x8ecae6);
+      const g = counterBase(0x2f74b5);
       // steel basin: rim + recessed floor + drain
       for (const [w, d, x, z] of [[0.74, 0.05, 0, 0.32], [0.74, 0.05, 0, -0.28], [0.05, 0.6, -0.36, 0.02], [0.05, 0.6, 0.36, 0.02]] as const)
         g.add(at(rbox(w, 0.06, d, 0.02, PAL.metal), x, COUNTER_H + 0.01, z));
@@ -218,7 +234,7 @@ export function stationView(st: Station): StationView {
       };
     }
     case 'return': {
-      const g = counterBase(0xcdb4db);
+      const g = counterBase(0x8a5fb0);
       g.add(at(rbox(0.8, 0.06, 0.8, 0.03, 0xa98fc0), 0, COUNTER_H + 0.01, 0));
       return { group: g, itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.04, 0) };
     }
@@ -253,9 +269,9 @@ export function stationView(st: Station): StationView {
       };
     }
     case 'plates':
-      return { group: counterBase(0xffb4a2), itemAnchor: new THREE.Vector3(0, COUNTER_H, 0) };
+      return { group: counterBase(0xd65a5a), itemAnchor: new THREE.Vector3(0, COUNTER_H, 0) };
     case 'roller': {
-      const g = counterBase(0xe9c46a);
+      const g = counterBase(0xc9961a);
       g.add(at(rbox(0.8, 0.03, 0.62, 0.02, 0xf4e3c1), 0, COUNTER_H + 0.015, 0));
       const pin = group(
         at(cyl(0.07, 0.07, 0.56, PAL.wood, 14), 0, 0, 0).rotateZ(Math.PI / 2),
@@ -279,7 +295,7 @@ export function stationView(st: Station): StationView {
       };
     }
     case 'turntable': {
-      const g = counterBase(0xcdb4db);
+      const g = counterBase(0x8a5fb0);
       const spin = group(at(cyl(0.06, 0.12, 0.12, PAL.metal, 12), 0, 0.06, 0), at(cyl(0.34, 0.34, 0.04, 0xffffff, 24), 0, 0.14, 0), at(torus(0.3, 0.012, 0xff8fab), 0, 0.165, 0).rotateX(Math.PI / 2));
       spin.position.y = COUNTER_H;
       g.add(spin);
@@ -343,7 +359,7 @@ export function stationView(st: Station): StationView {
       };
     }
     case 'fryer': {
-      const g = counterBase(0xffb703);
+      const g = counterBase(0xe08a00);
       g.add(at(rbox(0.8, 0.1, 0.7, 0.04, 0x6c757d), 0, COUNTER_H + 0.03, 0));
       const oil = at(box(0.7, 0.02, 0.6, 0, uniqueMat(0xffd166, 0x553300)), 0, COUNTER_H + 0.08, 0);
       g.add(oil);
@@ -381,7 +397,7 @@ export function stationView(st: Station): StationView {
       };
     }
     case 'coffee': {
-      const g = counterBase(0xb08968);
+      const g = counterBase(0x7a4a2e);
       const body = group(
         at(rbox(0.6, 0.5, 0.35, 0.06, 0xd62828), 0, 0.25, -0.22),
         at(rbox(0.5, 0.08, 0.3, 0.03, 0x343a40), 0, 0.5, -0.05),
