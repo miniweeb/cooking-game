@@ -38,6 +38,15 @@ export class SceneView {
   private particles: Particle[] = [];
   private particleGeo = new THREE.SphereGeometry(1, 6, 5);
   private shake = 0;
+  /** fraction of a sim step elapsed since the last step (0..1) */
+  alpha = 1;
+  private hudPad = false;
+  /** Reserve screen space for the in-game HUD (orders on top). */
+  setHudPad(on: boolean): void {
+    if (on === this.hudPad) return;
+    this.hudPad = on;
+    if (this.game) this.frameCamera();
+  }
   private camBase = new THREE.Vector3();
   private camTarget = new THREE.Vector3();
   private time = 0;
@@ -94,7 +103,14 @@ export class SceneView {
     const cz = (g.height - 1) / 2;
     // fit both width and height of the kitchen
     const fov = (this.camera.fov * Math.PI) / 180;
-    const needH = g.height + 2.6;
+    // keep the kitchen clear of the HUD: order cards on top, score/timer at the bottom
+    const h = this.container.clientHeight || window.innerHeight;
+    const w = this.container.clientWidth || window.innerWidth;
+    const top = this.hudPad ? Math.min(h * 0.22, 175) : 0;
+    const bottom = this.hudPad ? Math.min(h * 0.08, 70) : 0;
+    const avail = Math.max(0.5, (h - top - bottom) / h);
+    this.camera.setViewOffset(w, h, 0, -(top - bottom) / 2, w, h);
+    const needH = (g.height + 2.2) / avail;
     const needW = g.width + 1.5;
     const distH = needH / 2 / Math.tan(fov / 2);
     const distW = needW / 2 / Math.tan(fov / 2) / this.camera.aspect;
@@ -123,6 +139,7 @@ export class SceneView {
     for (const st of game.stations) {
       const v = stationView(st);
       v.group.position.set(st.x, 0, st.y);
+      v.group.rotation.y = faceFloor(game, st.x, st.y);
       this.world.add(v.group);
       this.stationViews.set(st.id, v);
     }
@@ -350,8 +367,11 @@ export class SceneView {
     const c = g.chefs[i];
     const v = this.chefViews[i];
     const t = this.time;
-    v.group.position.set(c.x, 0, c.y);
-    v.group.rotation.y = -c.face + Math.PI / 2;
+    // interpolate between the last two fixed sim steps for smooth motion on any refresh rate
+    const a = this.alpha;
+    const df = Math.atan2(Math.sin(c.face - c.pface), Math.cos(c.face - c.pface));
+    v.group.position.set(c.px + (c.x - c.px) * a, 0, c.py + (c.y - c.py) * a);
+    v.group.rotation.y = -(c.pface + df * a) + Math.PI / 2;
     const walk = c.moveAmt;
     const phase = t * 14;
     const bob = Math.abs(Math.sin(phase)) * 0.07 * walk;
@@ -497,3 +517,17 @@ export class SceneView {
   }
 }
 
+
+/** Rotation so a station's front (+z) faces the open floor next to it (prefers the camera side). */
+function faceFloor(g: Game, x: number, y: number): number {
+  const open = (dx: number, dy: number) => {
+    const nx = x + dx;
+    const ny = y + dy;
+    return nx >= 0 && ny >= 0 && nx < g.width && ny < g.height && !g.solid(nx, ny);
+  };
+  if (open(0, 1)) return 0;
+  if (open(1, 0)) return Math.PI / 2;
+  if (open(-1, 0)) return -Math.PI / 2;
+  if (open(0, -1)) return Math.PI;
+  return 0;
+}

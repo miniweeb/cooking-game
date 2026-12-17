@@ -158,6 +158,9 @@ export class Game {
         vx: 0,
         vy: 0,
         face: Math.PI / 2,
+        px: sp.x,
+        py: sp.y,
+        pface: Math.PI / 2,
         held: null,
         dashTime: 0,
         dashCooldown: 0,
@@ -227,6 +230,9 @@ export class Game {
 
   // ---------------------------------------------------------------- chefs
   private updateChef(chef: Chef, inp: PlayerInput | undefined, dt: number) {
+    chef.px = chef.x;
+    chef.py = chef.y;
+    chef.pface = chef.face;
     let mx = inp?.moveX ?? 0;
     let my = inp?.moveY ?? 0;
     const mag = Math.hypot(mx, my);

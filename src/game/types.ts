@@ -89,6 +89,10 @@ export interface Chef {
   vy: number;
   /** facing angle (radians) where 0 = +x, PI/2 = +y */
   face: number;
+  /** previous-step pose for render interpolation */
+  px: number;
+  py: number;
+  pface: number;
   held: Item | null;
   dashTime: number;
   dashCooldown: number;

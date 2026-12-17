@@ -122,6 +122,7 @@ export class App implements MenuHost {
   /** Show a menu screen and remember how to rebuild it (language / device change). */
   private screen(mode: Mode, build: (focus?: number) => Panel) {
     this.mode = mode;
+    if (mode === 'title' || mode === 'menu') audio.playTrack('title');
     this.hud.show(false);
     this.rebuild = () => this.setPanel(build(this.panel?.focused));
     this.setPanel(build());
@@ -315,6 +316,8 @@ export class App implements MenuHost {
 
     if (g) {
       if (this.mode !== 'title' && this.mode !== 'menu') this.hud.update(g, this.view, dt);
+      this.view.setHudPad(this.mode !== 'title' && this.mode !== 'menu');
+      this.view.alpha = this.mode === 'play' ? Math.min(1, this.acc / STEP) : 1;
       this.view.update(dt);
     }
     this.input.endFrame();

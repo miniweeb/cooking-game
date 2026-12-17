@@ -1,5 +1,13 @@
 // All sound is synthesized with WebAudio: no audio files to download.
 type Wave = OscillatorType;
+interface Track {
+  tempo: number;
+  lead: Wave;
+  leadVol: number;
+  hat: boolean;
+  melody: number[];
+  bass: number[];
+}
 
 class AudioEngine {
   ctx: AudioContext | null = null;
@@ -36,6 +44,7 @@ class AudioEngine {
     this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    if (this.wanted) this.playTrack(this.wanted as 'kitchen' | 'title');
   }
 
   setVolumes(music: number, sfx: number): void {
@@ -193,18 +202,51 @@ class AudioEngine {
   }
 
   // ------------------------------------------------------------ music
-  // Original bouncy loop: 16 steps per bar, 4 bars. Notes are MIDI numbers (0 = rest).
-  private melody = [
-    72, 0, 76, 0, 79, 0, 76, 74, 72, 0, 74, 0, 76, 0, 0, 0,
-    74, 0, 77, 0, 81, 0, 79, 77, 76, 0, 74, 0, 72, 0, 0, 0,
-    72, 0, 76, 0, 79, 0, 84, 0, 83, 0, 81, 79, 77, 0, 76, 0,
-    74, 0, 72, 74, 76, 0, 79, 0, 72, 0, 0, 0, 0, 0, 0, 0,
-  ];
-  private bass = [48, 55, 50, 55, 53, 60, 55, 59];
+  // Original loops: 16 steps per bar. Notes are MIDI numbers (0 = rest).
+  private tracks: Record<string, Track> = {
+    // bouncy kitchen loop
+    kitchen: {
+      tempo: 128,
+      lead: 'triangle',
+      leadVol: 0.25,
+      hat: true,
+      melody: [
+        72, 0, 76, 0, 79, 0, 76, 74, 72, 0, 74, 0, 76, 0, 0, 0,
+        74, 0, 77, 0, 81, 0, 79, 77, 76, 0, 74, 0, 72, 0, 0, 0,
+        72, 0, 76, 0, 79, 0, 84, 0, 83, 0, 81, 79, 77, 0, 76, 0,
+        74, 0, 72, 74, 76, 0, 79, 0, 72, 0, 0, 0, 0, 0, 0, 0,
+      ],
+      bass: [48, 55, 50, 55, 53, 60, 55, 59],
+    },
+    // gentle music-box theme for the title / menus (a little wistful: the shop is in debt)
+    title: {
+      tempo: 92,
+      lead: 'sine',
+      leadVol: 0.3,
+      hat: false,
+      melody: [
+        76, 0, 0, 79, 0, 0, 81, 0, 79, 0, 76, 0, 74, 0, 0, 0,
+        72, 0, 0, 74, 0, 0, 76, 0, 0, 0, 72, 0, 69, 0, 0, 0,
+        76, 0, 0, 79, 0, 0, 81, 0, 84, 0, 83, 0, 81, 0, 79, 0,
+        77, 0, 76, 0, 74, 0, 72, 0, 74, 0, 0, 0, 0, 0, 0, 0,
+      ],
+      bass: [45, 52, 41, 48, 43, 50, 43, 47],
+    },
+  };
+  private track: Track = this.tracks.kitchen;
+  private trackName: string | null = null;
+  private wanted: string | null = null;
 
-  startMusic(tempo = 128): void {
-    if (!this.ctx || this.musicTimer !== null) return;
-    const stepDur = 60 / tempo / 4;
+  /** Start a named loop (no-op if already playing). Waits for unlock if audio is not ready. */
+  playTrack(name: 'kitchen' | 'title'): void {
+    this.wanted = name;
+    if (!this.ctx) return;
+    if (this.trackName === name && this.musicTimer !== null) return;
+    this.stopMusic();
+    this.wanted = name;
+    this.track = this.tracks[name];
+    this.trackName = name;
+    const stepDur = 60 / this.track.tempo / 4;
     this.nextNoteTime = this.ctx.currentTime + 0.1;
     this.step = 0;
     const tick = () => {
@@ -212,15 +254,21 @@ class AudioEngine {
       while (this.nextNoteTime < c.currentTime + 0.15) {
         this.scheduleStep(this.step, this.nextNoteTime, stepDur);
         this.nextNoteTime += stepDur;
-        this.step = (this.step + 1) % this.melody.length;
+        this.step = (this.step + 1) % this.track.melody.length;
       }
     };
     this.musicTimer = window.setInterval(tick, 40);
   }
 
+  startMusic(): void {
+    this.playTrack('kitchen');
+  }
+
   stopMusic(): void {
     if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
     this.musicTimer = null;
+    this.trackName = null;
+    this.wanted = null;
   }
 
   private scheduleStep(i: number, t: number, d: number) {
@@ -237,11 +285,15 @@ class AudioEngine {
       o.start(t);
       o.stop(t + dur + 0.02);
     };
-    const m = this.melody[i];
-    if (m) note(m, d * 1.8, 'triangle', 0.25);
-    if (i % 8 === 0) note(this.bass[(i / 8) % this.bass.length], d * 3, 'sine', 0.45);
-    if (i % 8 === 4) note(this.bass[((i - 4) / 8) % this.bass.length] + 12, d * 1.5, 'square', 0.06);
-    if (i % 4 === 2) {
+    const tr = this.track;
+    const m = tr.melody[i];
+    if (m) {
+      note(m, d * (tr.hat ? 1.8 : 4), tr.lead, tr.leadVol);
+      if (!tr.hat) note(m + 12, d * 2, 'sine', tr.leadVol * 0.25); // music-box shimmer
+    }
+    if (i % 8 === 0) note(tr.bass[(i / 8) % tr.bass.length], d * (tr.hat ? 3 : 7), 'sine', 0.45);
+    if (i % 8 === 4) note(tr.bass[((i - 4) / 8) % tr.bass.length] + 12, d * 1.5, tr.hat ? 'square' : 'triangle', tr.hat ? 0.06 : 0.12);
+    if (tr.hat && i % 4 === 2) {
       // hi-hat
       const s = c.createBufferSource();
       s.buffer = this.noiseBuf;

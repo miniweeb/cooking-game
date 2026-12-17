@@ -96,6 +96,8 @@ interface PadState {
 export class Input {
   private down = new Set<string>();
   private pressed = new Set<string>();
+  /** release times, so letting go of a diagonal (two keys) a few ms apart keeps the diagonal */
+  private released = new Map<string, number>();
   settings: InputSettings = defaultInputSettings();
   players = 1;
   lastDevice: 'keyboard' | 'gamepad' = 'keyboard';
@@ -124,7 +126,10 @@ export class Input {
       this.down.add(e.code);
       this.lastDevice = 'keyboard';
     });
-    target.addEventListener('keyup', (e) => this.down.delete(e.code));
+    target.addEventListener('keyup', (e) => {
+      this.down.delete(e.code);
+      this.released.set(e.code, performance.now());
+    });
     target.addEventListener('blur', () => this.down.clear());
     target.addEventListener('gamepadconnected', (e) => {
       this.assignPads();
@@ -201,9 +206,23 @@ export class Input {
     return this.pressed.has(code);
   }
 
+  /** Movement key held, or released within the diagonal grace window while another move key is still held. */
+  private moveDown(player: number, a: Action): boolean {
+    if (this.isDown(player, a)) return true;
+    const now = performance.now();
+    return this.keyBinds(player).some((b) => b[a].some((k) => now - (this.released.get(k) ?? -1e9) < 70));
+  }
+
   read(player: number): PlayerInput {
-    let x = (this.isDown(player, 'right') ? 1 : 0) - (this.isDown(player, 'left') ? 1 : 0);
-    let y = (this.isDown(player, 'down') ? 1 : 0) - (this.isDown(player, 'up') ? 1 : 0);
+    const held = (pos: Action, neg: Action) => (this.isDown(player, pos) ? 1 : 0) - (this.isDown(player, neg) ? 1 : 0);
+    const recent = (pos: Action, neg: Action) => (this.moveDown(player, pos) ? 1 : 0) - (this.moveDown(player, neg) ? 1 : 0);
+    let x = held('right', 'left');
+    let y = held('down', 'up');
+    // diagonal grace: one axis just released while the other is still active (or released at the same moment)
+    const rx = recent('right', 'left');
+    const ry = recent('down', 'up');
+    if (!x && rx && (y || ry)) x = rx;
+    if (!y && ry && (x || rx)) y = ry;
     const dz = this.settings.deadzone;
     for (const p of this.padsFor(player)) {
       const ax = p.axes[0] ?? 0;

@@ -34,8 +34,8 @@ export function stationView(st: Station): StationView {
       g.add(at(box(0.82, 0.02, 0.82, 0x6b4426), 0, COUNTER_H - 0.04, 0));
       // icon of contents on the lid
       const icon = foodModel(st.food!);
-      icon.position.set(0, COUNTER_H - 0.03, 0);
-      icon.scale.setScalar(0.85);
+      icon.position.set(0, COUNTER_H - 0.02, 0.04);
+      icon.scale.setScalar(1.75);
       g.add(icon);
       const lid = at(rbox(0.9, 0.06, 0.3, 0.02, PAL.wood), 0, COUNTER_H + 0.12, -0.42);
       lid.rotation.x = -1.1;
@@ -158,7 +158,15 @@ export function stationView(st: Station): StationView {
       const bell = group(at(sph(0.1, 0xffcf33, 12), 0, 0.06, 0, [1, 0.8, 1]), at(cyl(0.12, 0.12, 0.02, PAL.metalDark, 12), 0, 0.0, 0), at(sph(0.025, PAL.metalDark, 6), 0, 0.15, 0));
       bell.position.set(0.32, COUNTER_H, -0.32);
       g.add(bell);
-      const arrow = group(at(cone(0.12, 0.2, 0xffffff, 3), 0, 0, 0));
+      // pickup window: posts + striped awning so the hand-off point stands out from the counters
+      for (const px of [-0.44, 0.44]) g.add(at(rbox(0.08, 1.1, 0.08, 0.03, PAL.red), px, COUNTER_H + 0.55, -0.44));
+      for (let i = 0; i < 5; i++) {
+        const stripe = at(box(0.2, 0.05, 0.5, i % 2 ? 0xffffff : PAL.red), -0.4 + i * 0.2, COUNTER_H + 1.12, -0.25);
+        stripe.rotation.x = 0.35;
+        g.add(stripe);
+      }
+      g.add(at(rbox(1.0, 0.1, 0.1, 0.04, 0xffffff), 0, COUNTER_H + 1.05, -0.02));
+      const arrow = group(at(cone(0.14, 0.24, 0x2d9a6a, 3), 0, 0, 0));
       arrow.position.set(0, COUNTER_H + 0.55, 0);
       arrow.rotation.z = Math.PI;
       g.add(arrow);
