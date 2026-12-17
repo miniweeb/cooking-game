@@ -214,3 +214,10 @@ table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
 .opt-value small { font-weight: 400; opacity: .7; }
 .brief-grid.multi { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr); }
 .brief-grid.multi .recipes .recipe-card { flex-basis: 14em; }
+.score-box { padding-bottom: .95em; min-width: 7.5em; }
+.star-track { position: absolute; left: 1.4em; right: 1.4em; bottom: 1.35em; height: .35em; background: #eee; border-radius: 99px; font-size: 1rem; }
+.star-track .fill { display: block; height: 100%; background: var(--sun); border-radius: 99px; transition: width .2s; }
+.star-track .mark { position: absolute; top: 50%; translate: -50% -50%; line-height: 0; }
+.star-track .mark .icon { width: 1.35em; height: 1.35em; }
+.star-track .mark em { position: absolute; top: 1.7em; left: 50%; translate: -50% 0; font-size: .72em; font-style: normal; font-weight: 800; line-height: 1; }
+.star-track .mark.on { animation: pulseScale .5s 2; }

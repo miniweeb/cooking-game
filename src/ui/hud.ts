@@ -24,7 +24,9 @@ export class Hud {
     this.root.className = 'hud';
     this.root.innerHTML = `
       <div class="orders"></div>
-      <div class="score-box">${icon('coin')}<span class="score">0</span><span class="combo"></span></div>
+      <div class="score-box">${icon('coin')}<span class="score">0</span><span class="combo"></span>
+        <div class="star-track"><i class="fill"></i>${[0, 1, 2].map((k) => `<b class="mark m${k}">${icon('starEmpty', 'icon small')}<em></em></b>`).join('')}</div>
+      </div>
       <div class="timer-box">${icon('clock')}<span class="timer">0:00</span></div>
       <div class="markers"></div>
       <div class="toast"></div>`;
@@ -37,7 +39,39 @@ export class Hud {
     this.markers = this.root.querySelector('.markers')!;
   }
 
+  private starsKey = '';
+  private litStars = -1;
+
+  /** Score track with the 1/2/3-star thresholds of this level. */
+  private updateStars(game: Game) {
+    const th = game.level.stars;
+    const max = th[2] * 1.08;
+    const key = th.join(',');
+    const track = this.root.querySelector('.star-track')!;
+    if (key !== this.starsKey) {
+      this.starsKey = key;
+      this.litStars = -1;
+      track.querySelectorAll<HTMLElement>('.mark').forEach((m, k) => {
+        m.style.left = `${(th[k] / max) * 100}%`;
+        m.querySelector('em')!.textContent = String(th[k]);
+      });
+    }
+    (track.querySelector('.fill') as HTMLElement).style.width = `${Math.min(100, (this.shownScore / max) * 100)}%`;
+    const lit = th.filter((v) => game.score >= v).length;
+    if (lit !== this.litStars) {
+      track.querySelectorAll<HTMLElement>('.mark').forEach((m, k) => {
+        const on = k < lit;
+        if (on !== m.classList.contains('on')) {
+          m.classList.toggle('on', on);
+          m.querySelector('.icon')!.outerHTML = icon(on ? 'star' : 'starEmpty', 'icon small');
+        }
+      });
+      this.litStars = lit;
+    }
+  }
+
   reset(): void {
+    this.starsKey = '';
     this.ordersEl.innerHTML = '';
     this.markers.innerHTML = '';
     this.orderCards.clear();
@@ -155,6 +189,7 @@ export class Hud {
     this.shownScore += (game.score - this.shownScore) * Math.min(1, dt * 8);
     if (Math.abs(game.score - this.shownScore) < 0.5) this.shownScore = game.score;
     this.scoreEl.textContent = String(Math.round(this.shownScore));
+    this.updateStars(game);
     const mult = Math.min(game.combo + 1, 4);
     this.comboEl.textContent = game.combo > 0 ? t('hud.combo', { n: mult }) : '';
     this.comboEl.className = `combo m${mult}`;
