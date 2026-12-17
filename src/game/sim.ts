@@ -3,14 +3,23 @@ import {
   CONTAINERS,
   FOODS,
   LEGEND,
+  PIPE,
+  PRODUCE,
   RECIPES,
+  STATION_DEFS,
+  combineMatch,
   containerAccepts,
-  cookRule,
-  cookRuleByOutput,
+  cookByOutput,
+  cookFor,
+  defaultParts,
+  isContainerType,
   mixMatch,
   mixerAccepts,
-  processRule,
-  recipeMatches,
+  processByOutput,
+  processFor,
+  recipeVariants,
+  sameSet,
+  stationAcceptsItem,
 } from './data';
 import { Rng } from './rng';
 import type {
@@ -26,6 +35,9 @@ import type {
   Station,
   StationType,
 } from './types';
+
+export const PROCESS_TOOLS: StationType[] = ['sifter', 'board', 'roller', 'turntable'];
+export const COOKERS: StationType[] = ['oven', 'pizzaOven', 'stove', 'fryer', 'fridge', 'freezer'];
 
 export const TUNING = {
   chefRadius: 0.34,
@@ -47,7 +59,6 @@ export const TUNING = {
   timeWarn: 30,
 };
 
-const STEP_TOOLS: StationType[] = ['sifter', 'board'];
 
 export interface GameOptions {
   seed?: number;
@@ -122,10 +133,19 @@ export class Game {
     }
     const plateStack = this.stations.find((s) => s.type === 'plates');
     if (plateStack) plateStack.plates = level.plates;
+    for (const c of level.crates ?? []) {
+      const st = this.stationAt(c.x, c.y);
+      if (!st || st.type !== 'crate') throw new Error(`No crate at ${c.x},${c.y} in ${level.id}`);
+      st.food = c.food;
+    }
+    for (const st of this.stations)
+      if (st.type === 'crate' && !st.food) throw new Error(`Crate without food at ${st.x},${st.y} in ${level.id}`);
     for (const it of level.items) {
       const st = this.stationAt(it.x, it.y);
       if (!st) throw new Error(`Item placed on floor at ${it.x},${it.y}`);
       st.item = this.makeItem(it.type, it.food);
+      if (it.contents) st.item.contents = [...it.contents];
+      if (it.type === 'piping' && it.contents?.length) st.item.count = CONTAINERS.piping.charges ?? 3;
     }
     spawns.sort((a, b) => a.i - b.i);
     const chars = opts.characters ?? ['may', 'khoi'];
@@ -151,7 +171,7 @@ export class Game {
   }
 
   makeItem(type: ItemType, food?: string): Item {
-    return { uid: this.uid++, type, food, contents: [], progress: 0, cook: 0, count: 1 };
+    return { uid: this.uid++, type, food, contents: [], progress: 0, cook: 0, count: 1, flip: 0 };
   }
 
   stationAt(x: number, y: number): Station | null {
@@ -244,7 +264,7 @@ export class Game {
     const target = this.targetStation(chef);
     if (inp.pick) this.doPick(chef, target);
     if (inp.throw) this.doThrow(chef);
-    if (inp.use) this.doUse(chef, target, dt);
+    if (inp.use || inp.useTap) this.doUse(chef, target, dt, inp.useTap);
   }
 
   private collideChef(chef: Chef) {
@@ -378,6 +398,8 @@ export class Game {
     if (st.fire > 0) return false;
     if (st.item) return true;
     switch (st.type) {
+      case 'mixer':
+        return !!st.mixer?.out && !!FOODS[st.mixer.out]?.hand;
       case 'crate':
         return true;
       case 'plates':
@@ -399,6 +421,11 @@ export class Game {
       return true;
     }
     switch (st.type) {
+      case 'mixer':
+        chef.held = this.makeItem('food', st.mixer!.out!);
+        st.mixer!.out = null;
+        st.mixer!.progress = 0;
+        return true;
       case 'crate':
         chef.held = this.makeItem('food', st.food);
         return true;
@@ -453,24 +480,40 @@ export class Game {
 
   /** Move all contents of `from` into `to` if `to` accepts them. */
   private transfer(from: Item, to: Item): boolean {
-    if (from.contents.length === 0) return false;
-    const def = CONTAINERS[to.type];
-    if (!def) return false;
+    if (from.contents.length === 0 || !isContainer(to)) return false;
+    const def = CONTAINERS[to.type as keyof typeof CONTAINERS];
     if (to.contents.length + from.contents.length > def.max) return false;
-    if (!from.contents.every((f) => containerAccepts(to.type, f))) return false;
+    if (!from.contents.every((f) => containerAccepts(to.type as never, f))) return false;
+    if (to.type === 'plate' && from.contents.some((f) => to.contents.includes(f))) return false;
     to.contents.push(...from.contents);
+    this.containerChanged(to, from.type === 'piping' ? 1 : from.count);
     from.contents = [];
     from.cook = 0;
+    from.progress = 0;
+    if (from.type === 'piping') from.count = 0;
     return true;
   }
 
   private containerTake(c: Item, food: string): boolean {
-    const def = CONTAINERS[c.type];
-    if (!def || c.contents.length >= def.max) return false;
-    if (!containerAccepts(c.type, food)) return false;
+    if (!isContainer(c)) return false;
+    const def = CONTAINERS[c.type as keyof typeof CONTAINERS];
+    if (c.contents.length >= def.max) return false;
+    if (!containerAccepts(c.type as never, food)) return false;
     if (c.contents.includes(food) && c.type === 'plate') return false;
     c.contents.push(food);
+    this.containerChanged(c);
     return true;
+  }
+
+  /** Reset timers and apply instant combine rules after a container's contents changed. */
+  private containerChanged(c: Item, charges?: number) {
+    c.cook = 0;
+    c.progress = 0;
+    c.flip = 0;
+    c.brewing = false;
+    const comb = combineMatch(c.contents);
+    if (comb) c.contents = [comb.out];
+    if (c.type === 'piping') c.count = charges && charges > 1 ? charges : (CONTAINERS.piping.charges ?? 3);
   }
 
   /** Put an item into a station without a chef (also used for thrown items). */
@@ -480,25 +523,35 @@ export class Game {
     if (st.item && it.type === 'food' && isContainer(st.item)) {
       return this.containerTake(st.item, it.food!);
     }
+    if (PROCESS_TOOLS.includes(st.type)) {
+      if (st.item || !(it.type === 'food' || isContainer(it))) return false;
+      st.item = it;
+      return true;
+    }
+    if (STATION_DEFS[st.type]) {
+      if (st.item || !stationAcceptsItem(st.type, it)) return false;
+      st.item = it;
+      st.smoulder = 0;
+      it.brewing = false;
+      return true;
+    }
     switch (st.type) {
       case 'counter':
       case 'crate':
         if (st.item) return false;
         st.item = it;
         return true;
-      case 'sifter':
-      case 'board':
-        if (st.item || it.type !== 'food') return false;
-        st.item = it;
-        return true;
-      case 'oven':
-        if (st.item || it.type !== 'tin') return false;
-        st.item = it;
-        st.smoulder = 0;
-        return true;
       case 'mixer': {
         const m = st.mixer!;
-        if (it.type !== 'food' || m.out) return false;
+        if (it.type !== 'food') return false;
+        if (m.out) {
+          // chain mixing: a finished product can be mixed further (meringue + almond...)
+          if (!mixerAccepts([m.out], it.food!)) return false;
+          m.contents = [m.out, it.food!];
+          m.out = null;
+          m.progress = 0;
+          return true;
+        }
         if (!mixerAccepts(m.contents, it.food!)) return false;
         m.contents.push(it.food!);
         m.progress = 0;
@@ -512,6 +565,8 @@ export class Game {
         if (isContainer(it) && it.contents.length) {
           it.contents = [];
           it.cook = 0;
+          it.progress = 0;
+          it.count = 0;
           this.emit({ type: 'trash', station: st.id });
         }
         return false;
@@ -535,7 +590,7 @@ export class Game {
   private serve(chef: Chef, st: Station): boolean {
     const h = chef.held!;
     if (h.type !== 'plate' || h.contents.length === 0) return false;
-    const order = this.orders.find((o) => recipeMatches(o.recipe, h.contents));
+    const order = this.orders.find((o) => sameSet(o.parts, h.contents));
     if (!order) {
       this.emit({ type: 'reject', station: st.id });
       return false;
@@ -575,7 +630,12 @@ export class Game {
     this.emit({ type: 'throw', chef: chef.id });
   }
 
-  private doUse(chef: Chef, st: Station | null, dt: number) {
+  private setFoods(it: Item, foods: string[]) {
+    if (it.type === 'food') it.food = foods[0];
+    else it.contents = foods;
+  }
+
+  private doUse(chef: Chef, st: Station | null, dt: number, tap: boolean) {
     const h = chef.held;
     if (h && h.type === 'extinguisher') {
       chef.spraying = true;
@@ -583,18 +643,78 @@ export class Game {
       return;
     }
     if (!st || st.fire > 0) return;
-    if (STEP_TOOLS.includes(st.type) && st.item?.type === 'food') {
-      const rule = processRule(st.type, st.item.food!);
-      if (!rule) return;
+    const it = st.item;
+    // carried tools used on the item in front
+    if (h && h.type === 'torch') {
+      if (!it) return;
+      const rule = processFor('torch', it);
+      const done = rule ? undefined : processByOutput('torch', it);
+      if (!rule && !done) return;
       chef.working = true;
-      st.item.progress += dt;
+      it.progress += dt;
+      this.emit({ type: 'work', chef: chef.id, tool: 'torch' });
+      if (rule && it.progress >= rule.time) {
+        this.setFoods(it, [rule.to]);
+        this.emit({ type: 'processed', station: st.id });
+      } else if (done && it.progress >= done.time + (done.burn ?? 0)) {
+        this.setFoods(it, ['charred']);
+        it.progress = 0;
+        this.emit({ type: 'burnt', station: st.id });
+      }
+      return;
+    }
+    if (h && h.type === 'piping' && h.contents.length && h.count > 0) {
+      const rule = PIPE.find((p) => p.fill === h.contents[0]);
+      if (!rule || !it || !isContainer(it)) return;
+      const def = CONTAINERS[it.type as keyof typeof CONTAINERS];
+      const ok = rule.onto
+        ? it.type === rule.onto && it.contents.length === 0
+        : containerAccepts(it.type as never, rule.add) && !it.contents.includes(rule.add) && it.contents.length < def.max;
+      if (!ok) return;
+      chef.working = true;
+      it.progress += dt;
+      this.emit({ type: 'work', chef: chef.id, tool: 'piping' });
+      if (it.progress >= rule.time) {
+        it.contents.push(rule.add);
+        this.containerChanged(it);
+        h.count--;
+        if (h.count <= 0) h.contents = [];
+        this.emit({ type: 'piped', station: st.id });
+      }
+      return;
+    }
+    if (PROCESS_TOOLS.includes(st.type) && it) {
+      const rule = processFor(st.type, it);
+      if (!rule) return;
+      if (rule.mode === 'mash') {
+        chef.working = true;
+        if (!tap) return;
+        it.progress += 1;
+      } else {
+        chef.working = true;
+        it.progress += dt;
+      }
       this.emit({ type: 'work', chef: chef.id, tool: st.type });
-      if (st.item.progress >= rule.time) {
-        st.item.food = rule.to;
-        st.item.progress = 0;
+      const need = rule.mode === 'mash' ? (rule.hits ?? 6) : rule.time;
+      if (it.progress >= need) {
+        this.setFoods(it, [rule.to]);
+        it.progress = 0;
         this.emit({ type: 'processed', station: st.id });
       }
-    } else if (st.type === 'sink' && st.dirty > 0) {
+      return;
+    }
+    if (st.type === 'fryer' && it && it.flip === 1 && tap) {
+      it.flip = 2;
+      this.emit({ type: 'flipped', station: st.id });
+      return;
+    }
+    if (st.type === 'coffee' && it && it.type === 'cup' && it.contents.length === 0 && !it.brewing && tap) {
+      it.brewing = true;
+      it.cook = 0;
+      this.emit({ type: 'brew', station: st.id });
+      return;
+    }
+    if (st.type === 'sink' && st.dirty > 0) {
       chef.working = true;
       st.work += dt;
       this.emit({ type: 'work', chef: chef.id, tool: 'sink' });
@@ -671,7 +791,18 @@ export class Game {
     for (const st of this.stations) {
       st.busy = Math.max(0, st.busy - dt);
       if (st.type === 'mixer') this.updateMixer(st, dt);
-      if (st.type === 'oven') this.updateOven(st, dt);
+      else if (COOKERS.includes(st.type)) this.updateCooker(st, dt);
+      else if (st.type === 'coffee') this.updateCoffee(st, dt);
+      else if (st.item && st.fire <= 0) {
+        const auto = processFor(st.type, st.item);
+        if (auto && auto.mode === 'auto') {
+          st.item.progress += dt;
+          if (st.item.progress >= auto.time) {
+            this.setFoods(st.item, [auto.to]);
+            st.item.progress = 0;
+          }
+        }
+      }
       if (st.fire > 0) this.updateFire(st, dt);
     }
   }
@@ -691,34 +822,68 @@ export class Game {
     }
   }
 
-  private updateOven(st: Station, dt: number) {
+  private updateCoffee(st: Station, dt: number) {
     const it = st.item;
-    if (!it || it.type !== 'tin' || it.contents.length === 0) return;
-    const food = it.contents[0];
-    if (FOODS[food]?.burnt) {
+    if (!it || !it.brewing) return;
+    const rule = PRODUCE.find((p) => p.tool === 'coffee' && p.container === it.type);
+    if (!rule) return;
+    it.cook += dt;
+    if (it.cook >= rule.time) {
+      it.contents = [rule.out];
+      it.brewing = false;
+      it.cook = 0;
+      this.emit({ type: 'bakeDone', station: st.id });
+    }
+  }
+
+  private updateCooker(st: Station, dt: number) {
+    const it = st.item;
+    if (!it || st.fire > 0) return;
+    const foods = it.type === 'food' ? [it.food!] : it.contents;
+    if (!foods.length) return;
+    const hot = !!STATION_DEFS[st.type]?.hot;
+    if (foods.some((f) => FOODS[f]?.burnt)) {
+      if (!hot) return;
       const prev = st.smoulder;
       st.smoulder += dt;
-      if (prev < TUNING.smoulderToFire && st.smoulder >= TUNING.smoulderToFire && st.fire <= 0) this.ignite(st);
+      if (prev < TUNING.smoulderToFire && st.smoulder >= TUNING.smoulderToFire) this.ignite(st);
       return;
     }
-    const raw = cookRule('oven', food);
-    const done = raw ? undefined : cookRuleByOutput('oven', food);
+    const raw = cookFor(st.type, it);
+    const done = raw ? undefined : cookByOutput(st.type, it);
     const rule = raw ?? done;
     if (!rule) return;
     const prev = it.cook;
     it.cook += dt;
-    if (raw && it.cook >= rule.time) {
-      it.contents[0] = rule.to;
-      this.emit({ type: 'bakeDone', station: st.id });
-    }
-    if (done) {
-      const warnAt = rule.time + rule.burn * 0.45;
-      if (prev < warnAt && it.cook >= warnAt) this.emit({ type: 'burnWarn', station: st.id });
-      if (it.cook >= rule.time + rule.burn) {
-        it.contents[0] = 'charred';
-        st.smoulder = 0;
-        this.emit({ type: 'burnt', station: st.id });
+    if (raw) {
+      if (rule.flip) {
+        const r = it.cook / rule.time;
+        if (it.flip === 0 && r >= 0.4) {
+          it.flip = 1;
+          this.emit({ type: 'flipReady', station: st.id });
+        }
+        if (it.flip === 1 && r >= 0.8) {
+          this.setFoods(it, ['charred']);
+          st.smoulder = 0;
+          this.emit({ type: 'burnt', station: st.id });
+          return;
+        }
       }
+      if (it.cook >= rule.time) {
+        this.setFoods(it, [rule.to]);
+        this.emit({ type: 'bakeDone', station: st.id });
+      }
+      return;
+    }
+    if (!rule.burn) return;
+    const burnTo = rule.burnTo ?? 'charred';
+    const warnAt = rule.time + rule.burn * 0.45;
+    if (burnTo === 'charred' && prev < warnAt && it.cook >= warnAt) this.emit({ type: 'burnWarn', station: st.id });
+    if (it.cook >= rule.time + rule.burn) {
+      this.setFoods(it, [burnTo]);
+      it.cook = 0;
+      st.smoulder = 0;
+      if (burnTo === 'charred') this.emit({ type: 'burnt', station: st.id });
     }
   }
 
@@ -779,7 +944,8 @@ export class Game {
   private spawnOrder() {
     const recipe = this.rng.pick(this.level.orders.pool);
     const t = RECIPES[recipe].time;
-    const o: Order = { uid: this.uid++, recipe, timeLeft: t, timeTotal: t };
+    const parts = this.level.orders.variants ? this.rng.pick(recipeVariants(recipe)) : defaultParts(recipe);
+    const o: Order = { uid: this.uid++, recipe, parts, timeLeft: t, timeTotal: t };
     this.orders.push(o);
     this.emit({ type: 'orderNew', order: o.uid, recipe });
   }
@@ -807,7 +973,7 @@ export class Game {
   }
 
   /** Progress 0..1 for the item/station shown as a progress bar, or null. */
-  progressOf(st: Station): { value: number; kind: 'work' | 'cook' | 'burn' } | null {
+  progressOf(st: Station): { value: number; kind: 'work' | 'cook' | 'burn' | 'flip' } | null {
     if (st.type === 'mixer' && st.mixer) {
       const rule = mixMatch(st.mixer.contents);
       if (rule && st.mixer.progress > 0) return { value: st.mixer.progress / rule.time, kind: 'cook' };
@@ -816,16 +982,23 @@ export class Game {
     if (st.type === 'sink' && st.work > 0) return { value: st.work / TUNING.washTime, kind: 'work' };
     const it = st.item;
     if (!it) return null;
-    if (it.type === 'food' && it.progress > 0) {
-      const rule = processRule(st.type, it.food!);
-      if (rule) return { value: it.progress / rule.time, kind: 'work' };
+    if (it.progress > 0) {
+      const rule = processFor(st.type, it) ?? processFor('torch', it);
+      if (rule) return { value: it.progress / (rule.mode === 'mash' ? (rule.hits ?? 6) : rule.time), kind: 'work' };
+      const tb = processByOutput('torch', it);
+      if (tb) return { value: (it.progress - tb.time) / (tb.burn ?? 1), kind: 'burn' };
+      if (isContainer(it)) {
+        const pipe = PIPE.find((p) => p.add);
+        if (pipe) return { value: it.progress / pipe.time, kind: 'work' };
+      }
     }
-    if (st.type === 'oven' && it.type === 'tin' && it.contents.length) {
-      const f = it.contents[0];
-      const raw = cookRule('oven', f);
+    if (st.type === 'coffee' && it.brewing) return { value: it.cook / (PRODUCE[0]?.time ?? 3), kind: 'cook' };
+    if (COOKERS.includes(st.type)) {
+      if (it.flip === 1) return { value: 1, kind: 'flip' };
+      const raw = cookFor(st.type, it);
       if (raw) return { value: it.cook / raw.time, kind: 'cook' };
-      const done = cookRuleByOutput('oven', f);
-      if (done && it.cook > done.time + done.burn * 0.3)
+      const done = cookByOutput(st.type, it);
+      if (done?.burn && it.cook > done.time + done.burn * 0.3)
         return { value: (it.cook - done.time) / done.burn, kind: 'burn' };
     }
     return null;
@@ -833,7 +1006,7 @@ export class Game {
 }
 
 export function isContainer(it: Item | null | undefined): it is Item {
-  return !!it && (it.type === 'plate' || it.type === 'tin');
+  return !!it && isContainerType(it.type);
 }
 
 function clamp(v: number, a: number, b: number) {

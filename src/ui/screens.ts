@@ -2,7 +2,7 @@
 import { getLang, t } from '../core/i18n';
 import { keyLabel, type Input } from '../core/input';
 import type { Action } from '../core/input';
-import { RECIPES } from '../game/data';
+import { defaultParts } from '../game/data';
 import { recipeChains } from '../game/recipeSteps';
 import type { LevelData } from '../game/types';
 import { icon } from './icons';
@@ -106,7 +106,7 @@ function chainHtml(recipe: string): string {
   return `<div class="recipe-card">
       <div class="recipe-head">${icon(recipe, 'icon big')}<b>${t(`recipe.${recipe}`)}</b></div>
       ${rows}
-      <div class="chain final">${RECIPES[recipe].parts.map((p) => icon(p, 'icon')).join('<span class="plus">+</span>')}<span class="arrow">→</span>${icon('t_plate', 'icon')}<span class="arrow">→</span>${icon('t_serve', 'icon')}</div>
+      <div class="chain final">${defaultParts(recipe).map((p) => icon(p, 'icon')).join('<span class="plus">+</span>')}<span class="arrow">→</span>${icon('t_plate', 'icon')}<span class="arrow">→</span>${icon('t_serve', 'icon')}</div>
     </div>`;
 }
 

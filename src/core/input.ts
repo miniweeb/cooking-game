@@ -83,6 +83,7 @@ export class Input {
       moveY: y,
       pick: this.wasPressed(player, 'pick'),
       use: this.isDown(player, 'use'),
+      useTap: this.wasPressed(player, 'use'),
       dash: this.wasPressed(player, 'dash'),
       throw: this.wasPressed(player, 'throw'),
       swap: this.wasPressed(player, 'swap'),

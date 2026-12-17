@@ -298,10 +298,10 @@ export class SceneView {
     // stacks
     let extra: Item | null = null;
     if ((st.type === 'plates' || st.type === 'return') && st.plates > 0) {
-      extra = { uid: 0, type: st.type === 'return' ? 'dirty' : 'plate', contents: [], progress: 0, cook: 0, count: st.plates };
+      extra = { uid: 0, type: st.type === 'return' ? 'dirty' : 'plate', contents: [], progress: 0, cook: 0, count: st.plates, flip: 0 };
     }
     if (st.type === 'sink' && (st.clean > 0 || st.dirty > 0)) {
-      extra = { uid: 0, type: st.clean > 0 ? 'plate' : 'dirty', contents: [], progress: 0, cook: 0, count: Math.max(st.clean, st.dirty) };
+      extra = { uid: 0, type: st.clean > 0 ? 'plate' : 'dirty', contents: [], progress: 0, cook: 0, count: Math.max(st.clean, st.dirty), flip: 0 };
     }
     if (st.type === 'mixer' && st.mixer?.out) extra = null;
     const cur = this.stationExtra.get(st.id);

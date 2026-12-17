@@ -182,7 +182,7 @@ export class App {
         const inputs: PlayerInput[] = [];
         for (let p = 0; p < this.players; p++) inputs.push(this.input.read(p));
         while (this.acc >= STEP) {
-          let stepInputs = first ? inputs : inputs.map((i) => ({ ...i, pick: false, dash: false, throw: false, swap: false }));
+          let stepInputs = first ? inputs : inputs.map((i) => ({ ...i, pick: false, useTap: false, dash: false, throw: false, swap: false }));
           if (this.bot) stepInputs = [this.bot.next()];
           g.step(STEP, stepInputs);
           this.handleEvents(g.events);

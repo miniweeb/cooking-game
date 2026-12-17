@@ -1,6 +1,16 @@
 {
   "recipes": {
+    "cream_cake": { "parts": ["sponge", "cream_whipped"], "price": 28, "time": 80 },
     "strawberry_cake": { "parts": ["sponge", "cream_whipped", "strawberry_sliced"], "price": 40, "time": 95 },
-    "cream_cake": { "parts": ["sponge", "cream_whipped"], "price": 28, "time": 80 }
+    "layer_cake": { "parts": [["cake_frosted", "cake_frosted_choco", "cake_frosted_matcha"], ["strawberry_sliced", "mango_diced", "choco_shaved"]], "price": 48, "time": 110 },
+    "cupcake": { "parts": ["cupcake", "cream_piped", ["sprinkles", "strawberry_sliced", "blueberry"]], "price": 36, "time": 95 },
+    "salted_egg_sponge": { "parts": ["sponge", "salted_egg_chopped", "floss", ["butter_sauce", null]], "price": 44, "time": 110 },
+    "donut": { "parts": ["donut", ["ganache", "sprinkles"]], "price": 32, "time": 90 },
+    "choux": { "parts": ["choux_shell", "custard_piped"], "price": 42, "time": 110 },
+    "croissant": { "parts": ["croissant", [null, "ganache"]], "price": 34, "time": 100 },
+    "pizza": { "parts": [["pizza", "pizza_sausage"]], "price": 40, "time": 85 },
+    "tiramisu": { "parts": ["tiramisu", [null, "choco_shaved"]], "price": 48, "time": 120 },
+    "cheesecake": { "parts": [["cheesecake_set", "cheesecake_torched"], ["blueberry", null]], "price": 44, "time": 110 },
+    "macaron": { "parts": ["macaron_shell", ["ganache_piped", "cream_piped"]], "price": 46, "time": 115 }
   }
 }

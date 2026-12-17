@@ -5,15 +5,24 @@ export type StationType =
   | 'crate'
   | 'sifter'
   | 'board'
+  | 'roller'
+  | 'turntable'
   | 'mixer'
   | 'oven'
+  | 'pizzaOven'
+  | 'stove'
+  | 'fryer'
+  | 'fridge'
+  | 'freezer'
+  | 'coffee'
   | 'sink'
   | 'return'
   | 'serve'
   | 'plates'
   | 'bin';
 
-export type ItemType = 'food' | 'tin' | 'plate' | 'dirty' | 'extinguisher';
+export type ContainerType = 'plate' | 'tin' | 'tray' | 'pot' | 'peel' | 'dish' | 'cup' | 'piping';
+export type ItemType = 'food' | ContainerType | 'dirty' | 'extinguisher' | 'torch';
 
 export interface Item {
   uid: number;
@@ -26,8 +35,12 @@ export interface Item {
   progress: number;
   /** seconds cooked, for tins in ovens */
   cook: number;
-  /** stack size for dirty plates */
+  /** stack size for dirty plates; charges left for piping bags */
   count: number;
+  /** fryer flip state: 0 not needed yet, 1 flip needed, 2 flipped */
+  flip: number;
+  /** coffee machine: brewing started */
+  brewing?: boolean;
 }
 
 export interface MixerState {
@@ -110,6 +123,8 @@ export interface Projectile {
 export interface Order {
   uid: number;
   recipe: string;
+  /** concrete parts required (variant chosen) */
+  parts: string[];
   timeLeft: number;
   timeTotal: number;
 }
@@ -119,6 +134,7 @@ export interface PlayerInput {
   moveY: number;
   pick: boolean; // pressed this step
   use: boolean; // held
+  useTap: boolean; // pressed this step (for mash tools)
   dash: boolean; // pressed this step
   throw: boolean; // pressed this step
   swap: boolean; // pressed this step
@@ -129,6 +145,7 @@ export const emptyInput = (): PlayerInput => ({
   moveY: 0,
   pick: false,
   use: false,
+  useTap: false,
   dash: false,
   throw: false,
   swap: false,
@@ -137,8 +154,13 @@ export const emptyInput = (): PlayerInput => ({
 export type GameEvent =
   | { type: 'pick'; chef: number }
   | { type: 'place'; chef: number }
-  | { type: 'work'; chef: number; tool: StationType }
+  | { type: 'work'; chef: number; tool: StationType | 'torch' | 'piping' }
   | { type: 'processed'; station: number }
+  | { type: 'flipReady'; station: number }
+  | { type: 'flipped'; station: number }
+  | { type: 'brew'; station: number }
+  | { type: 'piped'; station: number }
+  | { type: 'filled'; chef: number }
   | { type: 'mixDone'; station: number }
   | { type: 'bakeDone'; station: number }
   | { type: 'burnWarn'; station: number }
@@ -166,8 +188,10 @@ export interface LevelData {
   index: number;
   duration: number;
   layout: string[];
-  items: { x: number; y: number; type: ItemType; food?: string }[];
+  items: { x: number; y: number; type: ItemType; food?: string; contents?: string[] }[];
+  /** food for generic 'C' crates (and overrides) */
+  crates?: { x: number; y: number; food: string }[];
   plates: number;
-  orders: { pool: string[]; first: number; interval: [number, number]; maxActive: number };
+  orders: { pool: string[]; first: number; interval: [number, number]; maxActive: number; variants?: boolean };
   stars: [number, number, number];
 }

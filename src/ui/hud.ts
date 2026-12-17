@@ -1,6 +1,5 @@
 // In-game HTML overlay: orders, score, timer, progress bars, toasts.
 import { t } from '../core/i18n';
-import { RECIPES } from '../game/data';
 import type { Game } from '../game/sim';
 import type { GameEvent } from '../game/types';
 import type { SceneView } from '../render/scene';
@@ -135,9 +134,8 @@ export class Hud {
       if (!card) {
         card = document.createElement('div');
         card.className = 'order enter';
-        const r = RECIPES[o.recipe];
         card.innerHTML = `<div class="order-main">${icon(o.recipe, 'icon big')}</div>
-          <div class="order-parts">${r.parts.map((p) => icon(p, 'icon small')).join('')}</div>
+          <div class="order-parts">${o.parts.map((p) => icon(p, 'icon small')).join('')}</div>
           <div class="order-name"></div>
           <div class="order-bar"><i></i></div>`;
         this.ordersEl.appendChild(card);
