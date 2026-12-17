@@ -221,3 +221,33 @@ table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
 .star-track .mark .icon { width: 1.35em; height: 1.35em; }
 .star-track .mark em { position: absolute; top: 1.7em; left: 50%; translate: -50% 0; font-size: .72em; font-style: normal; font-weight: 800; line-height: 1; }
 .star-track .mark.on { animation: pulseScale .5s 2; }
+
+/* ---------- story scenes */
+.story { position: absolute; inset: 0; pointer-events: auto; z-index: 30; overflow: hidden; cursor: pointer; animation: fadeIn .4s; }
+.story.hidden { display: none; }
+@keyframes fadeIn { from { opacity: 0; } }
+.story .bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.story .por { position: absolute; bottom: calc(3vh + 6.5em); width: min(34vw, 26em); height: min(60vh, 34em); transition: filter .25s, transform .25s; }
+.story .por svg { width: 100%; height: 100%; display: block; }
+.story .por.left { left: 3vw; }
+.story .por.right { right: 3vw; }
+.story .por.dim { filter: brightness(.55) saturate(.6); transform: translateY(3%) scale(.96); }
+.story .por.enter { animation: porIn .35s cubic-bezier(.3, 1.5, .5, 1); }
+.story .por.bump { animation: porBump .25s; }
+@keyframes porIn { from { transform: translateY(30%); opacity: 0; } }
+@keyframes porBump { 50% { transform: translateY(-3%) scale(1.02); } }
+.story .box {
+  position: absolute; left: 50%; bottom: 3vh; translate: -50% 0; width: min(92vw, 58em); min-height: 7.5em;
+  background: var(--cream); border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 rgba(58,43,63,.35);
+  padding: 1.1em 1.6em .6em; font-size: 1.25em; text-align: left;
+}
+.story .box.narr { background: #2b2234; color: #fff8ec; font-style: italic; text-align: center; }
+.story .box.narr kbd { color: var(--ink); }
+.story .name {
+  position: absolute; top: -1.05em; left: 1.2em; background: var(--sun); border: 3px solid var(--ink); border-radius: 999px;
+  padding: 0 .9em; font-weight: 800; font-size: .95em;
+}
+.story .box.from-right .name { left: auto; right: 1.2em; }
+.story .text { margin: .1em 0 .3em; min-height: 2.7em; line-height: 1.35; font-weight: 600; }
+.story .foot { display: flex; justify-content: space-between; align-items: center; font-size: .65em; opacity: .85; }
+.story .btn.skip { min-width: 0; font-size: 1em; padding: .1em 1em; }

@@ -198,4 +198,11 @@ export interface LevelData {
   plates: number;
   orders: { pool: string[]; first: number; interval: [number, number]; maxActive: number; variants?: boolean };
   stars: [number, number, number];
+  /** level modifiers (world mechanics) */
+  mods?: {
+    /** multiplier on the burn window of ovens (< 1 = the old oven scorches faster) */
+    burnMult?: number;
+  };
+  /** recipes introduced in this level (offered as an untimed practice run) */
+  newRecipes?: string[];
 }

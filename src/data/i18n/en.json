@@ -273,5 +273,13 @@
   "lobby.sum1": "1 player · {n} chef(s)",
   "lobby.sumN": "{n} players",
   "lobby.hint": "Tip: press Use, Dash or Throw on a keyboard side (or X/Y on a controller) to give it to the highlighted player.",
-  "menu.players3": "3 players"
+  "menu.players3": "3 players",
+  "char.bach": "Hoàng Bách",
+  "char.vy": "Vy",
+  "char.suong": "Grandma Sương",
+  "char.bot": "Bột",
+  "story.next": "Next",
+  "story.skip": "Skip",
+  "story.replay": "Replay story",
+  "story.hint": "{next} next · {skip} skip"
 }

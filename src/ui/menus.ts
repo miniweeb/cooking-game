@@ -15,6 +15,7 @@ import { SLOT_COUNT, type SaveStore } from '../core/save';
 import { TEXT_SCALES, type GameSettings, type Party } from '../core/settings';
 import { ALL_DEVICES, type Device } from '../core/input';
 import { LEVELS, levelIds } from '../game/levels';
+import { worldScenes } from '../game/story';
 import { icon } from './icons';
 import { Panel, navHint, type MenuItem } from './screens';
 
@@ -28,6 +29,7 @@ export interface MenuHost {
   notify(msg: string, kind?: 'info' | 'good' | 'bad'): void;
   applySettings(): void;
   startLevel(id: string): void;
+  replayWorld(world: number): void;
 }
 
 export const WORLDS = 6;
@@ -82,6 +84,9 @@ export function levelSelect(host: MenuHost, world: number, onBack: () => void, o
       },
     });
   }
+  const seen = slot?.scenesSeen ?? [];
+  if (worldScenes(world).some((s) => seen.includes(s)))
+    items.push({ label: `📖 ${t('story.replay')}`, action: () => host.replayWorld(world), cls: 'wide' });
   items.push({ label: t('menu.back'), action: onBack, cls: 'wide' });
   const worldKeys = Array.from({ length: WORLDS }, (_, i) => t('levels.world', { n: i + 1 }));
   const html = `<h2>${t('menu.levels')}</h2>${tabsHtml(worldKeys, world - 1, host.input)}

@@ -903,15 +903,20 @@ export class Game {
       return;
     }
     if (!rule.burn) return;
+    const burnWin = this.burnWindow(st, rule.burn);
     const burnTo = rule.burnTo ?? 'charred';
-    const warnAt = rule.time + rule.burn * 0.45;
+    const warnAt = rule.time + burnWin * 0.45;
     if (burnTo === 'charred' && prev < warnAt && it.cook >= warnAt) this.emit({ type: 'burnWarn', station: st.id });
-    if (it.cook >= rule.time + rule.burn) {
+    if (it.cook >= rule.time + burnWin) {
       this.setFoods(it, [burnTo]);
       it.cook = 0;
       st.smoulder = 0;
       if (burnTo === 'charred') this.emit({ type: 'burnt', station: st.id });
     }
+  }
+
+  private burnWindow(st: Station, burn: number): number {
+    return st.type === 'oven' ? burn * (this.level.mods?.burnMult ?? 1) : burn;
   }
 
   private ignite(st: Station) {
@@ -1025,8 +1030,10 @@ export class Game {
       const raw = cookFor(st.type, it);
       if (raw) return { value: it.cook / raw.time, kind: 'cook' };
       const done = cookByOutput(st.type, it);
-      if (done?.burn && it.cook > done.time + done.burn * 0.3)
-        return { value: (it.cook - done.time) / done.burn, kind: 'burn' };
+      if (done?.burn) {
+        const win = this.burnWindow(st, done.burn);
+        if (it.cook > done.time + win * 0.3) return { value: (it.cook - done.time) / win, kind: 'burn' };
+      }
     }
     return null;
   }

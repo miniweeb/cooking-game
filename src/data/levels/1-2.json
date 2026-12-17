@@ -1,0 +1,66 @@
+{
+  "id": "1-2",
+  "world": 1,
+  "index": 2,
+  "duration": 240,
+  "layout": [
+    "##FEK#CC#B###",
+    "#...........U",
+    "v...........#",
+    "#...M#OO#M..#",
+    "b...........W",
+    "#...........R",
+    "G.1......2..P",
+    "#############"
+  ],
+  "items": [
+    {
+      "x": 5,
+      "y": 3,
+      "type": "tin"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "type": "tin"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "type": "extinguisher"
+    }
+  ],
+  "crates": [
+    {
+      "x": 6,
+      "y": 0,
+      "food": "salted_egg"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "food": "floss"
+    }
+  ],
+  "plates": 4,
+  "orders": {
+    "pool": [
+      "cream_cake",
+      "salted_egg_sponge"
+    ],
+    "first": 2,
+    "interval": [
+      24,
+      32
+    ],
+    "maxActive": 4
+  },
+  "stars": [
+    120,
+    240,
+    360
+  ],
+  "newRecipes": [
+    "salted_egg_sponge"
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "1-3",
+  "world": 1,
+  "index": 3,
+  "duration": 240,
+  "layout": [
+    "##FE#SK##C#U##",
+    "#............#",
+    "v............W",
+    "#...#MOO#M...W",
+    "b............R",
+    "#............#",
+    "G.1.......2..P",
+    "##############"
+  ],
+  "items": [
+    {
+      "x": 4,
+      "y": 3,
+      "type": "tin"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "type": "tray"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "type": "tray"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "type": "piping"
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "type": "extinguisher"
+    }
+  ],
+  "crates": [
+    {
+      "x": 9,
+      "y": 0,
+      "food": "sprinkles"
+    }
+  ],
+  "plates": 4,
+  "orders": {
+    "pool": [
+      "strawberry_cake",
+      "cupcake"
+    ],
+    "first": 2,
+    "interval": [
+      22,
+      30
+    ],
+    "maxActive": 4
+  },
+  "stars": [
+    110,
+    230,
+    350
+  ],
+  "mods": {
+    "burnMult": 0.6
+  },
+  "newRecipes": [
+    "cupcake"
+  ]
+}

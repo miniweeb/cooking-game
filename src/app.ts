@@ -13,6 +13,8 @@ import { Hud } from './ui/hud';
 import { SaveStore } from './core/save';
 import { Panel, briefHtml, langLabel, navHint, resultHtml, titleHtml } from './ui/screens';
 import { defaultSettings, sanitizeSettings, type GameSettings } from './core/settings';
+import { StoryView } from './ui/storyView';
+import { scenesAfter, scenesBefore, worldScenes } from './game/story';
 import { levelSelect, lobbyMenu, partySummary, settingsMenu, slotsMenu, type MenuHost } from './ui/menus';
 
 type Mode = 'title' | 'menu' | 'brief' | 'countdown' | 'play' | 'pause' | 'result';
@@ -25,6 +27,7 @@ export class App implements MenuHost {
   private noticeTimer = 0;
   private deviceSig = '';
   private rebuild: (() => void) | null = null;
+  private story!: StoryView;
   private view: SceneView;
   private hud: Hud;
   ui: HTMLElement;
@@ -59,6 +62,7 @@ export class App implements MenuHost {
     this.view.build(this.game);
     window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
     window.addEventListener('keydown', () => audio.unlock(), { once: true });
+    this.story = new StoryView(this.ui, this.input);
     this.noticeEl = document.createElement('div');
     this.noticeEl.className = 'notice';
     this.ui.appendChild(this.noticeEl);
@@ -118,7 +122,27 @@ export class App implements MenuHost {
 
   startLevel(id: string): void {
     this.levelId = id;
-    this.startBrief();
+    this.playStory(scenesBefore(id), () => this.startBrief());
+  }
+
+  /** Play unseen scenes (all of them when `replay`), marking them seen. */
+  private playStory(ids: string[], then: () => void, replay = false) {
+    const seen = this.save.slot()?.scenesSeen ?? [];
+    const list = replay ? ids : ids.filter((s) => !seen.includes(s));
+    if (!list.length) return then();
+    this.setPanel(null);
+    this.rebuild = null;
+    this.hud.show(false);
+    audio.playTrack('title');
+    this.story.play(list, () => {
+      if (this.levelId !== 'lab' && !this.bot) for (const s of list) this.save.mark('scenesSeen', s);
+      then();
+    });
+  }
+
+  replayWorld(world: number): void {
+    const seen = this.save.slot()?.scenesSeen ?? [];
+    this.playStory(worldScenes(world).filter((s) => seen.includes(s)), () => this.showLevels(world), true);
   }
 
   /** Show a menu screen and remember how to rebuild it (language / device change). */
@@ -292,7 +316,8 @@ export class App implements MenuHost {
       this.rebuild?.();
     }
     if (this.noticeTimer > 0 && (this.noticeTimer -= dt) <= 0) this.noticeEl.classList.remove('show');
-    if (this.panel && !this.input.capture && !this.input.padCapture) this.panel.handle(this.input);
+    if (this.story.active) this.story.update(dt);
+    else if (this.panel && !this.input.capture && !this.input.padCapture) this.panel.handle(this.input);
 
     if (g && this.mode === 'countdown') {
       this.countdown -= dt;
@@ -302,7 +327,7 @@ export class App implements MenuHost {
       }
     }
 
-    if (g && this.mode === 'play') {
+    if (g && this.mode === 'play' && !this.story.active) {
       if (this.input.anyPause()) {
         this.showPause();
       } else {
@@ -320,7 +345,10 @@ export class App implements MenuHost {
         }
         if (g.ended && !this.resultShown) {
           this.resultShown = true;
-          setTimeout(() => this.showResult(), 1600);
+          setTimeout(() => {
+            const after = g.stars() > 0 && !this.bot && this.levelId !== 'lab' ? scenesAfter(this.levelId) : [];
+            this.playStory(after, () => this.showResult());
+          }, 1600);
         }
       }
     } else this.acc = 0;

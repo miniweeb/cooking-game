@@ -1,0 +1,67 @@
+{
+  "id": "1-4",
+  "world": 1,
+  "index": 4,
+  "duration": 240,
+  "layout": [
+    "###FEKS#CCB###",
+    "#............#",
+    "U....#OO#....W",
+    "#....#..#....W",
+    "v....M..M....R",
+    "#............#",
+    "b.1...G...2..P",
+    "##############"
+  ],
+  "items": [
+    {
+      "x": 5,
+      "y": 3,
+      "type": "tin"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "type": "tin"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "type": "extinguisher"
+    }
+  ],
+  "crates": [
+    {
+      "x": 8,
+      "y": 0,
+      "food": "salted_egg"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "food": "floss"
+    }
+  ],
+  "plates": 2,
+  "orders": {
+    "pool": [
+      "cream_cake",
+      "strawberry_cake",
+      "salted_egg_sponge"
+    ],
+    "first": 2,
+    "interval": [
+      20,
+      28
+    ],
+    "maxActive": 4
+  },
+  "stars": [
+    80,
+    200,
+    320
+  ],
+  "mods": {
+    "burnMult": 0.8
+  }
+}

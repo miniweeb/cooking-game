@@ -66,10 +66,13 @@ describe('simulation basics', () => {
 
 describe('levels are winnable', () => {
   for (const id of levelIds()) {
-    it(`bot earns at least 1 star on ${id}`, () => {
-      const g = simulate(new Game(LEVELS[id], { seed: 7 }));
-      expect(g.ended).toBe(true);
-      expect(g.stars()).toBeGreaterThanOrEqual(1);
+    it(`bot earns at least 1 star on ${id} (3 of 4 seeds)`, () => {
+      const wins = [1, 2, 3, 7].filter((seed) => {
+        const g = simulate(new Game(LEVELS[id], { seed }));
+        expect(g.ended).toBe(true);
+        return g.stars() >= 1;
+      });
+      expect(wins.length).toBeGreaterThanOrEqual(3);
     });
   }
 });

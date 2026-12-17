@@ -273,5 +273,13 @@
   "lobby.sum1": "1 người · {n} nhân vật",
   "lobby.sumN": "{n} người",
   "lobby.hint": "Mẹo: bấm Thao tác, Lướt hoặc Ném trên phía bàn phím (hoặc X/Y trên tay cầm) để giao nó cho người đang chọn.",
-  "menu.players3": "3 người"
+  "menu.players3": "3 người",
+  "char.bach": "Hoàng Bách",
+  "char.vy": "Vy",
+  "char.suong": "Bà Sương",
+  "char.bot": "Bột",
+  "story.next": "Tiếp",
+  "story.skip": "Bỏ qua",
+  "story.replay": "Xem lại truyện",
+  "story.hint": "{next} tiếp · {skip} bỏ qua"
 }
