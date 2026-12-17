@@ -1,9 +1,9 @@
 # PROGRESS
 
 ## Trạng thái
-- Mốc hiện tại: **M1 xong** → bắt đầu **M2**
+- Mốc hiện tại: **M2 xong** → bắt đầu **M3**
 - Đang dở: —
-- Bước tiếp theo: M2 — hệ save 3 slot (version, migration, export/import, chống hỏng), mở rộng dữ liệu món/dụng cụ, biến thể order.
+- Bước tiếp theo: M3 — menu chính đầy đủ (chọn slot, chọn màn), cài đặt, gán phím + tay cầm, 2 người, UI export/import save.
 
 ## Đã xong
 - M1: màn 1-1 chơi trọn vẹn với bánh kem (trơn / dâu).
@@ -16,6 +16,12 @@
   - Âm thanh + nhạc WebAudio. Song ngữ (đổi nóng), test đủ key.
   - CI: lint, typecheck, test, build, kiểm tra < 10 MB, deploy Pages.
 - Công cụ: `scripts/playtest.mjs`, `scripts/playtest-states.mjs` (Playwright, chụp ảnh, bắt lỗi console). URL `?bot&speed=4&level=1-1`.
+
+- M2: engine công thức tổng quát (`src/data/foods.json`): process (giữ / bấm liên tục / tự động), máy trộn (trộn nối tiếp), nấu (lò, lò pizza, bếp+nồi, chảo chiên phải lật, tủ lạnh, tủ đông quá lạnh → đông đá → rã đông), máy pha cà phê (bấm để pha), ghép tức thì (khay), túi bắt kem (3 lần bắt), đèn khò (quá tay → cháy). Đủ 16 dụng cụ.
+  - 12 công thức (10 loại bánh + 2 biến thể M1), có slot biến thể / tuỳ chọn, order mang danh sách phần cụ thể.
+  - Bot tổng quát đọc đồ thị công thức; test "lab" chứng minh bot nấu được cả 12 món; test riêng từng cơ chế dụng cụ.
+  - Hệ lưu `src/core/save.ts`: 3 slot, version + migration v1→v2, làm sạch dữ liệu rác, backup save hỏng, export/import có checksum, chạy được khi không có localStorage.
+  - Model 3D + icon SVG sinh từ một bảng hình dáng chung (`src/render/foodLook.ts`).
 
 ## Vấn đề đã biết
 - **Chưa push được**: Claude chưa có quyền ghi repo (cần cài Claude GitHub App / kết nối GitHub). Commit đang nằm cục bộ.

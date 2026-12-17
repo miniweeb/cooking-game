@@ -159,3 +159,4 @@ table.stats tr.total td { border-top: 3px solid var(--ink); font-size: 1.2em; }
   .ui { font-size: 13px; }
   .brief-grid { grid-template-columns: 1fr; }
 }
+.best { font-weight: 800; color: #f77f00; font-size: 1.2em; animation: pulse .8s infinite; margin: .4em 0 0; }

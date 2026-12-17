@@ -5,9 +5,12 @@ import { Input } from './core/input';
 import { LEVELS, levelIds } from './game/levels';
 import { Game } from './game/sim';
 import { Bot } from './game/bot';
+import { labLevel } from './game/lab';
+import { RECIPES } from './game/data';
 import type { GameEvent, PlayerInput } from './game/types';
 import { SceneView } from './render/scene';
 import { Hud } from './ui/hud';
+import { SaveStore } from './core/save';
 import { Panel, briefHtml, langLabel, resultHtml, titleHtml } from './ui/screens';
 
 type Mode = 'title' | 'brief' | 'countdown' | 'play' | 'pause' | 'result';
@@ -28,6 +31,8 @@ export class App {
   private countdown = 0;
   private resultShown = false;
   private bot: Bot | null = null;
+  save = new SaveStore();
+  private newBest = false;
   private params = new URLSearchParams(location.search);
 
   constructor(root: HTMLElement) {
@@ -45,9 +50,19 @@ export class App {
     this.view.build(this.game);
     window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
     window.addEventListener('keydown', () => audio.unlock(), { once: true });
-    onLangChange(() => this.refreshPanel());
+    const settings = this.save.loadSettings({ lang: 'vi' as string });
+    setLang(settings.lang === 'en' ? 'en' : 'vi');
+    onLangChange(() => {
+      this.save.saveSettings({ lang: getLang() });
+      this.refreshPanel();
+    });
     const lv = this.params.get('level');
     if (lv && LEVELS[lv]) this.levelId = lv;
+    if (this.params.has('lab')) {
+      const pool = this.params.get('lab') ? this.params.get('lab')!.split(',') : Object.keys(RECIPES);
+      LEVELS.lab = labLevel(pool, 600);
+      this.levelId = 'lab';
+    }
     if (this.params.has('autostart') || this.params.has('bot')) {
       this.startBrief(1);
       if (!this.params.has('brief')) this.beginCountdown();
@@ -144,6 +159,7 @@ export class App {
     this.mode = 'result';
     audio.stopMusic();
     const stars = g.stars();
+    if (this.levelId !== 'lab' && !this.bot) this.newBest = this.save.recordLevel(this.levelId, g.score, stars, g.level.duration);
     for (let i = 0; i < stars; i++) setTimeout(() => audio.play('star'), 300 + i * 350);
     const ids = levelIds();
     const nextId = ids[ids.indexOf(this.levelId) + 1];
@@ -152,7 +168,7 @@ export class App {
       ...(stars && nextId ? [{ label: t('result.next'), action: () => ((this.levelId = nextId), this.startBrief(this.players)), cls: 'primary' }] : []),
       { label: t('result.menu'), action: () => this.quit() },
     ];
-    const p = new Panel(this.ui, 'result', resultHtml(g.score, stars, g.delivered, g.failed, g.tipsTotal, stars > 0), items, true);
+    const p = new Panel(this.ui, 'result', resultHtml(g.score, stars, g.delivered, g.failed, g.tipsTotal, stars > 0, this.newBest), items, true);
     p.onBack = () => this.quit();
     this.setPanel(p);
   }

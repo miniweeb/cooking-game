@@ -12,3 +12,10 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - 2026-12-17 — Combo: +1 mỗi lần giao; về 0 khi order hết hạn. Hệ số tip = min(1+combo, 4).
 - 2026-12-17 — Đĩa bẩn: quầy trả đĩa gom thành chồng; bồn rửa rửa từng cái, đĩa sạch lấy ngay tại bồn.
 - 2026-12-17 — Xưng hô: Mây–Khôi "tui/ông", Khôi–Mây "tui/bà" (bạn thân miền Nam), xem STORY.md.
+- 2026-12-17 — Bột nhồi (dough) cầm tay trực tiếp từ máy trộn (cờ `hand`), các sản phẩm lỏng phải múc bằng vật chứa.
+- 2026-12-17 — Máy trộn cho "trộn nối tiếp": sản phẩm xong có thể trộn tiếp với nguyên liệu khác (meringue + bột hạnh nhân → bột macaron).
+- 2026-12-17 — Cây cán bột dùng kiểu bấm liên tục (mash), khác thớt/rây (giữ) để mỗi dụng cụ có cảm giác riêng.
+- 2026-12-17 — Chảo donut: tới 40% phải bấm lật, quá 80% chưa lật → khét. Tủ đông quá giờ → đông đá (không cháy), để ngoài bàn tự rã đông.
+- 2026-12-17 — Máy pha cà phê cần bấm 1 lần để pha. Túi bắt kem có 3 lần bắt mỗi lần đổ đầy.
+- 2026-12-17 — Save có checksum FNV-1a khi export để phát hiện file hỏng/sửa tay; save của bản mới hơn bị từ chối thay vì ghi đè.
+- 2026-12-17 — Thang điểm sao 1-1 đặt sao cho bot 1 đầu bếp tuần tự đạt ≥1 sao (test), người chơi 2 đầu bếp đạt 3 sao.

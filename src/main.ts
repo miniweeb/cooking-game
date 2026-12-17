@@ -10,3 +10,5 @@ import { App } from './app';
 const root = document.getElementById('app')!;
 const app = new App(root);
 (window as unknown as { __app: App }).__app = app;
+import { FOODS } from './game/data';
+(window as unknown as { __foods: string[] }).__foods = Object.keys(FOODS);

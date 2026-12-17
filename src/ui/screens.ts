@@ -5,10 +5,9 @@ import type { Action } from '../core/input';
 import { defaultParts } from '../game/data';
 import { recipeChains } from '../game/recipeSteps';
 import type { LevelData } from '../game/types';
-import { icon } from './icons';
+import { icon, toolIcon } from './icons';
 import { audio } from '../audio/audio';
 
-const TOOL_ICON: Record<string, string> = { sifter: 't_sifter', board: 't_board', mixer: 't_mixer', oven: 't_oven' };
 
 export interface MenuItem {
   label: string;
@@ -97,7 +96,7 @@ function chainHtml(recipe: string): string {
           .map((tk) => {
             if (tk.kind === 'plus') return '<span class="plus">+</span>';
             if (tk.kind === 'tool')
-              return `<span class="arrow">→</span><span class="tool" title="${t(`station.${tk.id}`)}">${icon(TOOL_ICON[tk.id] ?? 't_plate', 'icon small')}</span><span class="arrow">→</span>`;
+              return `<span class="arrow">→</span><span class="tool" title="${t(`station.${tk.id}`)}">${icon(toolIcon(tk.id), 'icon small')}</span><span class="arrow">→</span>`;
             return `<span class="food" title="${t(`food.${tk.id}`)}">${icon(tk.id, 'icon')}</span>`;
           })
           .join('')}</div>`,
@@ -153,7 +152,7 @@ export function briefHtml(level: LevelData, input: Input, players: number): stri
   </div>`;
 }
 
-export function resultHtml(score: number, stars: number, delivered: number, failed: number, tips: number, pass: boolean): string {
+export function resultHtml(score: number, stars: number, delivered: number, failed: number, tips: number, pass: boolean, best = false): string {
   const st = [0, 1, 2].map((i) => `<span class="rstar ${i < stars ? 'on' : ''}" style="--d:${0.3 + i * 0.35}s">${icon(i < stars ? 'star' : 'starEmpty', 'icon huge')}</span>`).join('');
   return `<h2>${t('result.title')}</h2>
     <div class="rstars">${st}</div>
@@ -163,7 +162,7 @@ export function resultHtml(score: number, stars: number, delivered: number, fail
       <tr><td>${t('result.failed')}</td><td>${failed}</td></tr>
       <tr><td>${t('result.tips')}</td><td>${tips}</td></tr>
       <tr class="total"><td>${t('result.score')}</td><td>${score}</td></tr>
-    </table>`;
+    </table>${best ? `<p class="best">${t('result.best')}</p>` : ''}`;
 }
 
 export const langLabel = (): string => `${t('menu.language')}: ${getLang() === 'vi' ? 'Tiếng Việt' : 'English'}`;

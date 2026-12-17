@@ -173,6 +173,137 @@ export function stationView(st: Station): StationView {
     }
     case 'plates':
       return { group: counterBase(0xffb4a2), itemAnchor: new THREE.Vector3(0, COUNTER_H, 0) };
+    case 'roller': {
+      const g = counterBase(0xe9c46a);
+      g.add(at(rbox(0.8, 0.03, 0.62, 0.02, 0xf4e3c1), 0, COUNTER_H + 0.015, 0));
+      const pin = group(
+        at(cyl(0.07, 0.07, 0.56, PAL.wood, 14), 0, 0, 0).rotateZ(Math.PI / 2),
+        at(cyl(0.035, 0.035, 0.18, PAL.woodDark, 8), 0.36, 0, 0).rotateZ(Math.PI / 2),
+        at(cyl(0.035, 0.035, 0.18, PAL.woodDark, 8), -0.36, 0, 0).rotateZ(Math.PI / 2),
+      );
+      pin.position.set(0, COUNTER_H + 0.1, 0.28);
+      g.add(pin);
+      let last = 0;
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.03, -0.06),
+        update: (s, _t, dt) => {
+          const p = s.item?.progress ?? 0;
+          if (p !== last) {
+            pin.position.z = 0.1 + Math.sin(p * 2.2) * 0.18;
+            pin.rotation.x += 0.8;
+            last = p;
+          } else pin.position.z += (0.28 - pin.position.z) * Math.min(1, dt * 4);
+        },
+      };
+    }
+    case 'turntable': {
+      const g = counterBase(0xcdb4db);
+      const spin = group(at(cyl(0.06, 0.12, 0.12, PAL.metal, 12), 0, 0.06, 0), at(cyl(0.34, 0.34, 0.04, 0xffffff, 24), 0, 0.14, 0), at(torus(0.3, 0.012, 0xff8fab), 0, 0.165, 0).rotateX(Math.PI / 2));
+      spin.position.y = COUNTER_H;
+      g.add(spin);
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.16, 0),
+        update: (s, _t, dt) => {
+          if ((s.item?.progress ?? 0) > 0) spin.rotation.y += dt * 6;
+        },
+      };
+    }
+    case 'pizzaOven': {
+      const g = new THREE.Group();
+      g.add(at(rbox(0.98, 0.5, 0.98, 0.06, 0x9d4edd), 0, 0.25, 0));
+      g.add(at(sph(0.48, 0xc1440e, 16), 0, 0.5, -0.05, [1, 0.9, 1]));
+      for (let i = 0; i < 6; i++) g.add(at(box(0.18, 0.08, 0.04, 0x9c2c0c), Math.cos(i) * 0.3, 0.6 + (i % 3) * 0.12, Math.sin(i) * 0.3 - 0.1));
+      g.add(at(cyl(0.08, 0.1, 0.3, 0x6c757d, 10), 0.2, 1.0, -0.25));
+      const mouthMat = uniqueMat(0x2b1d1a, 0x000000);
+      g.add(at(sph(0.22, 0, 12, mouthMat), 0, 0.55, 0.36, [1.2, 0.8, 0.4]));
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, 0.52, 0.18),
+        update: (s, t) => {
+          const on = !!s.item && s.item.contents.length > 0;
+          mouthMat.emissive.setHex(on ? 0xff6d00 : 0x331100);
+          mouthMat.emissiveIntensity = on ? 0.7 + Math.sin(t * 9) * 0.2 : 0.4;
+        },
+      };
+    }
+    case 'stove': {
+      const g = new THREE.Group();
+      g.add(at(rbox(0.98, COUNTER_H - 0.02, 0.98, 0.06, 0x495057), 0, (COUNTER_H - 0.02) / 2, 0));
+      g.add(at(rbox(1.0, 0.06, 1.0, 0.03, 0x343a40), 0, COUNTER_H - 0.03, 0));
+      const ringMat = uniqueMat(0x222222, 0x000000);
+      g.add(at(torus(0.2, 0.03, 0, Math.PI * 2, ringMat), 0, COUNTER_H + 0.01, 0).rotateX(Math.PI / 2));
+      for (const x of [-0.3, 0.3]) g.add(at(cyl(0.05, 0.05, 0.05, 0xf8f9fa, 10), x, 0.7, 0.5).rotateX(Math.PI / 2));
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, COUNTER_H, 0),
+        update: (s, t) => {
+          const on = !!s.item && s.item.contents.length > 0;
+          ringMat.emissive.setHex(on ? 0x3a86ff : 0x000000);
+          ringMat.emissiveIntensity = on ? 0.8 + Math.sin(t * 12) * 0.2 : 0;
+        },
+      };
+    }
+    case 'fryer': {
+      const g = counterBase(0xffb703);
+      g.add(at(rbox(0.8, 0.1, 0.7, 0.04, 0x6c757d), 0, COUNTER_H + 0.03, 0));
+      const oil = at(box(0.7, 0.02, 0.6, 0, uniqueMat(0xffd166, 0x553300)), 0, COUNTER_H + 0.08, 0);
+      g.add(oil);
+      const bubbles = new THREE.Group();
+      for (let i = 0; i < 6; i++) bubbles.add(at(sph(0.03, 0xfff3b0, 6), Math.cos(i * 2.1) * 0.25, COUNTER_H + 0.09, Math.sin(i * 2.1) * 0.2));
+      g.add(bubbles);
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.06, 0),
+        update: (s, t) => {
+          const on = !!s.item;
+          bubbles.visible = on;
+          bubbles.children.forEach((b, i) => (b.position.y = COUNTER_H + 0.09 + Math.abs(Math.sin(t * 8 + i)) * 0.05));
+          if (s.item && s.item.flip === 1) bubbles.rotation.y = t * 3;
+        },
+      };
+    }
+    case 'fridge':
+    case 'freezer': {
+      const cold = st.type === 'freezer';
+      const g = new THREE.Group();
+      g.add(at(rbox(0.98, COUNTER_H - 0.02, 0.98, 0.08, cold ? 0xa2d2ff : 0xf8f9fa), 0, (COUNTER_H - 0.02) / 2, 0));
+      g.add(at(rbox(0.9, 0.05, 0.9, 0.03, cold ? 0xcdeffd : 0xe9ecef), 0, COUNTER_H - 0.02, 0));
+      g.add(at(rbox(0.06, 0.4, 0.05, 0.02, PAL.metalDark), 0.36, 0.5, 0.5));
+      g.add(at(rbox(0.7, 0.02, 0.02, 0.01, cold ? 0x4cc9f0 : 0xadb5bd), 0, 0.2, 0.5));
+      if (cold) for (let i = 0; i < 5; i++) g.add(at(cone(0.03, 0.08, 0xffffff, 5), -0.35 + i * 0.17, COUNTER_H - 0.05, 0.47).rotateX(Math.PI));
+      const snow = at(new THREE.Mesh(new THREE.OctahedronGeometry(0.07), mat(0x4cc9f0)), 0, 0.62, 0.52);
+      g.add(snow);
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, COUNTER_H, 0),
+        update: (_s, t) => {
+          snow.rotation.y = t * 1.5;
+        },
+      };
+    }
+    case 'coffee': {
+      const g = counterBase(0xb08968);
+      const body = group(
+        at(rbox(0.6, 0.5, 0.35, 0.06, 0xd62828), 0, 0.25, -0.22),
+        at(rbox(0.5, 0.08, 0.3, 0.03, 0x343a40), 0, 0.5, -0.05),
+        at(cyl(0.04, 0.03, 0.1, PAL.metalDark, 8), 0, 0.42, 0.06),
+        at(sph(0.05, 0xffd166, 8), 0.2, 0.35, -0.04),
+      );
+      body.position.y = COUNTER_H;
+      g.add(body);
+      const drip = at(cyl(0.01, 0.01, 0.15, 0x3b2416, 6), 0, COUNTER_H + 0.3, 0.06);
+      g.add(drip);
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, COUNTER_H, 0.08),
+        update: (s, t) => {
+          drip.visible = !!s.item?.brewing;
+          body.position.x = s.item?.brewing ? Math.sin(t * 50) * 0.01 : 0;
+        },
+      };
+    }
     case 'bin': {
       const g = new THREE.Group();
       g.add(at(cyl(0.34, 0.28, 0.75, 0x52b788, 16), 0, 0.375, 0));

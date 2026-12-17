@@ -15,7 +15,7 @@
 - [x] Playwright chơi thử + chụp ảnh
 
 ## M2
-- [ ] Hệ công thức dữ liệu đầy đủ + biến thể; 16 dụng cụ; tính điểm theo màn; lưu 3 slot + migration + export/import
+- [x] Hệ công thức dữ liệu đầy đủ + biến thể; 16 dụng cụ; tính điểm theo màn; lưu 3 slot + migration + export/import
 
 ## M3
 - [ ] Menu đủ bằng phím/tay cầm, gán phím, cảnh báo trùng, deadzone/rung, 2 người, đổi ngôn ngữ nóng, GLOSSARY
