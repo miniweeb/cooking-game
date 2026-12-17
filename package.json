@@ -21,7 +21,7 @@
   },
   "homepage": "https://github.com/miniweeb/cooking-game#readme",
   "dependencies": {
-    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
