@@ -1,0 +1,19 @@
+{
+  "#": { "station": "counter" },
+  "F": { "station": "crate", "food": "flour" },
+  "E": { "station": "crate", "food": "egg" },
+  "S": { "station": "crate", "food": "strawberry" },
+  "K": { "station": "crate", "food": "cream" },
+  "v": { "station": "sifter" },
+  "b": { "station": "board" },
+  "M": { "station": "mixer" },
+  "O": { "station": "oven" },
+  "U": { "station": "sink" },
+  "R": { "station": "return" },
+  "W": { "station": "serve" },
+  "P": { "station": "plates" },
+  "G": { "station": "bin" },
+  "1": { "spawn": 0 },
+  "2": { "spawn": 1 },
+  ".": {}
+}

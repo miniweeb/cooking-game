@@ -1,0 +1,306 @@
+// Station and chef models. Each builder returns a group plus handles for animation.
+import * as THREE from 'three';
+import type { Station } from '../game/types';
+import { foodModel } from './items';
+import { PAL, at, box, cone, cyl, group, mat, rbox, sph, torus, uniqueMat } from './kit';
+
+export const COUNTER_H = 0.9;
+
+export interface StationView {
+  group: THREE.Group;
+  /** where items sit, local to group */
+  itemAnchor: THREE.Vector3;
+  update?: (st: Station, t: number, dt: number) => void;
+}
+
+function counterBase(color = PAL.counterBody, top = PAL.counterTop): THREE.Group {
+  const g = new THREE.Group();
+  g.add(at(rbox(0.98, COUNTER_H - 0.1, 0.98, 0.06, color), 0, (COUNTER_H - 0.1) / 2, 0));
+  g.add(at(rbox(1.0, 0.12, 1.0, 0.04, top), 0, COUNTER_H - 0.06, 0));
+  // little front panel detail
+  g.add(at(rbox(0.7, 0.38, 0.02, 0.01, PAL.counterSide), 0, 0.4, 0.49));
+  return g;
+}
+
+export function stationView(st: Station): StationView {
+  const anchor = new THREE.Vector3(0, COUNTER_H, 0);
+  switch (st.type) {
+    case 'counter':
+      return { group: counterBase(), itemAnchor: anchor };
+    case 'crate': {
+      const g = new THREE.Group();
+      g.add(at(rbox(0.96, COUNTER_H - 0.05, 0.96, 0.05, PAL.wood), 0, (COUNTER_H - 0.05) / 2, 0));
+      for (const y of [0.2, 0.5]) g.add(at(box(1.0, 0.06, 1.0, PAL.woodDark), 0, y, 0));
+      g.add(at(box(0.82, 0.02, 0.82, 0x6b4426), 0, COUNTER_H - 0.04, 0));
+      // icon of contents on the lid
+      const icon = foodModel(st.food!);
+      icon.position.set(0, COUNTER_H - 0.03, 0);
+      icon.scale.setScalar(0.85);
+      g.add(icon);
+      const lid = at(rbox(0.9, 0.06, 0.3, 0.02, PAL.wood), 0, COUNTER_H + 0.12, -0.42);
+      lid.rotation.x = -1.1;
+      g.add(lid);
+      return { group: g, itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.05, 0) };
+    }
+    case 'sifter': {
+      const g = counterBase(0x9ccfd8, PAL.counterTop);
+      const ring = at(torus(0.3, 0.04, PAL.metal), 0.0, COUNTER_H + 0.1, 0);
+      ring.rotation.x = Math.PI / 2;
+      const mesh = at(cyl(0.29, 0.29, 0.01, 0xdfe7ee, 20), 0, COUNTER_H + 0.08, 0);
+      const handle = at(rbox(0.36, 0.05, 0.08, 0.02, PAL.wood), 0.45, COUNTER_H + 0.1, 0);
+      const sieve = group(ring, mesh, handle);
+      sieve.position.set(-0.08, 0, 0);
+      sieve.scale.setScalar(1.05);
+      g.add(sieve);
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.06, 0),
+        update: (s, t) => {
+          sieve.position.x = -0.08 + (s.busy > 0 || (s.item?.progress ?? 0) > 0 ? Math.sin(t * 30) * 0.03 : 0);
+        },
+      };
+    }
+    case 'board': {
+      const g = counterBase();
+      g.add(at(rbox(0.72, 0.05, 0.56, 0.02, 0xe3b67a), 0, COUNTER_H + 0.02, 0));
+      const knife = group(
+        at(box(0.3, 0.015, 0.08, PAL.metal), 0, 0, 0),
+        at(rbox(0.16, 0.04, 0.05, 0.015, PAL.woodDark), -0.22, 0, 0),
+      );
+      knife.position.set(0.15, COUNTER_H + 0.06, 0.24);
+      knife.rotation.y = 0.3;
+      g.add(knife);
+      return { group: g, itemAnchor: new THREE.Vector3(-0.05, COUNTER_H + 0.04, -0.05) };
+    }
+    case 'mixer': {
+      const g = counterBase(0xb5e3c9);
+      const bodyMat = mat(0x7bdcb5);
+      const base = at(rbox(0.5, 0.1, 0.5, 0.05, 0, bodyMat), 0, COUNTER_H + 0.05, 0);
+      const column = at(rbox(0.16, 0.6, 0.18, 0.06, 0, bodyMat), 0, COUNTER_H + 0.35, -0.18);
+      const head = group(at(rbox(0.22, 0.2, 0.5, 0.09, 0, bodyMat), 0, 0, 0.12), at(cyl(0.03, 0.03, 0.2, PAL.metal, 8), 0, -0.14, 0.2));
+      head.position.set(0, COUNTER_H + 0.62, -0.18);
+      const bowl = at(cyl(0.2, 0.13, 0.22, PAL.metal, 18), 0, COUNTER_H + 0.21, 0.04);
+      const fill = at(cyl(0.18, 0.18, 0.02, 0xffffff, 18, uniqueMat(0xffffff)), 0, COUNTER_H + 0.29, 0.04);
+      fill.visible = false;
+      g.add(base, column, head, bowl, fill);
+      const fillMat = fill.material as THREE.MeshToonMaterial;
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.3, 0.04),
+        update: (s, t) => {
+          const m = s.mixer!;
+          const mixing = m.progress > 0 && !m.out;
+          head.rotation.z = mixing ? Math.sin(t * 40) * 0.04 : 0;
+          head.position.y = COUNTER_H + 0.62 + (mixing ? Math.abs(Math.sin(t * 25)) * 0.02 : 0);
+          const n = m.out ? 3 : m.contents.length;
+          fill.visible = n > 0;
+          fill.position.y = COUNTER_H + 0.24 + n * 0.025;
+          const c = m.out === 'batter' ? PAL.batter : m.out === 'cream_whipped' ? 0xfffbf2 : m.contents.includes('egg') ? 0xffe08a : 0xf3ead8;
+          fillMat.color.setHex(c);
+          fill.rotation.y = mixing ? t * 12 : 0;
+        },
+      };
+    }
+    case 'oven': {
+      const g = new THREE.Group();
+      g.add(at(rbox(0.98, COUNTER_H - 0.02, 0.98, 0.08, 0xe76f51), 0, (COUNTER_H - 0.02) / 2, 0));
+      g.add(at(rbox(1.0, 0.1, 1.0, 0.04, 0x3d3d48), 0, COUNTER_H - 0.04, 0));
+      const doorMat = uniqueMat(0x3a2a2a, 0x000000);
+      const door = at(rbox(0.66, 0.42, 0.04, 0.03, 0, doorMat), 0, 0.42, 0.49);
+      g.add(door);
+      g.add(at(rbox(0.5, 0.05, 0.05, 0.02, PAL.metal), 0, 0.7, 0.52));
+      for (const x of [-0.3, -0.15, 0.15, 0.3]) g.add(at(cyl(0.04, 0.04, 0.04, 0xfff3dc, 10), x, 0.78, 0.5).rotateX(Math.PI / 2));
+      // grill on top
+      for (const x of [-0.2, 0, 0.2]) g.add(at(box(0.04, 0.02, 0.7, 0x22222a), x, COUNTER_H + 0.01, 0));
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.02, 0),
+        update: (s, t) => {
+          const it = s.item;
+          const baking = !!it && it.type === 'tin' && it.contents.length > 0;
+          const f = it?.contents[0];
+          const glow = baking ? (f === 'charred' ? 0x331100 : f === 'sponge' && it!.cook > 12 ? 0xff3300 : 0xff8a1f) : 0x000000;
+          doorMat.emissive.setHex(glow);
+          doorMat.emissiveIntensity = baking ? 0.6 + Math.sin(t * 6) * 0.15 : 0;
+        },
+      };
+    }
+    case 'sink': {
+      const g = counterBase(0x8ecae6);
+      g.add(at(rbox(0.7, 0.06, 0.6, 0.03, 0x5f8ea8), 0, COUNTER_H + 0.0, 0.02));
+      g.add(at(box(0.62, 0.02, 0.52, 0x9fd8ef), 0, COUNTER_H + 0.04, 0.02));
+      const tap = group(at(cyl(0.03, 0.03, 0.3, PAL.metal, 8), 0, 0.15, 0), at(cyl(0.025, 0.025, 0.2, PAL.metal, 8), 0, 0.3, 0.08).rotateX(Math.PI / 2));
+      tap.position.set(0, COUNTER_H, -0.38);
+      g.add(tap);
+      const bubbles = new THREE.Group();
+      for (let i = 0; i < 5; i++) bubbles.add(at(sph(0.05 + (i % 3) * 0.02, 0xffffff, 8, mat(0xffffff, { transparent: 0.85 })), Math.cos(i * 2) * 0.2, COUNTER_H + 0.1, Math.sin(i * 2) * 0.15));
+      g.add(bubbles);
+      return {
+        group: g,
+        itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.04, 0),
+        update: (s, t) => {
+          bubbles.visible = s.dirty > 0;
+          bubbles.children.forEach((b, i) => (b.position.y = COUNTER_H + 0.08 + Math.abs(Math.sin(t * 3 + i)) * 0.08));
+        },
+      };
+    }
+    case 'return': {
+      const g = counterBase(0xcdb4db);
+      g.add(at(rbox(0.8, 0.06, 0.8, 0.03, 0xa98fc0), 0, COUNTER_H + 0.01, 0));
+      return { group: g, itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.04, 0) };
+    }
+    case 'serve': {
+      const g = new THREE.Group();
+      g.add(at(rbox(0.98, COUNTER_H - 0.1, 0.98, 0.06, PAL.yellow), 0, (COUNTER_H - 0.1) / 2, 0));
+      g.add(at(rbox(1.0, 0.12, 1.0, 0.04, 0xfff0b3), 0, COUNTER_H - 0.06, 0));
+      // conveyor stripes to signal "out"
+      for (let i = 0; i < 4; i++) g.add(at(box(0.9, 0.02, 0.08, 0xe9b949), 0, COUNTER_H + 0.005, -0.33 + i * 0.22));
+      const bell = group(at(sph(0.1, 0xffcf33, 12), 0, 0.06, 0, [1, 0.8, 1]), at(cyl(0.12, 0.12, 0.02, PAL.metalDark, 12), 0, 0.0, 0), at(sph(0.025, PAL.metalDark, 6), 0, 0.15, 0));
+      bell.position.set(0.32, COUNTER_H, -0.32);
+      g.add(bell);
+      const arrow = group(at(cone(0.12, 0.2, 0xffffff, 3), 0, 0, 0));
+      arrow.position.set(0, COUNTER_H + 0.55, 0);
+      arrow.rotation.z = Math.PI;
+      g.add(arrow);
+      return {
+        group: g,
+        itemAnchor: anchor,
+        update: (_s, t) => {
+          arrow.position.y = COUNTER_H + 0.55 + Math.sin(t * 4) * 0.06;
+          arrow.rotation.y = t * 2;
+        },
+      };
+    }
+    case 'plates':
+      return { group: counterBase(0xffb4a2), itemAnchor: new THREE.Vector3(0, COUNTER_H, 0) };
+    case 'bin': {
+      const g = new THREE.Group();
+      g.add(at(cyl(0.34, 0.28, 0.75, 0x52b788, 16), 0, 0.375, 0));
+      g.add(at(cyl(0.37, 0.37, 0.07, 0x40916c, 16), 0, 0.78, 0));
+      g.add(at(rbox(0.2, 0.06, 0.06, 0.02, 0x2d6a4f), 0, 0.84, 0));
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        g.add(at(box(0.04, 0.6, 0.02, 0x40916c), Math.cos(a) * 0.32, 0.38, Math.sin(a) * 0.32).rotateY(-a));
+      }
+      return { group: g, itemAnchor: new THREE.Vector3(0, 0.82, 0) };
+    }
+  }
+  return { group: counterBase(), itemAnchor: anchor };
+}
+
+// ------------------------------------------------------------------ chefs
+export interface ChefView {
+  group: THREE.Group;
+  body: THREE.Group;
+  head: THREE.Group;
+  handL: THREE.Object3D;
+  handR: THREE.Object3D;
+  footL: THREE.Object3D;
+  footR: THREE.Object3D;
+  eyes: THREE.Object3D[];
+  ring: THREE.Mesh;
+  holdAnchor: THREE.Group;
+}
+
+interface Look {
+  shirt: number;
+  apron: number;
+  skin: number;
+  hair: number;
+  accent: number;
+}
+
+const LOOKS: Record<string, Look> = {
+  may: { shirt: 0xff7a6b, apron: 0xfffaf0, skin: PAL.skin, hair: 0x3b2626, accent: 0xff4f6d },
+  khoi: { shirt: 0xffd166, apron: 0x2ec4b6, skin: PAL.skin2, hair: 0x1f1b24, accent: 0x118ab2 },
+};
+
+export function chefView(character: string, playerColor: number): ChefView {
+  const L = LOOKS[character] ?? LOOKS.may;
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  // torso: rounded bean
+  body.add(at(sph(0.3, L.shirt, 16), 0, 0.42, 0, [1, 1.05, 0.9]));
+  body.add(at(cyl(0.29, 0.31, 0.12, L.apron, 16), 0, 0.3, 0.02, [1, 1, 0.92]));
+  body.add(at(rbox(0.32, 0.3, 0.06, 0.03, L.apron), 0, 0.42, 0.25));
+  body.add(at(sph(0.035, L.accent, 8), 0, 0.46, 0.29));
+
+  const head = new THREE.Group();
+  head.position.set(0, 0.98, 0);
+  body.add(head);
+  head.add(at(sph(0.36, L.skin, 20), 0, 0, 0, [1, 0.95, 0.95]));
+  // face
+  const eyeL = at(sph(0.05, PAL.ink, 10), -0.12, 0.03, 0.31, [0.8, 1.15, 0.6]);
+  const eyeR = at(sph(0.05, PAL.ink, 10), 0.12, 0.03, 0.31, [0.8, 1.15, 0.6]);
+  const shineL = at(sph(0.015, 0xffffff, 6), -0.105, 0.06, 0.345);
+  const shineR = at(sph(0.015, 0xffffff, 6), 0.135, 0.06, 0.345);
+  head.add(eyeL, eyeR, shineL, shineR);
+  head.add(at(sph(0.05, 0xff9aa2, 8), -0.21, -0.07, 0.27, [1, 0.6, 0.4]));
+  head.add(at(sph(0.05, 0xff9aa2, 8), 0.21, -0.07, 0.27, [1, 0.6, 0.4]));
+  const mouth = at(torus(0.05, 0.012, 0x7a2e3b, Math.PI), 0, -0.1, 0.32);
+  mouth.rotation.z = Math.PI;
+  head.add(mouth);
+
+  if (character === 'khoi') {
+    // messy spiky hair + backwards cap
+    head.add(at(sph(0.37, L.hair, 16), 0, 0.08, -0.04, [1, 0.8, 1]));
+    for (let i = 0; i < 6; i++) {
+      const a = -0.9 + i * 0.36;
+      const s = at(cone(0.07, 0.18, L.hair, 6), Math.sin(a) * 0.3, 0.14, Math.cos(a) * 0.3 * 0.9);
+      s.rotation.set(0.9, 0, -Math.sin(a) * 0.9);
+      head.add(s);
+    }
+    head.add(at(sph(0.34, L.accent, 16), 0, 0.17, -0.02, [1.02, 0.6, 1.02]));
+    const bill = at(rbox(0.36, 0.04, 0.24, 0.02, L.accent), 0, 0.17, -0.36);
+    bill.rotation.x = -0.2;
+    head.add(bill);
+    head.add(at(sph(0.04, 0xffffff, 8), 0, 0.37, -0.02));
+  } else {
+    // Mây: dark hair with a high bun and a coral headband with a bow
+    head.add(at(sph(0.37, L.hair, 16), 0, 0.1, -0.05, [1, 0.85, 1]));
+    head.add(at(sph(0.17, L.hair, 12), 0, 0.42, -0.15));
+    const band = at(torus(0.335, 0.04, L.accent), 0, 0.16, -0.02);
+    band.rotation.x = Math.PI / 2 - 0.25;
+    head.add(band);
+    head.add(at(sph(0.07, L.accent, 8), 0.26, 0.3, -0.1, [1.3, 0.8, 0.6]));
+    head.add(at(sph(0.07, L.accent, 8), 0.36, 0.26, -0.12, [1.3, 0.8, 0.6]));
+    // bangs
+    for (let i = 0; i < 3; i++) head.add(at(sph(0.1, L.hair, 10), -0.14 + i * 0.14, 0.2, 0.25, [1, 0.6, 0.6]));
+    // side strand
+    head.add(at(cyl(0.05, 0.035, 0.32, L.hair, 8), -0.33, -0.05, 0.06));
+  }
+
+  const handL = at(sph(0.1, L.skin, 10), -0.36, 0.45, 0.08);
+  const handR = at(sph(0.1, L.skin, 10), 0.36, 0.45, 0.08);
+  const footL = at(sph(0.11, 0x4a3b47, 10), -0.13, 0.06, 0.03, [1, 0.6, 1.3]);
+  const footR = at(sph(0.11, 0x4a3b47, 10), 0.13, 0.06, 0.03, [1, 0.6, 1.3]);
+  root.add(handL, handR, footL, footR);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.38, 0.46, 28),
+    new THREE.MeshBasicMaterial({ color: playerColor, transparent: true, opacity: 0.85, depthWrite: false }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.02;
+  root.add(ring);
+
+  const holdAnchor = new THREE.Group();
+  holdAnchor.position.set(0, 0.5, 0.42);
+  root.add(holdAnchor);
+  return { group: root, body, head, handL, handR, footL, footR, eyes: [eyeL, eyeR], ring, holdAnchor };
+}
+
+/** Flickering flame cluster used for fires. */
+export function flameView(): THREE.Group {
+  const g = new THREE.Group();
+  const cols = [0xff4d00, 0xff9500, 0xffd000];
+  for (let i = 0; i < 5; i++) {
+    const c = cone(0.16 - (i % 3) * 0.03, 0.5 - (i % 3) * 0.1, cols[i % 3], 7, mat(cols[i % 3], { emissive: cols[i % 3] }));
+    c.castShadow = false;
+    const a = (i / 5) * Math.PI * 2;
+    c.position.set(Math.cos(a) * 0.18, 0.25, Math.sin(a) * 0.18);
+    g.add(c);
+  }
+  return g;
+}

@@ -1,0 +1,848 @@
+// Core gameplay simulation. Deterministic, fixed-step, renderer-agnostic.
+import {
+  CONTAINERS,
+  FOODS,
+  LEGEND,
+  RECIPES,
+  containerAccepts,
+  cookRule,
+  cookRuleByOutput,
+  mixMatch,
+  mixerAccepts,
+  processRule,
+  recipeMatches,
+} from './data';
+import { Rng } from './rng';
+import type {
+  Chef,
+  FloorItem,
+  GameEvent,
+  Item,
+  ItemType,
+  LevelData,
+  Order,
+  PlayerInput,
+  Projectile,
+  Station,
+  StationType,
+} from './types';
+
+export const TUNING = {
+  chefRadius: 0.34,
+  speed: 4.6,
+  accel: 18,
+  dashSpeed: 13,
+  dashTime: 0.16,
+  dashCooldown: 0.45,
+  throwSpeed: 9,
+  gravity: 16,
+  fireGrow: 0.6,
+  fireSpreadEvery: 6,
+  smoulderToFire: 2.5,
+  sprayRate: 1.6,
+  sprayRange: 2.8,
+  washTime: 1.8,
+  plateReturnDelay: 6,
+  tipMax: 12,
+  timeWarn: 30,
+};
+
+const STEP_TOOLS: StationType[] = ['sifter', 'board'];
+
+export interface GameOptions {
+  seed?: number;
+  players?: 1 | 2;
+  characters?: [string, string];
+}
+
+export class Game {
+  readonly level: LevelData;
+  readonly width: number;
+  readonly height: number;
+  readonly grid: (Station | null)[][];
+  readonly stations: Station[] = [];
+  readonly chefs: Chef[] = [];
+  floorItems: FloorItem[] = [];
+  projectiles: Projectile[] = [];
+  orders: Order[] = [];
+  /** which chef each player controls */
+  control: number[];
+  score = 0;
+  combo = 0;
+  delivered = 0;
+  failed = 0;
+  tipsTotal = 0;
+  time = 0;
+  timeLeft: number;
+  ended = false;
+  events: GameEvent[] = [];
+  private uid = 1;
+  private rng: Rng;
+  private nextOrderIn = 1;
+  private pendingReturns: number[] = [];
+
+  constructor(level: LevelData, opts: GameOptions = {}) {
+    this.level = level;
+    this.rng = new Rng(opts.seed ?? 1234);
+    this.height = level.layout.length;
+    this.width = Math.max(...level.layout.map((r) => r.length));
+    this.timeLeft = level.duration;
+    this.grid = [];
+    const spawns: { x: number; y: number; i: number }[] = [];
+    for (let y = 0; y < this.height; y++) {
+      const row: (Station | null)[] = [];
+      for (let x = 0; x < this.width; x++) {
+        const ch = level.layout[y][x] ?? '.';
+        const lg = LEGEND[ch];
+        if (!lg) throw new Error(`Unknown tile '${ch}' at ${x},${y} in level ${level.id}`);
+        if (lg.spawn !== undefined) spawns.push({ x, y, i: lg.spawn });
+        if (lg.station) {
+          const st: Station = {
+            id: this.stations.length,
+            type: lg.station,
+            x,
+            y,
+            item: null,
+            food: lg.food,
+            dirty: 0,
+            clean: 0,
+            plates: 0,
+            fire: 0,
+            spreadTimer: 0,
+            smoulder: 0,
+            work: 0,
+            busy: 0,
+          };
+          if (st.type === 'mixer') st.mixer = { contents: [], out: null, progress: 0, time: 0 };
+          this.stations.push(st);
+          row.push(st);
+        } else row.push(null);
+      }
+      this.grid.push(row);
+    }
+    const plateStack = this.stations.find((s) => s.type === 'plates');
+    if (plateStack) plateStack.plates = level.plates;
+    for (const it of level.items) {
+      const st = this.stationAt(it.x, it.y);
+      if (!st) throw new Error(`Item placed on floor at ${it.x},${it.y}`);
+      st.item = this.makeItem(it.type, it.food);
+    }
+    spawns.sort((a, b) => a.i - b.i);
+    const chars = opts.characters ?? ['may', 'khoi'];
+    for (let i = 0; i < 2; i++) {
+      const sp = spawns[i] ?? spawns[0] ?? { x: 1, y: 1 };
+      this.chefs.push({
+        id: i,
+        x: sp.x,
+        y: sp.y,
+        vx: 0,
+        vy: 0,
+        face: Math.PI / 2,
+        held: null,
+        dashTime: 0,
+        dashCooldown: 0,
+        working: false,
+        spraying: false,
+        moveAmt: 0,
+        character: chars[i],
+      });
+    }
+    this.control = opts.players === 2 ? [0, 1] : [0];
+  }
+
+  makeItem(type: ItemType, food?: string): Item {
+    return { uid: this.uid++, type, food, contents: [], progress: 0, cook: 0, count: 1 };
+  }
+
+  stationAt(x: number, y: number): Station | null {
+    if (y < 0 || y >= this.height || x < 0 || x >= this.width) return null;
+    return this.grid[y][x];
+  }
+
+  /** Solid = any station or outside the map. */
+  solid(x: number, y: number): boolean {
+    if (y < 0 || y >= this.height || x < 0 || x >= this.width) return true;
+    return this.grid[y][x] !== null;
+  }
+
+  // ---------------------------------------------------------------- step
+  step(dt: number, inputs: PlayerInput[]): void {
+    if (this.ended) return;
+    this.events = [];
+    this.time += dt;
+    const prevLeft = this.timeLeft;
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    if (prevLeft > TUNING.timeWarn && this.timeLeft <= TUNING.timeWarn) this.emit({ type: 'timeWarn' });
+
+    // player -> chef mapping & swap
+    const driven = new Map<number, PlayerInput>();
+    inputs.forEach((inp, p) => {
+      if (p >= this.control.length) return;
+      if (inp.swap && this.control.length === 1) {
+        this.control[0] = (this.control[0] + 1) % this.chefs.length;
+        this.emit({ type: 'swap', player: p, chef: this.control[0] });
+      }
+      driven.set(this.control[p], inp);
+    });
+
+    for (const chef of this.chefs) {
+      const inp = driven.get(chef.id);
+      this.updateChef(chef, inp, dt);
+    }
+    this.separateChefs();
+    this.updateProjectiles(dt);
+    this.updateStations(dt);
+    this.updateOrders(dt);
+    this.updateReturns(dt);
+
+    if (this.timeLeft <= 0) {
+      this.ended = true;
+      this.emit({ type: 'end' });
+    }
+  }
+
+  private emit(e: GameEvent) {
+    this.events.push(e);
+  }
+
+  // ---------------------------------------------------------------- chefs
+  private updateChef(chef: Chef, inp: PlayerInput | undefined, dt: number) {
+    let mx = inp?.moveX ?? 0;
+    let my = inp?.moveY ?? 0;
+    const mag = Math.hypot(mx, my);
+    if (mag > 1) {
+      mx /= mag;
+      my /= mag;
+    }
+    chef.dashCooldown = Math.max(0, chef.dashCooldown - dt);
+    if (inp?.dash && chef.dashCooldown <= 0) {
+      chef.dashTime = TUNING.dashTime;
+      chef.dashCooldown = TUNING.dashCooldown;
+      this.emit({ type: 'dash', chef: chef.id });
+    }
+    if (mag > 0.15) {
+      const target = Math.atan2(my, mx);
+      chef.face = lerpAngle(chef.face, target, 1 - Math.exp(-dt * 22));
+    }
+    const k = 1 - Math.exp(-dt * TUNING.accel);
+    chef.vx += (mx * TUNING.speed - chef.vx) * k;
+    chef.vy += (my * TUNING.speed - chef.vy) * k;
+    if (chef.dashTime > 0) {
+      chef.dashTime -= dt;
+      chef.vx = Math.cos(chef.face) * TUNING.dashSpeed;
+      chef.vy = Math.sin(chef.face) * TUNING.dashSpeed;
+    }
+    chef.x += chef.vx * dt;
+    chef.y += chef.vy * dt;
+    this.collideChef(chef);
+    chef.moveAmt = Math.min(1, Math.hypot(chef.vx, chef.vy) / TUNING.speed);
+
+    chef.working = false;
+    chef.spraying = false;
+    if (!inp) return;
+
+    const target = this.targetStation(chef);
+    if (inp.pick) this.doPick(chef, target);
+    if (inp.throw) this.doThrow(chef);
+    if (inp.use) this.doUse(chef, target, dt);
+  }
+
+  private collideChef(chef: Chef) {
+    const r = TUNING.chefRadius;
+    for (let iter = 0; iter < 3; iter++) {
+      const cx = Math.round(chef.x);
+      const cy = Math.round(chef.y);
+      for (let ty = cy - 1; ty <= cy + 1; ty++) {
+        for (let tx = cx - 1; tx <= cx + 1; tx++) {
+          if (!this.solid(tx, ty)) continue;
+          const px = clamp(chef.x, tx - 0.5, tx + 0.5);
+          const py = clamp(chef.y, ty - 0.5, ty + 0.5);
+          const dx = chef.x - px;
+          const dy = chef.y - py;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < r * r) {
+            const d = Math.sqrt(d2) || 0.0001;
+            const push = r - d;
+            chef.x += (dx / d) * push;
+            chef.y += (dy / d) * push;
+            // kill velocity into the wall
+            const nx = dx / d;
+            const ny = dy / d;
+            const vn = chef.vx * nx + chef.vy * ny;
+            if (vn < 0) {
+              chef.vx -= vn * nx;
+              chef.vy -= vn * ny;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private separateChefs() {
+    const [a, b] = this.chefs;
+    if (!a || !b) return;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const d = Math.hypot(dx, dy);
+    const min = TUNING.chefRadius * 2;
+    if (d < min && d > 0.0001) {
+      const p = (min - d) / 2;
+      a.x -= (dx / d) * p;
+      a.y -= (dy / d) * p;
+      b.x += (dx / d) * p;
+      b.y += (dy / d) * p;
+      this.collideChef(a);
+      this.collideChef(b);
+    }
+  }
+
+  /** The station the chef is facing (best candidate among nearby tiles). */
+  targetStation(chef: Chef): Station | null {
+    const fx = Math.cos(chef.face);
+    const fy = Math.sin(chef.face);
+    const cx = Math.round(chef.x);
+    const cy = Math.round(chef.y);
+    let best: Station | null = null;
+    let bestScore = Infinity;
+    for (let ty = cy - 1; ty <= cy + 1; ty++) {
+      for (let tx = cx - 1; tx <= cx + 1; tx++) {
+        const st = this.stationAt(tx, ty);
+        if (!st) continue;
+        const dx = tx - chef.x;
+        const dy = ty - chef.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 1.35) continue;
+        const cos = (dx * fx + dy * fy) / (d || 1);
+        if (cos < 0.45) continue;
+        const score = d * (2 - cos);
+        if (score < bestScore) {
+          bestScore = score;
+          best = st;
+        }
+      }
+    }
+    return best;
+  }
+
+  private floorItemInFront(chef: Chef): FloorItem | null {
+    const fx = chef.x + Math.cos(chef.face) * 0.55;
+    const fy = chef.y + Math.sin(chef.face) * 0.55;
+    let best: FloorItem | null = null;
+    let bd = 0.75;
+    for (const f of this.floorItems) {
+      const d = Math.hypot(f.x - fx, f.y - fy);
+      if (d < bd) {
+        bd = d;
+        best = f;
+      }
+    }
+    return best;
+  }
+
+  // ---------------------------------------------------------------- actions
+  private doPick(chef: Chef, st: Station | null) {
+    if (!chef.held) {
+      // floor items first if they are closer than the station
+      const fl = this.floorItemInFront(chef);
+      if (fl && (!st || !this.canTake(st))) {
+        chef.held = fl.item;
+        this.floorItems = this.floorItems.filter((f) => f !== fl);
+        this.emit({ type: 'pick', chef: chef.id });
+        return;
+      }
+      if (st && this.take(chef, st)) {
+        st.busy = 0.25;
+        this.emit({ type: 'pick', chef: chef.id });
+      }
+      return;
+    }
+    if (st) {
+      if (this.place(chef, st)) {
+        st.busy = 0.25;
+        this.emit({ type: 'place', chef: chef.id });
+      }
+      return;
+    }
+    // drop on the floor in front
+    const fx = chef.x + Math.cos(chef.face) * 0.6;
+    const fy = chef.y + Math.sin(chef.face) * 0.6;
+    if (!this.solid(Math.round(fx), Math.round(fy))) {
+      this.floorItems.push({ item: chef.held, x: fx, y: fy });
+      chef.held = null;
+      this.emit({ type: 'place', chef: chef.id });
+    }
+  }
+
+  canTake(st: Station): boolean {
+    if (st.fire > 0) return false;
+    if (st.item) return true;
+    switch (st.type) {
+      case 'crate':
+        return true;
+      case 'plates':
+        return st.plates > 0;
+      case 'return':
+        return st.plates > 0;
+      case 'sink':
+        return st.clean > 0;
+      default:
+        return false;
+    }
+  }
+
+  private take(chef: Chef, st: Station): boolean {
+    if (!this.canTake(st)) return false;
+    if (st.item) {
+      chef.held = st.item;
+      st.item = null;
+      return true;
+    }
+    switch (st.type) {
+      case 'crate':
+        chef.held = this.makeItem('food', st.food);
+        return true;
+      case 'plates':
+        st.plates--;
+        chef.held = this.makeItem('plate');
+        return true;
+      case 'return': {
+        const d = this.makeItem('dirty');
+        d.count = st.plates;
+        st.plates = 0;
+        chef.held = d;
+        return true;
+      }
+      case 'sink':
+        st.clean--;
+        chef.held = this.makeItem('plate');
+        return true;
+    }
+    return false;
+  }
+
+  private place(chef: Chef, st: Station): boolean {
+    const h = chef.held!;
+    if (st.fire > 0) return false;
+    if (st.type === 'serve') return this.serve(chef, st);
+    if (st.type === 'mixer' && isContainer(h)) {
+      const m = st.mixer!;
+      if (m.out && this.containerTake(h, m.out)) {
+        m.out = null;
+        m.progress = 0;
+        return true;
+      }
+      return false;
+    }
+    if (st.item && isContainer(h)) {
+      // container in hand interacting with an item on the station
+      const t = st.item;
+      if (t.type === 'food' && this.containerTake(h, t.food!)) {
+        st.item = null;
+        return true;
+      }
+      if (isContainer(t)) return this.transfer(h, t) || this.transfer(t, h);
+      return false;
+    }
+    if (this.insert(st, h)) {
+      chef.held = null;
+      return true;
+    }
+    return false;
+  }
+
+  /** Move all contents of `from` into `to` if `to` accepts them. */
+  private transfer(from: Item, to: Item): boolean {
+    if (from.contents.length === 0) return false;
+    const def = CONTAINERS[to.type];
+    if (!def) return false;
+    if (to.contents.length + from.contents.length > def.max) return false;
+    if (!from.contents.every((f) => containerAccepts(to.type, f))) return false;
+    to.contents.push(...from.contents);
+    from.contents = [];
+    from.cook = 0;
+    return true;
+  }
+
+  private containerTake(c: Item, food: string): boolean {
+    const def = CONTAINERS[c.type];
+    if (!def || c.contents.length >= def.max) return false;
+    if (!containerAccepts(c.type, food)) return false;
+    if (c.contents.includes(food) && c.type === 'plate') return false;
+    c.contents.push(food);
+    return true;
+  }
+
+  /** Put an item into a station without a chef (also used for thrown items). */
+  insert(st: Station, it: Item): boolean {
+    if (st.fire > 0) return false;
+    // food onto a container sitting on the station
+    if (st.item && it.type === 'food' && isContainer(st.item)) {
+      return this.containerTake(st.item, it.food!);
+    }
+    switch (st.type) {
+      case 'counter':
+      case 'crate':
+        if (st.item) return false;
+        st.item = it;
+        return true;
+      case 'sifter':
+      case 'board':
+        if (st.item || it.type !== 'food') return false;
+        st.item = it;
+        return true;
+      case 'oven':
+        if (st.item || it.type !== 'tin') return false;
+        st.item = it;
+        st.smoulder = 0;
+        return true;
+      case 'mixer': {
+        const m = st.mixer!;
+        if (it.type !== 'food' || m.out) return false;
+        if (!mixerAccepts(m.contents, it.food!)) return false;
+        m.contents.push(it.food!);
+        m.progress = 0;
+        return true;
+      }
+      case 'bin':
+        if (it.type === 'food') {
+          this.emit({ type: 'trash', station: st.id });
+          return true;
+        }
+        if (isContainer(it) && it.contents.length) {
+          it.contents = [];
+          it.cook = 0;
+          this.emit({ type: 'trash', station: st.id });
+        }
+        return false;
+      case 'sink':
+        if (it.type !== 'dirty') return false;
+        st.dirty += it.count;
+        return true;
+      case 'return':
+        if (it.type !== 'dirty') return false;
+        st.plates += it.count;
+        return true;
+      case 'plates':
+        if (it.type !== 'plate' || it.contents.length) return false;
+        st.plates++;
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  private serve(chef: Chef, st: Station): boolean {
+    const h = chef.held!;
+    if (h.type !== 'plate' || h.contents.length === 0) return false;
+    const order = this.orders.find((o) => recipeMatches(o.recipe, h.contents));
+    if (!order) {
+      this.emit({ type: 'reject', station: st.id });
+      return false;
+    }
+    const r = RECIPES[order.recipe];
+    const mult = Math.min(1 + this.combo, 4);
+    const tip = Math.ceil((order.timeLeft / order.timeTotal) * TUNING.tipMax) * mult;
+    this.combo++;
+    this.delivered++;
+    this.tipsTotal += tip;
+    this.score += r.price + tip;
+    this.orders = this.orders.filter((o) => o !== order);
+    chef.held = null;
+    this.pendingReturns.push(TUNING.plateReturnDelay);
+    this.emit({ type: 'serve', order: order.uid, recipe: order.recipe, points: r.price, tip, combo: this.combo, station: st.id });
+    if (this.orders.length === 0) this.nextOrderIn = Math.min(this.nextOrderIn, 2);
+    return true;
+  }
+
+  private doThrow(chef: Chef) {
+    const h = chef.held;
+    if (!h || h.type !== 'food' || !FOODS[h.food!]?.raw) return;
+    const fx = Math.cos(chef.face);
+    const fy = Math.sin(chef.face);
+    this.projectiles.push({
+      item: h,
+      x: chef.x + fx * 0.45,
+      y: chef.y + fy * 0.45,
+      vx: fx * TUNING.throwSpeed,
+      vy: fy * TUNING.throwSpeed,
+      h: 0.9,
+      vh: 3,
+      owner: chef.id,
+      age: 0,
+    });
+    chef.held = null;
+    this.emit({ type: 'throw', chef: chef.id });
+  }
+
+  private doUse(chef: Chef, st: Station | null, dt: number) {
+    const h = chef.held;
+    if (h && h.type === 'extinguisher') {
+      chef.spraying = true;
+      this.spray(chef, dt);
+      return;
+    }
+    if (!st || st.fire > 0) return;
+    if (STEP_TOOLS.includes(st.type) && st.item?.type === 'food') {
+      const rule = processRule(st.type, st.item.food!);
+      if (!rule) return;
+      chef.working = true;
+      st.item.progress += dt;
+      this.emit({ type: 'work', chef: chef.id, tool: st.type });
+      if (st.item.progress >= rule.time) {
+        st.item.food = rule.to;
+        st.item.progress = 0;
+        this.emit({ type: 'processed', station: st.id });
+      }
+    } else if (st.type === 'sink' && st.dirty > 0) {
+      chef.working = true;
+      st.work += dt;
+      this.emit({ type: 'work', chef: chef.id, tool: 'sink' });
+      if (st.work >= TUNING.washTime) {
+        st.work = 0;
+        st.dirty--;
+        st.clean++;
+        this.emit({ type: 'washed', station: st.id });
+      }
+    }
+  }
+
+  private spray(chef: Chef, dt: number) {
+    const fx = Math.cos(chef.face);
+    const fy = Math.sin(chef.face);
+    for (const st of this.stations) {
+      if (st.fire <= 0) continue;
+      const dx = st.x - chef.x;
+      const dy = st.y - chef.y;
+      const d = Math.hypot(dx, dy);
+      if (d > TUNING.sprayRange) continue;
+      const cos = (dx * fx + dy * fy) / (d || 1);
+      if (cos < 0.75) continue;
+      st.fire -= dt * TUNING.sprayRate;
+      st.spreadTimer = 0;
+      if (st.fire <= 0) {
+        st.fire = 0;
+        this.emit({ type: 'fireOut', station: st.id });
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- world
+  private updateProjectiles(dt: number) {
+    const keep: Projectile[] = [];
+    for (const p of this.projectiles) {
+      p.age += dt;
+      const ox = p.x;
+      const oy = p.y;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vh -= TUNING.gravity * dt;
+      p.h += p.vh * dt;
+      // catch
+      const catcher = this.chefs.find(
+        (c) => !c.held && (c.id !== p.owner || p.age > 0.3) && Math.hypot(c.x - p.x, c.y - p.y) < 0.55,
+      );
+      if (catcher) {
+        catcher.held = p.item;
+        this.emit({ type: 'catch', chef: catcher.id });
+        continue;
+      }
+      const tx = Math.round(p.x);
+      const ty = Math.round(p.y);
+      if (this.solid(tx, ty)) {
+        const st = this.stationAt(tx, ty);
+        if (!(st && this.insert(st, p.item))) {
+          this.floorItems.push({ item: p.item, x: ox, y: oy });
+        }
+        this.emit({ type: 'land', x: tx, y: ty });
+        continue;
+      }
+      if (p.h <= 0.1) {
+        this.floorItems.push({ item: p.item, x: p.x, y: p.y });
+        this.emit({ type: 'land', x: p.x, y: p.y });
+        continue;
+      }
+      keep.push(p);
+    }
+    this.projectiles = keep;
+  }
+
+  private updateStations(dt: number) {
+    for (const st of this.stations) {
+      st.busy = Math.max(0, st.busy - dt);
+      if (st.type === 'mixer') this.updateMixer(st, dt);
+      if (st.type === 'oven') this.updateOven(st, dt);
+      if (st.fire > 0) this.updateFire(st, dt);
+    }
+  }
+
+  private updateMixer(st: Station, dt: number) {
+    const m = st.mixer!;
+    if (m.out || st.fire > 0) return;
+    const rule = mixMatch(m.contents);
+    if (!rule) return;
+    m.time = rule.time;
+    m.progress += dt;
+    if (m.progress >= rule.time) {
+      m.out = rule.out;
+      m.contents = [];
+      m.progress = 0;
+      this.emit({ type: 'mixDone', station: st.id });
+    }
+  }
+
+  private updateOven(st: Station, dt: number) {
+    const it = st.item;
+    if (!it || it.type !== 'tin' || it.contents.length === 0) return;
+    const food = it.contents[0];
+    if (FOODS[food]?.burnt) {
+      const prev = st.smoulder;
+      st.smoulder += dt;
+      if (prev < TUNING.smoulderToFire && st.smoulder >= TUNING.smoulderToFire && st.fire <= 0) this.ignite(st);
+      return;
+    }
+    const raw = cookRule('oven', food);
+    const done = raw ? undefined : cookRuleByOutput('oven', food);
+    const rule = raw ?? done;
+    if (!rule) return;
+    const prev = it.cook;
+    it.cook += dt;
+    if (raw && it.cook >= rule.time) {
+      it.contents[0] = rule.to;
+      this.emit({ type: 'bakeDone', station: st.id });
+    }
+    if (done) {
+      const warnAt = rule.time + rule.burn * 0.45;
+      if (prev < warnAt && it.cook >= warnAt) this.emit({ type: 'burnWarn', station: st.id });
+      if (it.cook >= rule.time + rule.burn) {
+        it.contents[0] = 'charred';
+        st.smoulder = 0;
+        this.emit({ type: 'burnt', station: st.id });
+      }
+    }
+  }
+
+  private ignite(st: Station) {
+    if (st.fire > 0 || st.type === 'serve') return;
+    st.fire = 0.05;
+    st.spreadTimer = 0;
+    const it = st.item;
+    if (it) {
+      if (it.type === 'food') it.food = 'charred';
+      else if (isContainer(it) && it.contents.length) it.contents = it.contents.map(() => 'charred');
+    }
+    if (st.mixer) {
+      st.mixer.contents = [];
+      st.mixer.out = null;
+      st.mixer.progress = 0;
+    }
+    this.emit({ type: 'fireStart', station: st.id });
+  }
+
+  private updateFire(st: Station, dt: number) {
+    st.fire = Math.min(1, st.fire + dt * TUNING.fireGrow);
+    if (st.fire < 1) return;
+    st.spreadTimer += dt;
+    if (st.spreadTimer < TUNING.fireSpreadEvery) return;
+    st.spreadTimer = 0;
+    const n = [
+      this.stationAt(st.x + 1, st.y),
+      this.stationAt(st.x - 1, st.y),
+      this.stationAt(st.x, st.y + 1),
+      this.stationAt(st.x, st.y - 1),
+    ].filter((s): s is Station => !!s && s.fire <= 0 && s.type !== 'serve');
+    if (n.length) this.ignite(this.rng.pick(n));
+  }
+
+  private updateOrders(dt: number) {
+    for (const o of this.orders) o.timeLeft -= dt;
+    const expired = this.orders.filter((o) => o.timeLeft <= 0);
+    for (const o of expired) {
+      const penalty = Math.round(RECIPES[o.recipe].price * 0.25);
+      this.score = Math.max(0, this.score - penalty);
+      this.combo = 0;
+      this.failed++;
+      this.emit({ type: 'orderExpire', order: o.uid, penalty });
+    }
+    if (expired.length) this.orders = this.orders.filter((o) => o.timeLeft > 0);
+
+    const cfg = this.level.orders;
+    this.nextOrderIn -= dt;
+    if (this.nextOrderIn <= 0 && this.timeLeft > 8) {
+      if (this.orders.length < cfg.maxActive) this.spawnOrder();
+      const spawnedSoFar = this.delivered + this.failed + this.orders.length;
+      this.nextOrderIn = spawnedSoFar < cfg.first ? 3 : this.rng.range(cfg.interval[0], cfg.interval[1]);
+      if (this.orders.length === 0) this.nextOrderIn = Math.min(this.nextOrderIn, 2);
+    }
+  }
+
+  private spawnOrder() {
+    const recipe = this.rng.pick(this.level.orders.pool);
+    const t = RECIPES[recipe].time;
+    const o: Order = { uid: this.uid++, recipe, timeLeft: t, timeTotal: t };
+    this.orders.push(o);
+    this.emit({ type: 'orderNew', order: o.uid, recipe });
+  }
+
+  private updateReturns(dt: number) {
+    if (!this.pendingReturns.length) return;
+    this.pendingReturns = this.pendingReturns.map((t) => t - dt);
+    const ready = this.pendingReturns.filter((t) => t <= 0).length;
+    if (!ready) return;
+    this.pendingReturns = this.pendingReturns.filter((t) => t > 0);
+    const ret = this.stations.find((s) => s.type === 'return');
+    const stack = this.stations.find((s) => s.type === 'plates');
+    for (let i = 0; i < ready; i++) {
+      if (ret) {
+        ret.plates++;
+        this.emit({ type: 'plateReturn', station: ret.id });
+      } else if (stack) stack.plates++;
+    }
+  }
+
+  // ---------------------------------------------------------------- results
+  stars(): number {
+    const [a, b, c] = this.level.stars;
+    return this.score >= c ? 3 : this.score >= b ? 2 : this.score >= a ? 1 : 0;
+  }
+
+  /** Progress 0..1 for the item/station shown as a progress bar, or null. */
+  progressOf(st: Station): { value: number; kind: 'work' | 'cook' | 'burn' } | null {
+    if (st.type === 'mixer' && st.mixer) {
+      const rule = mixMatch(st.mixer.contents);
+      if (rule && st.mixer.progress > 0) return { value: st.mixer.progress / rule.time, kind: 'cook' };
+      return null;
+    }
+    if (st.type === 'sink' && st.work > 0) return { value: st.work / TUNING.washTime, kind: 'work' };
+    const it = st.item;
+    if (!it) return null;
+    if (it.type === 'food' && it.progress > 0) {
+      const rule = processRule(st.type, it.food!);
+      if (rule) return { value: it.progress / rule.time, kind: 'work' };
+    }
+    if (st.type === 'oven' && it.type === 'tin' && it.contents.length) {
+      const f = it.contents[0];
+      const raw = cookRule('oven', f);
+      if (raw) return { value: it.cook / raw.time, kind: 'cook' };
+      const done = cookRuleByOutput('oven', f);
+      if (done && it.cook > done.time + done.burn * 0.3)
+        return { value: (it.cook - done.time) / done.burn, kind: 'burn' };
+    }
+    return null;
+  }
+}
+
+export function isContainer(it: Item | null | undefined): it is Item {
+  return !!it && (it.type === 'plate' || it.type === 'tin');
+}
+
+function clamp(v: number, a: number, b: number) {
+  return v < a ? a : v > b ? b : v;
+}
+
+function lerpAngle(a: number, b: number, t: number) {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}

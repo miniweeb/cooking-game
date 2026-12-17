@@ -1,0 +1,450 @@
+// Three.js view of a Game. Reads simulation state; never mutates it.
+import * as THREE from 'three';
+import type { Game } from '../game/sim';
+import type { Item, Station } from '../game/types';
+import { itemKey, itemModel, plateStack } from './items';
+import { PAL, at, box, cyl, mat, rbox, sph } from './kit';
+import { COUNTER_H, chefView, flameView, stationView, type ChefView, type StationView } from './models';
+
+interface Particle {
+  mesh: THREE.Mesh;
+  vel: THREE.Vector3;
+  life: number;
+  max: number;
+  grow: number;
+  gravity: number;
+}
+
+interface ItemSlot {
+  key: string;
+  obj: THREE.Group;
+}
+
+export const PLAYER_COLORS = [0x4cc9f0, 0xff70a6];
+
+export class SceneView {
+  renderer: THREE.WebGLRenderer;
+  scene = new THREE.Scene();
+  camera: THREE.PerspectiveCamera;
+  private world = new THREE.Group();
+  private stationViews = new Map<number, StationView>();
+  private stationItem = new Map<number, ItemSlot>();
+  private stationExtra = new Map<number, ItemSlot>();
+  private flames = new Map<number, THREE.Group>();
+  private chefViews: ChefView[] = [];
+  private chefItems = new Map<number, ItemSlot>();
+  private floorObjs = new Map<number, ItemSlot>();
+  private projObjs = new Map<number, ItemSlot>();
+  private particles: Particle[] = [];
+  private particleGeo = new THREE.SphereGeometry(1, 6, 5);
+  private shake = 0;
+  private camBase = new THREE.Vector3();
+  private camTarget = new THREE.Vector3();
+  private time = 0;
+  private blinkT: number[] = [0, 1.7];
+  game: Game | null = null;
+  screenShake = true;
+
+  constructor(private container: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(this.renderer.domElement);
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+    this.scene.background = new THREE.Color(0xffe3c2);
+    this.scene.fog = new THREE.Fog(0xffe3c2, 26, 48);
+
+    const hemi = new THREE.HemisphereLight(0xfff4e0, 0xb98a7a, 1.4);
+    this.scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+    sun.position.set(-6, 14, 8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -14;
+    sun.shadow.camera.right = 14;
+    sun.shadow.camera.top = 14;
+    sun.shadow.camera.bottom = -14;
+    sun.shadow.bias = -0.0008;
+    sun.shadow.radius = 4;
+    this.scene.add(sun);
+    this.scene.add(sun.target);
+    this.sun = sun;
+    this.scene.add(this.world);
+    window.addEventListener('resize', () => this.resize());
+    this.resize();
+  }
+  private sun: THREE.DirectionalLight;
+
+  resize(): void {
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    if (this.game) this.frameCamera();
+  }
+
+  private frameCamera() {
+    const g = this.game!;
+    const cx = (g.width - 1) / 2;
+    const cz = (g.height - 1) / 2;
+    // fit both width and height of the kitchen
+    const fov = (this.camera.fov * Math.PI) / 180;
+    const needH = g.height + 2.6;
+    const needW = g.width + 1.5;
+    const distH = needH / 2 / Math.tan(fov / 2);
+    const distW = needW / 2 / Math.tan(fov / 2) / this.camera.aspect;
+    const dist = Math.max(distH, distW) * 1.02;
+    const pitch = 0.95; // radians from horizontal
+    this.camTarget.set(cx, 0, cz + 0.6);
+    this.camBase.set(cx, Math.sin(pitch) * dist, cz + 0.6 + Math.cos(pitch) * dist);
+    this.camera.position.copy(this.camBase);
+    this.camera.lookAt(this.camTarget);
+    this.sun.position.set(cx - 6, 14, cz + 8);
+    this.sun.target.position.set(cx, 0, cz);
+  }
+
+  build(game: Game): void {
+    this.game = game;
+    this.world.clear();
+    this.stationViews.clear();
+    this.stationItem.clear();
+    this.stationExtra.clear();
+    this.flames.clear();
+    this.floorObjs.clear();
+    this.projObjs.clear();
+    this.particles.forEach((p) => p.mesh.removeFromParent());
+    this.particles = [];
+    this.buildRoom(game);
+    for (const st of game.stations) {
+      const v = stationView(st);
+      v.group.position.set(st.x, 0, st.y);
+      this.world.add(v.group);
+      this.stationViews.set(st.id, v);
+    }
+    this.chefViews = game.chefs.map((c, i) => {
+      const v = chefView(c.character, PLAYER_COLORS[i]);
+      this.world.add(v.group);
+      return v;
+    });
+    this.chefItems.clear();
+    this.frameCamera();
+  }
+
+  private buildRoom(g: Game) {
+    // checkered floor: one plane with a tiny nearest-filtered texture
+    const W = g.width + 2;
+    const H = g.height + 2;
+    const data = new Uint8Array(W * H * 4);
+    const ca = new THREE.Color(PAL.floorA);
+    const cb = new THREE.Color(PAL.floorB);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const c = (x + y) % 2 === 0 ? ca : cb;
+        const i = ((H - 1 - y) * W + x) * 4;
+        data.set([c.r * 255, c.g * 255, c.b * 255, 255], i);
+      }
+    const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+    tex.magFilter = THREE.NearestFilter;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshToonMaterial({ map: tex }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set((g.width - 1) / 2, 0, (g.height - 1) / 2);
+    floor.receiveShadow = true;
+    this.world.add(floor);
+    // outer ground
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), mat(0xf7c59f));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(g.width / 2, -0.02, g.height / 2);
+    ground.receiveShadow = true;
+    this.world.add(ground);
+    // back wall with windows and shelves
+    const wallH = 2.4;
+    const back = at(rbox(g.width + 2, wallH, 0.4, 0.05, PAL.wall), (g.width - 1) / 2, wallH / 2, -0.95);
+    this.world.add(back);
+    this.world.add(at(box(g.width + 2.02, 0.14, 0.44, PAL.wallTrim), (g.width - 1) / 2, wallH, -0.95));
+    this.world.add(at(box(g.width + 2.02, 0.5, 0.44, 0xf4978e), (g.width - 1) / 2, 0.25, -0.95));
+    for (let x = 1; x < g.width - 1; x += 4) {
+      const w = at(rbox(1.4, 0.8, 0.1, 0.05, 0xbde0fe), x + 0.5, 1.7, -0.74);
+      const frame = at(rbox(1.56, 0.96, 0.06, 0.05, 0xffffff), x + 0.5, 1.7, -0.77);
+      this.world.add(frame, w);
+      this.world.add(at(box(0.06, 0.8, 0.12, 0xffffff), x + 0.5, 1.7, -0.72));
+      // bunting
+      for (let i = 0; i < 4; i++) {
+        const flag = at(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.22, 3), mat([PAL.pink, PAL.yellow, PAL.mint, 0x9bb1ff][i])), x - 0.4 + i * 0.5 + 1.2, 2.2, -0.7);
+        flag.rotation.x = Math.PI;
+        this.world.add(flag);
+      }
+    }
+    // side walls (low)
+    for (const sx of [-1, g.width]) {
+      this.world.add(at(rbox(0.4, 1.2, g.height + 2, 0.05, PAL.wall), sx + (sx < 0 ? 0.05 : -0.05), 0.6, (g.height - 1) / 2));
+    }
+    // a sleepy cat (Bột) on the back wall shelf: a tiny nod to the story
+    const cat = new THREE.Group();
+    cat.add(at(sph(0.28, 0xf2a65a, 12), 0, 0, 0, [1.3, 0.8, 1]));
+    cat.add(at(sph(0.19, 0xf2a65a, 12), 0.33, 0.1, 0.05));
+    cat.add(at(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.13, 4), mat(0xf2a65a)), 0.26, 0.28, 0.05));
+    cat.add(at(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.13, 4), mat(0xf2a65a)), 0.42, 0.27, 0.05));
+    cat.add(at(cyl(0.05, 0.04, 0.45, 0xd98b45, 6), -0.35, -0.05, 0.12).rotateZ(1.3));
+    cat.add(at(box(0.08, 0.015, 0.01, PAL.ink), 0.29, 0.12, 0.23), at(box(0.08, 0.015, 0.01, PAL.ink), 0.39, 0.12, 0.23));
+    cat.position.set(g.width - 2.3, 2.62, -0.95);
+    cat.name = 'cat';
+    this.world.add(cat);
+    // shelf
+    this.world.add(at(box(2.2, 0.08, 0.5, PAL.woodDark), g.width - 2.3, 2.4, -0.85));
+  }
+
+  // ---------------------------------------------------------------- per frame
+  update(dt: number): void {
+    const g = this.game;
+    if (!g) return;
+    this.time += dt;
+    const t = this.time;
+    for (const st of g.stations) this.syncStation(st, t, dt);
+    g.chefs.forEach((_c, i) => this.syncChef(i, dt));
+    this.syncFloor();
+    this.syncProjectiles();
+    this.updateParticles(dt);
+    const cat = this.world.getObjectByName('cat');
+    if (cat) cat.scale.y = 1 + Math.sin(t * 1.5) * 0.04;
+    // shake
+    if (this.shake > 0 && this.screenShake) {
+      this.shake = Math.max(0, this.shake - dt * 2.5);
+      const s = this.shake * 0.12;
+      this.camera.position.set(this.camBase.x + (Math.random() - 0.5) * s, this.camBase.y + (Math.random() - 0.5) * s, this.camBase.z);
+    } else this.camera.position.copy(this.camBase);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  private setSlot(map: Map<number, ItemSlot>, id: number, it: Item | null, parent: THREE.Object3D, pos?: THREE.Vector3): ItemSlot | null {
+    const cur = map.get(id);
+    if (!it) {
+      if (cur) {
+        cur.obj.removeFromParent();
+        map.delete(id);
+      }
+      return null;
+    }
+    const key = itemKey(it);
+    if (cur && cur.key === key) {
+      if (cur.obj.parent !== parent) parent.add(cur.obj);
+      if (pos) cur.obj.position.copy(pos);
+      return cur;
+    }
+    if (cur) cur.obj.removeFromParent();
+    const obj = itemModel(it);
+    parent.add(obj);
+    if (pos) obj.position.copy(pos);
+    const slot = { key, obj };
+    map.set(id, slot);
+    return slot;
+  }
+
+  private syncStation(st: Station, t: number, dt: number) {
+    const v = this.stationViews.get(st.id)!;
+    v.update?.(st, t, dt);
+    // bounce on interaction
+    const b = st.busy > 0 ? Math.sin((st.busy / 0.25) * Math.PI) * 0.06 : 0;
+    v.group.scale.set(1 + b * 0.5, 1 - b, 1 + b * 0.5);
+    const slot = this.setSlot(this.stationItem, st.id, st.item, v.group, v.itemAnchor);
+    if (slot && st.type === 'board' && st.item && st.item.progress > 0) {
+      slot.obj.rotation.y = Math.sin(t * 20) * 0.05;
+    }
+    // stacks
+    let extra: Item | null = null;
+    if ((st.type === 'plates' || st.type === 'return') && st.plates > 0) {
+      extra = { uid: 0, type: st.type === 'return' ? 'dirty' : 'plate', contents: [], progress: 0, cook: 0, count: st.plates };
+    }
+    if (st.type === 'sink' && (st.clean > 0 || st.dirty > 0)) {
+      extra = { uid: 0, type: st.clean > 0 ? 'plate' : 'dirty', contents: [], progress: 0, cook: 0, count: Math.max(st.clean, st.dirty) };
+    }
+    if (st.type === 'mixer' && st.mixer?.out) extra = null;
+    const cur = this.stationExtra.get(st.id);
+    const key = extra ? `${extra.type}${extra.count}` : '';
+    if (!extra && cur) {
+      cur.obj.removeFromParent();
+      this.stationExtra.delete(st.id);
+    } else if (extra && (!cur || cur.key !== key)) {
+      cur?.obj.removeFromParent();
+      const obj = extra.type === 'plate' && st.type === 'plates' ? plateStack(extra.count) : extra.type === 'plate' ? plateStack(extra.count) : plateStack(extra.count, true);
+      obj.position.copy(v.itemAnchor);
+      if (st.type === 'sink') {
+        obj.position.set(0.3, COUNTER_H, 0.25);
+        obj.scale.setScalar(0.7);
+      }
+      v.group.add(obj);
+      this.stationExtra.set(st.id, { key, obj });
+    }
+    // fire
+    let fl = this.flames.get(st.id);
+    if (st.fire > 0) {
+      if (!fl) {
+        fl = flameView();
+        fl.position.set(st.x, COUNTER_H, st.y);
+        this.world.add(fl);
+        this.flames.set(st.id, fl);
+      }
+      const s = 0.4 + st.fire * 0.9;
+      fl.scale.set(s, s * (1 + Math.sin(t * 20 + st.id) * 0.15), s);
+      fl.children.forEach((c, i) => (c.scale.y = 1 + Math.sin(t * (14 + i * 3) + i) * 0.25));
+      if (Math.random() < dt * 10) this.emit('smoke', st.x, COUNTER_H + 0.7, st.y, 1);
+      if (Math.random() < dt * 14) this.emit('ember', st.x, COUNTER_H + 0.3, st.y, 1);
+    } else if (fl) {
+      fl.removeFromParent();
+      this.flames.delete(st.id);
+    }
+    // smoke from charred food
+    const charred = st.item?.contents.includes('charred') || st.item?.food === 'charred';
+    if (charred && st.fire <= 0 && Math.random() < dt * 4) this.emit('smoke', st.x, COUNTER_H + 0.4, st.y, 1);
+    // flour puff while sifting
+    if (st.type === 'sifter' && st.item && st.item.progress > 0 && Math.random() < dt * 20) this.emit('flour', st.x, COUNTER_H + 0.2, st.y, 1);
+  }
+
+  private syncChef(i: number, dt: number) {
+    const g = this.game!;
+    const c = g.chefs[i];
+    const v = this.chefViews[i];
+    const t = this.time;
+    v.group.position.set(c.x, 0, c.y);
+    v.group.rotation.y = -c.face + Math.PI / 2;
+    const walk = c.moveAmt;
+    const phase = t * 14;
+    const bob = Math.abs(Math.sin(phase)) * 0.07 * walk;
+    const dashing = c.dashTime > 0;
+    v.body.position.y = bob;
+    v.body.rotation.x = walk * 0.12 + (dashing ? 0.25 : 0);
+    v.body.scale.set(dashing ? 0.9 : 1, dashing ? 1.12 : 1 + Math.sin(t * 3 + i) * 0.015, dashing ? 0.9 : 1);
+    v.footL.position.z = 0.03 + Math.sin(phase) * 0.14 * walk;
+    v.footR.position.z = 0.03 - Math.sin(phase) * 0.14 * walk;
+    v.footL.position.y = 0.06 + Math.max(0, Math.sin(phase)) * 0.06 * walk;
+    v.footR.position.y = 0.06 + Math.max(0, -Math.sin(phase)) * 0.06 * walk;
+    const holding = !!c.held;
+    if (c.working) {
+      const chop = Math.sin(t * 28);
+      v.handL.position.set(-0.2, 0.62 + chop * 0.12, 0.42);
+      v.handR.position.set(0.2, 0.62 - chop * 0.12, 0.42);
+      v.head.rotation.x = 0.25;
+    } else if (holding) {
+      v.handL.position.set(-0.24, 0.52 + bob, 0.36);
+      v.handR.position.set(0.24, 0.52 + bob, 0.36);
+      v.head.rotation.x = 0.05;
+    } else {
+      v.handL.position.set(-0.36, 0.42 + bob, 0.05 - Math.sin(phase) * 0.12 * walk);
+      v.handR.position.set(0.36, 0.42 + bob, 0.05 + Math.sin(phase) * 0.12 * walk);
+      v.head.rotation.x = 0;
+    }
+    v.head.rotation.z = Math.sin(phase * 0.5) * 0.06 * walk;
+    // blink
+    this.blinkT[i] -= dt;
+    const blink = this.blinkT[i] < 0.12 && this.blinkT[i] > 0;
+    if (this.blinkT[i] < 0) this.blinkT[i] = 2 + Math.random() * 3;
+    v.eyes.forEach((e) => (e.scale.y = blink ? 0.15 : 1.15));
+    // selection ring
+    const controlled = g.control.includes(i);
+    v.ring.visible = controlled;
+    const ringColor = PLAYER_COLORS[Math.max(0, g.control.indexOf(i))];
+    (v.ring.material as THREE.MeshBasicMaterial).color.setHex(ringColor);
+    v.ring.scale.setScalar(1 + Math.sin(t * 5) * 0.05);
+    // held item
+    const pos = new THREE.Vector3(0, 0.5 + bob, 0.42);
+    this.setSlot(this.chefItems, i, c.held, v.group, pos);
+    if (dashing && Math.random() < 0.8) this.emit('dust', c.x, 0.1, c.y, 1);
+    if (walk > 0.6 && Math.random() < dt * 6) this.emit('dust', c.x, 0.05, c.y, 1);
+    if (c.spraying) {
+      const fx = Math.cos(c.face);
+      const fy = Math.sin(c.face);
+      for (let k = 0; k < 3; k++) this.emit('spray', c.x + fx * 0.6, 0.6, c.y + fy * 0.6, 1, fx, fy);
+    }
+  }
+
+  private syncFloor() {
+    const g = this.game!;
+    const seen = new Set<number>();
+    for (const f of g.floorItems) {
+      seen.add(f.item.uid);
+      this.setSlot(this.floorObjs, f.item.uid, f.item, this.world, new THREE.Vector3(f.x, 0.02, f.y));
+    }
+    for (const [id, s] of this.floorObjs) {
+      if (seen.has(id)) continue;
+      s.obj.removeFromParent();
+      this.floorObjs.delete(id);
+    }
+  }
+
+  private syncProjectiles() {
+    const g = this.game!;
+    const seen = new Set<number>();
+    for (const p of g.projectiles) {
+      seen.add(p.item.uid);
+      const s = this.setSlot(this.projObjs, p.item.uid, p.item, this.world, new THREE.Vector3(p.x, p.h, p.y));
+      if (s) s.obj.rotation.x += 0.3;
+    }
+    for (const [id, s] of this.projObjs) {
+      if (seen.has(id)) continue;
+      s.obj.removeFromParent();
+      this.projObjs.delete(id);
+    }
+  }
+
+  // ---------------------------------------------------------------- fx
+  emit(kind: 'smoke' | 'ember' | 'flour' | 'dust' | 'spark' | 'spray' | 'steam', x: number, y: number, z: number, n = 1, dx = 0, dz = 0): void {
+    if (this.particles.length > 400) return;
+    const conf = {
+      smoke: { c: 0x6b6b75, s: 0.12, life: 1.4, grow: 1.6, g: -0.6, v: 0.4, op: 0.55 },
+      ember: { c: 0xffb703, s: 0.04, life: 0.6, grow: -0.5, g: -1.5, v: 0.8, op: 1 },
+      flour: { c: 0xffffff, s: 0.06, life: 0.7, grow: 1.4, g: 0.6, v: 0.5, op: 0.8 },
+      dust: { c: 0xe8d5b7, s: 0.07, life: 0.5, grow: 0.8, g: -0.3, v: 0.4, op: 0.7 },
+      spark: { c: 0xffe066, s: 0.07, life: 0.9, grow: -0.6, g: 3, v: 3, op: 1 },
+      spray: { c: 0xe0fbfc, s: 0.08, life: 0.5, grow: 1.6, g: 1, v: 0.5, op: 0.8 },
+      steam: { c: 0xffffff, s: 0.08, life: 1, grow: 1.4, g: -0.8, v: 0.3, op: 0.5 },
+    }[kind];
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(this.particleGeo, mat(conf.c, { transparent: conf.op }));
+      m.position.set(x + (Math.random() - 0.5) * 0.3, y, z + (Math.random() - 0.5) * 0.3);
+      m.scale.setScalar(conf.s);
+      const vel = new THREE.Vector3((Math.random() - 0.5) * conf.v, Math.random() * conf.v, (Math.random() - 0.5) * conf.v);
+      if (kind === 'spray') vel.set(dx * 4.5 + (Math.random() - 0.5), 0.3 + Math.random() * 0.5, dz * 4.5 + (Math.random() - 0.5));
+      if (kind === 'spark') vel.y = 2 + Math.random() * 2;
+      this.world.add(m);
+      this.particles.push({ mesh: m, vel, life: conf.life, max: conf.life, grow: conf.grow, gravity: conf.g });
+    }
+  }
+
+  private updateParticles(dt: number) {
+    const keep: Particle[] = [];
+    for (const p of this.particles) {
+      p.life -= dt;
+      if (p.life <= 0) {
+        p.mesh.removeFromParent();
+        continue;
+      }
+      p.vel.y -= p.gravity * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      if (p.mesh.position.y < 0.03) p.mesh.position.y = 0.03;
+      const s = Math.max(0.001, p.mesh.scale.x * (1 + p.grow * dt));
+      p.mesh.scale.setScalar(s);
+      keep.push(p);
+    }
+    this.particles = keep;
+  }
+
+  addShake(amount: number): void {
+    this.shake = Math.min(1, this.shake + amount);
+  }
+
+  /** Screen position (CSS px) of a world point. */
+  project(x: number, y: number, z: number): { x: number; y: number } {
+    const v = new THREE.Vector3(x, y, z).project(this.camera);
+    const r = this.renderer.domElement.getBoundingClientRect();
+    return { x: ((v.x + 1) / 2) * r.width + r.left, y: ((1 - v.y) / 2) * r.height + r.top };
+  }
+
+  stationTop(st: Station): { x: number; y: number } {
+    return this.project(st.x, COUNTER_H + 1.0, st.y);
+  }
+}
+

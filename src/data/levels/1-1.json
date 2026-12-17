@@ -1,0 +1,52 @@
+{
+  "id": "1-1",
+  "world": 1,
+  "index": 1,
+  "duration": 210,
+  "layout": [
+    "##FE#SK#####",
+    "#..........U",
+    "v..........R",
+    "#...####...W",
+    "b...M#O#...W",
+    "#..........#",
+    "G.1......2.P",
+    "#O##########"
+  ],
+  "items": [
+    {
+      "x": 7,
+      "y": 3,
+      "type": "tin"
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "type": "tin"
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "type": "extinguisher"
+    }
+  ],
+  "plates": 4,
+  "orders": {
+    "pool": [
+      "cream_cake",
+      "strawberry_cake"
+    ],
+    "first": 2,
+    "interval": [
+      22,
+      30
+    ],
+    "maxActive": 4
+  },
+  "stars": [
+    80,
+    180,
+    280
+  ],
+  "legend_note": "# counter . floor F/E/S/K crates v sifter b board M mixer O oven U sink R return W serve P plates G bin 1/2 spawns"
+}

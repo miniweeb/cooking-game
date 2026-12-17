@@ -1,0 +1,39 @@
+{
+  "name": "cloud-nine-bakery",
+  "version": "0.1.0",
+  "description": "Tiệm Bánh Mây / Cloud Nine Bakery - chaotic co-op baking game",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miniweeb/cooking-game.git"
+  },
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/miniweeb/cooking-game/issues"
+  },
+  "homepage": "https://github.com/miniweeb/cooking-game#readme",
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/three": "^0.187.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}

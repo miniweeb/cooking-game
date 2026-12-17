@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { Game } from '../src/game/sim';
+import { simulate } from '../src/game/bot';
+import { LEVELS, levelIds } from '../src/game/levels';
+import { emptyInput, type LevelData, type PlayerInput } from '../src/game/types';
+
+const lvl = (): LevelData => LEVELS['1-1'];
+const steps = (g: Game, n: number, inp: Partial<PlayerInput> = {}) => {
+  for (let i = 0; i < n; i++) g.step(1 / 60, [{ ...emptyInput(), ...inp }]);
+};
+
+describe('simulation basics', () => {
+  it('loads level and spawns chefs', () => {
+    const g = new Game(lvl());
+    expect(g.chefs).toHaveLength(2);
+    expect(g.stations.some((s) => s.type === 'oven')).toBe(true);
+  });
+
+  it('chef moves and collides with walls', () => {
+    const g = new Game(lvl());
+    const c = g.chefs[0];
+    steps(g, 240, { moveX: -1 });
+    expect(c.x).toBeGreaterThan(0.5); // stopped by wall/bin
+    expect(c.x).toBeLessThan(1.2);
+  });
+
+  it('dash moves faster than walking', () => {
+    const a = new Game(lvl());
+    const b = new Game(lvl());
+    steps(a, 1, { moveX: 1 });
+    steps(b, 1, { moveX: 1, dash: true });
+    steps(a, 10, { moveX: 1 });
+    steps(b, 10, { moveX: 1 });
+    expect(b.chefs[0].x).toBeGreaterThan(a.chefs[0].x + 0.3);
+  });
+
+  it('swap changes controlled chef in 1P', () => {
+    const g = new Game(lvl());
+    steps(g, 1, { swap: true });
+    expect(g.control[0]).toBe(1);
+  });
+
+  it('orders spawn and expire with penalty', () => {
+    const g = new Game(lvl());
+    steps(g, 60 * 2);
+    expect(g.orders.length).toBeGreaterThan(0);
+    steps(g, 60 * 100);
+    expect(g.failed).toBeGreaterThan(0);
+    expect(g.combo).toBe(0);
+  });
+
+  it('oven burns batter into charred and catches fire', () => {
+    const g = new Game(lvl());
+    const oven = g.stations.find((s) => s.type === 'oven')!;
+    const tin = g.makeItem('tin');
+    tin.contents = ['batter'];
+    oven.item = tin;
+    steps(g, 60 * 10);
+    expect(tin.contents[0]).toBe('sponge');
+    steps(g, 60 * 9);
+    expect(tin.contents[0]).toBe('charred');
+    steps(g, 60 * 3);
+    expect(oven.fire).toBeGreaterThan(0);
+  });
+});
+
+describe('levels are winnable', () => {
+  for (const id of levelIds()) {
+    it(`bot earns at least 1 star on ${id}`, () => {
+      const g = simulate(new Game(LEVELS[id], { seed: 7 }));
+      expect(g.ended).toBe(true);
+      expect(g.stars()).toBeGreaterThanOrEqual(1);
+    });
+  }
+});
+
+import { recipeChains } from '../src/game/recipeSteps';
+describe('recipe steps', () => {
+  it('builds a chain from crate to sponge', () => {
+    const chains = recipeChains('strawberry_cake');
+    const sponge = chains[0].map((t) => ('id' in t ? t.id : '+'));
+    expect(sponge).toEqual(['flour', 'sifter', 'flour_sifted', '+', 'egg', 'mixer', 'batter', 'oven', 'sponge']);
+  });
+});

@@ -1,0 +1,6 @@
+{
+  "recipes": {
+    "strawberry_cake": { "parts": ["sponge", "cream_whipped", "strawberry_sliced"], "price": 40, "time": 95 },
+    "cream_cake": { "parts": ["sponge", "cream_whipped"], "price": 28, "time": 80 }
+  }
+}

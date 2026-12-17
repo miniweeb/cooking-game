@@ -1,0 +1,131 @@
+// Tiny modelling kit: cached toon materials and primitive geometries.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+let gradient: THREE.DataTexture | null = null;
+function gradientMap(): THREE.DataTexture {
+  if (gradient) return gradient;
+  const data = new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]);
+  gradient = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  gradient.minFilter = THREE.NearestFilter;
+  gradient.magFilter = THREE.NearestFilter;
+  gradient.needsUpdate = true;
+  return gradient;
+}
+
+const mats = new Map<string, THREE.Material>();
+export function mat(color: number | string, opts: { emissive?: number; transparent?: number } = {}): THREE.MeshToonMaterial {
+  const key = `${color}|${opts.emissive ?? ''}|${opts.transparent ?? ''}`;
+  let m = mats.get(key) as THREE.MeshToonMaterial | undefined;
+  if (!m) {
+    m = new THREE.MeshToonMaterial({ color, gradientMap: gradientMap() });
+    if (opts.emissive !== undefined) {
+      m.emissive = new THREE.Color(opts.emissive);
+      m.emissiveIntensity = 1;
+    }
+    if (opts.transparent !== undefined) {
+      m.transparent = true;
+      m.opacity = opts.transparent;
+      m.depthWrite = false;
+    }
+    mats.set(key, m);
+  }
+  return m;
+}
+
+/** Unique (non-shared) material, for things whose colour animates. */
+export function uniqueMat(color: number, emissive = 0x000000): THREE.MeshToonMaterial {
+  return new THREE.MeshToonMaterial({ color, emissive, gradientMap: gradientMap() });
+}
+
+const geos = new Map<string, THREE.BufferGeometry>();
+function geo<T extends THREE.BufferGeometry>(key: string, make: () => T): T {
+  let g = geos.get(key) as T | undefined;
+  if (!g) {
+    g = make();
+    geos.set(key, g);
+  }
+  return g;
+}
+
+export function mesh(g: THREE.BufferGeometry, m: THREE.Material, shadow = true): THREE.Mesh {
+  const me = new THREE.Mesh(g, m);
+  me.castShadow = shadow;
+  me.receiveShadow = true;
+  return me;
+}
+
+export function rbox(w: number, h: number, d: number, r: number, color: number | string, m?: THREE.Material) {
+  const g = geo(`rb${w},${h},${d},${r}`, () => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2)));
+  return mesh(g, m ?? mat(color));
+}
+
+export function box(w: number, h: number, d: number, color: number | string, m?: THREE.Material) {
+  const g = geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+  return mesh(g, m ?? mat(color));
+}
+
+export function cyl(rt: number, rb: number, h: number, color: number | string, seg = 16, m?: THREE.Material) {
+  const g = geo(`c${rt},${rb},${h},${seg}`, () => new THREE.CylinderGeometry(rt, rb, h, seg));
+  return mesh(g, m ?? mat(color));
+}
+
+export function sph(r: number, color: number | string, seg = 14, m?: THREE.Material) {
+  const g = geo(`s${r},${seg}`, () => new THREE.SphereGeometry(r, seg, Math.max(6, Math.round(seg * 0.75))));
+  return mesh(g, m ?? mat(color));
+}
+
+export function cone(r: number, h: number, color: number | string, seg = 12, m?: THREE.Material) {
+  const g = geo(`co${r},${h},${seg}`, () => new THREE.ConeGeometry(r, h, seg));
+  return mesh(g, m ?? mat(color));
+}
+
+export function torus(r: number, tube: number, color: number | string, arc = Math.PI * 2, m?: THREE.Material) {
+  const g = geo(`t${r},${tube},${arc}`, () => new THREE.TorusGeometry(r, tube, 8, 20, arc));
+  return mesh(g, m ?? mat(color));
+}
+
+export function at<T extends THREE.Object3D>(o: T, x: number, y: number, z: number, s?: number | [number, number, number]): T {
+  o.position.set(x, y, z);
+  if (s !== undefined) {
+    if (typeof s === 'number') o.scale.setScalar(s);
+    else o.scale.set(s[0], s[1], s[2]);
+  }
+  return o;
+}
+
+export function group(...children: THREE.Object3D[]): THREE.Group {
+  const g = new THREE.Group();
+  children.forEach((c) => g.add(c));
+  return g;
+}
+
+export const PAL = {
+  floorA: 0xf6e7cf,
+  floorB: 0xe9d3b2,
+  counterBody: 0xf4a259,
+  counterSide: 0xe08a3c,
+  counterTop: 0xfff3dc,
+  wood: 0xc98b54,
+  woodDark: 0x8d5a34,
+  metal: 0xc9d3dc,
+  metalDark: 0x8a97a3,
+  wall: 0xffc8b0,
+  wallTrim: 0xe07a5f,
+  cream: 0xfff8ec,
+  white: 0xffffff,
+  ink: 0x2b2234,
+  red: 0xe63946,
+  pink: 0xff8fab,
+  mint: 0x7bdcb5,
+  teal: 0x2ec4b6,
+  yellow: 0xffd166,
+  sponge: 0xf2c46d,
+  spongeDark: 0xd99a3f,
+  batter: 0xf7dc94,
+  char: 0x2f2a28,
+  strawberry: 0xe8304a,
+  leaf: 0x4caf50,
+  skin: 0xf6c9a0,
+  skin2: 0xe2ad84,
+};

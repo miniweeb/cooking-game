@@ -1,0 +1,29 @@
+{
+  "foods": {
+    "flour": { "raw": true },
+    "flour_sifted": { "raw": true },
+    "egg": { "raw": true },
+    "strawberry": { "raw": true },
+    "strawberry_sliced": { "raw": true, "plate": true },
+    "cream": { "raw": true },
+    "cream_whipped": { "plate": true },
+    "batter": {},
+    "sponge": { "plate": true },
+    "charred": { "burnt": true }
+  },
+  "process": [
+    { "tool": "sifter", "from": "flour", "to": "flour_sifted", "time": 1.6 },
+    { "tool": "board", "from": "strawberry", "to": "strawberry_sliced", "time": 1.8 }
+  ],
+  "mix": [
+    { "tool": "mixer", "inputs": ["egg", "flour_sifted"], "out": "batter", "time": 4 },
+    { "tool": "mixer", "inputs": ["cream"], "out": "cream_whipped", "time": 3 }
+  ],
+  "cook": [
+    { "tool": "oven", "from": "batter", "to": "sponge", "time": 9, "burn": 8 }
+  ],
+  "containers": {
+    "tin": { "accepts": ["batter", "sponge", "charred"], "max": 1 },
+    "plate": { "accepts": "plate", "max": 4 }
+  }
+}
