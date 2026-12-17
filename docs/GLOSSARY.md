@@ -33,3 +33,11 @@
 | Star | Sao | |
 | Memory (collectible) | Ký ức | |
 | Creative Kitchen | Bếp sáng tạo | |
+| Profile (save slot) | Hồ sơ | không dùng "slot" trong UI |
+| Day (level) | Ngày | mỗi màn = 1 ngày trong 30 ngày nợ |
+| World | Thế giới | |
+| Controller | Tay cầm | không dùng "gamepad" trong UI |
+| Rumble | Rung tay cầm | |
+| Deadzone | Vùng chết cần analog | |
+| Restore defaults | Trả về mặc định | |
+| Coming soon | Sắp ra lò | chơi chữ nghề bánh |

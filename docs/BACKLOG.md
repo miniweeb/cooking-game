@@ -23,7 +23,7 @@
 - [x] Gán phím từng người (bàn phím P1/P2, tay cầm P1/P2), cảnh báo trùng, trả mặc định, lưu local
 - [x] Icon phím trong brief đổi theo thiết bị + theo phím đã gán
 - [ ] Kiểm thử 2 người với 2 tay cầm thật (chỉ giả lập được trong Playwright)
-- [ ] Cập nhật GLOSSARY với từ menu mới
+- [x] Cập nhật GLOSSARY với từ menu mới
 
 ## M4
 - [ ] Thế giới 1: 5 màn, cảnh truyện, tutorial tương tác 1-1, brief mỗi màn, sổ công thức, nhạc
