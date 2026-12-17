@@ -51,3 +51,4 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Plates have a blue-glazed rim; counter tops a shade darker so white plates read.
 - Readability: grey stone counter tops + dark wood cabinets, saturated per-tool cabinet colours, tools on cabinets drawn 1.3× (scaled about the counter top so update() heights stay valid), stronger key light / darker ambient for deeper shadows.
 - Sharpness: min 1.5× render scale (supersampling on 1× screens) + ink-outline post pass (MSAA target + depth second-difference edges, one fullscreen draw). Market scene not outlined yet.
+- Font fix: import @fontsource weight files (400/700/800.css) which carry unicode-range per subset. The bare vietnamese-/latin- subset files have none, so the Latin face shadowed the Vietnamese one and ồ/ề/ầ/ờ/ừ lost their grave accent. Title tagline removed.

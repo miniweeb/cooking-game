@@ -1,9 +1,8 @@
-import '@fontsource/baloo-bhai-2/vietnamese-400.css';
-import '@fontsource/baloo-bhai-2/vietnamese-700.css';
-import '@fontsource/baloo-bhai-2/vietnamese-800.css';
-import '@fontsource/baloo-bhai-2/latin-400.css';
-import '@fontsource/baloo-bhai-2/latin-700.css';
-import '@fontsource/baloo-bhai-2/latin-800.css';
+// weight files carry unicode-range per subset; the bare subset files don't, and then the Latin face
+// shadowed the Vietnamese one (ồ/ề/ầ lost their grave accent)
+import '@fontsource/baloo-bhai-2/400.css';
+import '@fontsource/baloo-bhai-2/700.css';
+import '@fontsource/baloo-bhai-2/800.css';
 import './style.css';
 import { App } from './app';
 

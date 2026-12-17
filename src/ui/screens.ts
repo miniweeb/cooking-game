@@ -201,7 +201,6 @@ export function titleHtml(): string {
   return `<div class="logo">
       <div class="logo-cloud">${icon('strawberry_cake', 'icon huge')}</div>
       <h1>${t('game.title')}</h1>
-      <p class="sub">${t('game.subtitle')}</p>
     </div>`;
 }
 
