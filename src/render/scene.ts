@@ -6,6 +6,7 @@ import { itemKey, itemModel, plateStack } from './items';
 import { PAL, at, box, cyl, mat, rbox, sph, bakeStatic } from './kit';
 import { floorTexture } from './detail';
 import { Surroundings } from './surround';
+import { InkPass } from './ink';
 import { COUNTER_H, chefView, flameView, stationView, type ChefSkin, type ChefView, type StationView } from './models';
 
 interface Particle {
@@ -62,7 +63,9 @@ export class SceneView {
 
   constructor(private container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // render at least 1.5× on 1× screens: supersampling sharpens edges and fine texture detail
+    this.renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, 1.5), 2));
+    this.renderer.info.autoReset = false;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -99,11 +102,13 @@ export class SceneView {
   }
   private sun: THREE.DirectionalLight;
   private surround: Surroundings | null = null;
+  private ink = new InkPass();
 
   resize(): void {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h);
+    this.ink.setSize(this.renderer);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (this.game) this.frameCamera();
@@ -280,7 +285,8 @@ export class SceneView {
       const s = this.shake * 0.12;
       this.camera.position.set(this.camBase.x + (Math.random() - 0.5) * s, this.camBase.y + (Math.random() - 0.5) * s, this.camBase.z);
     } else this.camera.position.copy(this.camBase);
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.info.reset();
+    this.ink.render(this.renderer, this.scene, this.camera);
   }
 
   private setSlot(map: Map<number, ItemSlot>, id: number, it: Item | null, parent: THREE.Object3D, pos?: THREE.Vector3): ItemSlot | null {
