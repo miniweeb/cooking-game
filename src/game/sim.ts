@@ -62,8 +62,11 @@ export const TUNING = {
 
 export interface GameOptions {
   seed?: number;
-  players?: 1 | 2;
-  characters?: [string, string];
+  /** number of human players (1–3); each controls one chef, except 1P which can swap */
+  players?: number;
+  /** chefs in the kitchen (default: max(2, players)); 1 = solo chef */
+  chefs?: number;
+  characters?: string[];
 }
 
 export class Game {
@@ -148,9 +151,11 @@ export class Game {
       if (it.type === 'piping' && it.contents?.length) st.item.count = CONTAINERS.piping.charges ?? 3;
     }
     spawns.sort((a, b) => a.i - b.i);
-    const chars = opts.characters ?? ['may', 'khoi'];
-    for (let i = 0; i < 2; i++) {
-      const sp = spawns[i] ?? spawns[0] ?? { x: 1, y: 1 };
+    const chars = opts.characters ?? ['may', 'khoi', 'teo'];
+    const players = Math.max(1, Math.min(3, opts.players ?? 1));
+    const nChefs = Math.max(players, Math.min(3, opts.chefs ?? Math.max(2, players)));
+    for (let i = 0; i < nChefs; i++) {
+      const sp = spawns[i] ?? this.freeSpot(spawns[0] ?? { x: 1, y: 1 });
       this.chefs.push({
         id: i,
         x: sp.x,
@@ -167,10 +172,26 @@ export class Game {
         working: false,
         spraying: false,
         moveAmt: 0,
-        character: chars[i],
+        character: chars[i] ?? 'may',
       });
     }
-    this.control = opts.players === 2 ? [0, 1] : [0];
+    this.control = Array.from({ length: players }, (_, i) => i);
+  }
+
+  /** Nearest walkable tile to `from` not used by another chef (for extra players). */
+  private freeSpot(from: { x: number; y: number }): { x: number; y: number } {
+    let best = from;
+    let bd = Infinity;
+    for (let y = 0; y < this.height; y++)
+      for (let x = 0; x < this.width; x++) {
+        if (this.solid(x, y) || this.chefs.some((c) => Math.round(c.x) === x && Math.round(c.y) === y)) continue;
+        const d = Math.hypot(x - from.x, y - from.y);
+        if (d < bd) {
+          bd = d;
+          best = { x, y };
+        }
+      }
+    return best;
   }
 
   makeItem(type: ItemType, food?: string): Item {

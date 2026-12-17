@@ -83,6 +83,9 @@ export function padLabel(style: PadStyle, button: number): string {
   return PAD_LABELS[style][button] ?? `B${button}`;
 }
 
+export type Device = 'kb0' | 'kb1' | 'pad0' | 'pad1';
+export const ALL_DEVICES: Device[] = ['kb0', 'kb1', 'pad0', 'pad1'];
+
 export type MenuDir = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'tabL' | 'tabR';
 
 interface PadState {
@@ -99,11 +102,10 @@ export class Input {
   /** release times, so letting go of a diagonal (two keys) a few ms apart keeps the diagonal */
   private released = new Map<string, number>();
   settings: InputSettings = defaultInputSettings();
-  players = 1;
+  /** Devices driving each player. Empty list for player 0 = every device (solo play). */
+  seats: Device[][] = [];
   lastDevice: 'keyboard' | 'gamepad' = 'keyboard';
   lastPadStyle: PadStyle = 'xbox';
-  /** gamepad index used by each player (null = keyboard only) */
-  padOf: (number | null)[] = [null, null];
   private pads: PadState[] = [];
   private menuRepeat = new Map<MenuDir, number>();
   private menuDirs = new Set<MenuDir>();
@@ -146,10 +148,21 @@ export class Input {
     return [...navigator.getGamepads()].filter((p): p is Gamepad => !!p && p.connected);
   }
 
-  /** Pads are assigned to players in connection order. */
-  assignPads(): void {
-    const pads = this.rawPads();
-    this.padOf = [pads[0]?.index ?? null, pads[1]?.index ?? null];
+  /** Pads keep their connection order: slot 0 = first controller, slot 1 = second. */
+  assignPads(): void {}
+
+  /** Solo: every keyboard layout and controller drives player 0. */
+  setSolo(): void {
+    this.seats = [];
+  }
+
+  get players(): number {
+    return Math.max(1, this.seats.length);
+  }
+
+  private devices(player: number): Device[] {
+    if (!this.seats.length) return player === 0 ? ALL_DEVICES : [];
+    return this.seats[player] ?? [];
   }
 
   /** Poll gamepads; call once at the start of every frame. */
@@ -174,32 +187,53 @@ export class Input {
           }
         });
     }
-    if (this.padOf.every((p) => p === null) && this.pads.length) this.assignPads();
     this.updateMenu(dt);
   }
 
-  /** In 1P every connected pad drives player 0. */
-  private padsFor(player: number): PadState[] {
-    if (this.players === 1) return player === 0 ? this.pads : [];
-    const p = this.pads.find((q) => q.index === this.padOf[player]);
-    return p ? [p] : [];
+  /** [pad state, binding slot] for each controller this player uses. */
+  private padsFor(player: number): [PadState, number][] {
+    const out: [PadState, number][] = [];
+    for (const d of this.devices(player))
+      if (d.startsWith('pad')) {
+        const slot = Number(d.slice(3));
+        const p = this.pads[slot];
+        if (p) out.push([p, slot]);
+      }
+    return out;
   }
 
   private keyBinds(player: number): KeyBindings[] {
-    if (this.players === 1 && player === 0) return this.settings.keys;
-    return [this.settings.keys[player]];
+    return this.devices(player)
+      .filter((d) => d.startsWith('kb'))
+      .map((d) => this.settings.keys[Number(d.slice(2))])
+      .filter(Boolean);
+  }
+
+  private padBind(slot: number): PadBindings {
+    return this.settings.pads[slot] ?? DEFAULT_PAD;
   }
 
   isDown(player: number, a: Action): boolean {
     if (this.keyBinds(player).some((b) => b[a].some((k) => this.down.has(k)))) return true;
-    const pb = this.settings.pads[player] ?? DEFAULT_PAD;
-    return this.padsFor(player).some((p) => pb[a].some((i) => p.buttons[i]));
+    return this.padsFor(player).some(([p, slot]) => this.padBind(slot)[a].some((i) => p.buttons[i]));
   }
 
   wasPressed(player: number, a: Action): boolean {
     if (this.keyBinds(player).some((b) => b[a].some((k) => this.pressed.has(k)))) return true;
-    const pb = this.settings.pads[player] ?? DEFAULT_PAD;
-    return this.padsFor(player).some((p) => pb[a].some((i) => p.buttons[i] && !p.prev[i]));
+    return this.padsFor(player).some(([p, slot]) => this.padBind(slot)[a].some((i) => p.buttons[i] && !p.prev[i]));
+  }
+
+  /**
+   * Lobby "press to claim": true if this device just pressed one of its non-menu action buttons
+   * (use / dash / throw on keyboards, X / Y on controllers), so menu navigation never claims a device.
+   */
+  deviceActive(d: Device): boolean {
+    if (d.startsWith('kb')) {
+      const b = this.settings.keys[Number(d.slice(2))];
+      return !!b && (['use', 'dash', 'throw'] as Action[]).some((a) => b[a].some((k) => this.pressed.has(k)));
+    }
+    const p = this.pads[Number(d.slice(3))];
+    return !!p && [2, 3].some((i) => p.buttons[i] && !p.prev[i]);
   }
 
   pressedCode(code: string): boolean {
@@ -224,7 +258,7 @@ export class Input {
     if (!x && rx && (y || ry)) x = rx;
     if (!y && ry && (x || rx)) y = ry;
     const dz = this.settings.deadzone;
-    for (const p of this.padsFor(player)) {
+    for (const [p] of this.padsFor(player)) {
       const ax = p.axes[0] ?? 0;
       const ay = p.axes[1] ?? 0;
       const m = Math.hypot(ax, ay);
@@ -306,7 +340,7 @@ export class Input {
 
   rumble(player: number, strength = 0.5, ms = 120): void {
     if (!this.settings.rumble) return;
-    for (const p of this.padsFor(player)) {
+    for (const [p] of this.padsFor(player)) {
       const gp = navigator.getGamepads?.()[p.index];
       const act = gp?.vibrationActuator as unknown as { playEffect?: (t: string, o: object) => Promise<unknown> } | undefined;
       act?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {});

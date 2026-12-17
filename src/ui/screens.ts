@@ -1,6 +1,6 @@
 // Menu screens (title, briefing, pause, results). Fully keyboard-navigable.
 import { getLang, t } from '../core/i18n';
-import { keyLabel, padLabel, type Input } from '../core/input';
+import { keyLabel, padLabel, type Device, type Input } from '../core/input';
 import type { Action } from '../core/input';
 import { defaultParts } from '../game/data';
 import { recipeChains } from '../game/recipeSteps';
@@ -39,6 +39,8 @@ export class Panel {
   private focus = 0;
   onBack: (() => void) | null = null;
   onTab: ((d: -1 | 1) => void) | null = null;
+  /** called every frame before navigation (custom per-screen input) */
+  onTick: (() => void) | null = null;
   private opts: PanelOptions;
 
   constructor(
@@ -120,6 +122,8 @@ export class Panel {
   }
 
   handle(input: Input): void {
+    this.onTick?.();
+    if (!this.el.isConnected) return;
     const cols = this.opts.cols;
     if (cols) {
       const n = this.buttons.length;
@@ -154,12 +158,15 @@ export class Panel {
 }
 
 /** Glyph for a binding on the device the player last used. */
-export function bindLabel(input: Input, player: number, a: Action): string {
-  if (input.lastDevice === 'gamepad') {
-    const b = input.settings.pads[player]?.[a]?.[0];
-    return b === undefined ? '' : `<kbd class="pad ${input.lastPadStyle}">${padLabel(input.lastPadStyle, b)}</kbd>`;
+/** Glyph for an action on a given device, using the player's own bindings. */
+export function bindLabel(input: Input, dev: Device, a: Action): string {
+  if (dev.startsWith('pad')) {
+    const slot = Number(dev.slice(3));
+    const style = input.connectedPads()[slot]?.style ?? input.lastPadStyle;
+    const b = input.settings.pads[slot]?.[a]?.[0];
+    return b === undefined ? '' : `<kbd class="pad ${style}">${padLabel(style, b)}</kbd>`;
   }
-  const c = input.settings.keys[player]?.[a]?.[0];
+  const c = input.settings.keys[Number(dev.slice(2))]?.[a]?.[0];
   return c ? `<kbd>${keyLabel(c)}</kbd>` : '';
 }
 
@@ -200,7 +207,7 @@ function chainHtml(recipe: string): string {
     </div>`;
 }
 
-export function controlsHtml(input: Input, players: number): string {
+export function controlsHtml(input: Input, players: number, soloChefs = 2): string {
   const rows: [Action | 'move', string][] = [
     ['move', 'ctl.move'],
     ['pick', 'ctl.pick'],
@@ -210,24 +217,27 @@ export function controlsHtml(input: Input, players: number): string {
     ['swap', 'ctl.swap'],
     ['pause', 'ctl.pause'],
   ];
-  const keys = (p: number, a: Action | 'move') => {
-    if (a !== 'move') return bindLabel(input, p, a);
-    if (input.lastDevice === 'gamepad') return `<kbd class="pad">${t('ctl.stick')}</kbd>`;
-    const b = input.settings.keys[p];
+  const keys = (dev: Device, a: Action | 'move') => {
+    if (a !== 'move') return bindLabel(input, dev, a);
+    if (dev.startsWith('pad')) return `<kbd class="pad">${t('ctl.stick')}</kbd>`;
+    const b = input.settings.keys[Number(dev.slice(2))];
     return [b.up[0], b.left[0], b.down[0], b.right[0]].filter(Boolean).map((c) => `<kbd>${keyLabel(c)}</kbd>`).join('');
   };
-  const cols = players === 2 ? [0, 1] : [0];
-  return `<table class="controls">${players === 2 ? `<tr class="head"><td></td><td>P1 · ${t('char.may')}</td><td>P2 · ${t('char.khoi')}</td></tr>` : ''}${rows
-    .filter(([a]) => !(players === 2 && a === 'swap'))
-    .map(([a, k]) => `<tr><td>${t(k)}</td>${cols.map((p) => `<td>${keys(p, a) || '—'}</td>`).join('')}</tr>`)
+  // solo: show the device last used; multiplayer: one column per player's device
+  const cols: Device[] = players > 1 ? input.seats.map((d) => d[0]) : [input.lastDevice === 'gamepad' ? 'pad0' : 'kb0'];
+  const names = ['may', 'khoi', 'teo'];
+  const head = players > 1 ? `<tr class="head"><td></td>${cols.map((_d, i) => `<td>P${i + 1} · ${t(`char.${names[i]}`)}</td>`).join('')}</tr>` : '';
+  return `<table class="controls">${head}${rows
+    .filter(([a]) => !(players > 1 && a === 'swap') && !(players === 1 && soloChefs === 1 && a === 'swap'))
+    .map(([a, k]) => `<tr><td>${t(k)}</td>${cols.map((d) => `<td>${keys(d, a) || '—'}</td>`).join('')}</tr>`)
     .join('')}</table>`;
 }
 
-export function briefHtml(level: LevelData, input: Input, players: number): string {
+export function briefHtml(level: LevelData, input: Input, players: number, soloChefs = 2): string {
   const day = (level.world - 1) * 5 + level.index;
   return `<div class="brief">
     <h2>${t('brief.day', { n: day })} · ${level.id}</h2>
-    <div class="brief-grid">
+    <div class="brief-grid ${players > 1 ? 'multi' : ''}">
       <section>
         <h3>${t('brief.goal')}</h3>
         <p>${t('brief.goalText', { s1: level.stars[0] })}</p>
@@ -238,7 +248,7 @@ export function briefHtml(level: LevelData, input: Input, players: number): stri
       </section>
       <section>
         <h3>${t('brief.controls')}</h3>
-        ${controlsHtml(input, players)}
+        ${controlsHtml(input, players, soloChefs)}
       </section>
     </div>
   </div>`;

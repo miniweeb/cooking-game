@@ -82,3 +82,20 @@ describe('recipe steps', () => {
     expect(sponge).toEqual(['flour', 'sifter', 'flour_sifted', '+', 'egg', 'mixer', 'batter', 'oven', 'sponge']);
   });
 });
+
+describe('party sizes', () => {
+  it('solo with one chef has a single chef and no swap target', () => {
+    const g = new Game(LEVELS['1-1'], { seed: 1, players: 1, chefs: 1 });
+    expect(g.chefs).toHaveLength(1);
+    g.step(1 / 60, [{ moveX: 0, moveY: 0, pick: false, use: false, useTap: false, dash: false, throw: false, swap: true }]);
+    expect(g.control).toEqual([0]);
+  });
+  it('three players get three chefs on distinct tiles', () => {
+    const g = new Game(LEVELS['1-1'], { seed: 1, players: 3 });
+    expect(g.chefs).toHaveLength(3);
+    expect(g.control).toEqual([0, 1, 2]);
+    const tiles = new Set(g.chefs.map((c) => `${Math.round(c.x)},${Math.round(c.y)}`));
+    expect(tiles.size).toBe(3);
+    expect(g.chefs[2].character).toBe('teo');
+  });
+});

@@ -13,7 +13,7 @@ import { Hud } from './ui/hud';
 import { SaveStore } from './core/save';
 import { Panel, briefHtml, langLabel, navHint, resultHtml, titleHtml } from './ui/screens';
 import { defaultSettings, sanitizeSettings, type GameSettings } from './core/settings';
-import { levelSelect, settingsMenu, slotsMenu, type MenuHost } from './ui/menus';
+import { levelSelect, lobbyMenu, partySummary, settingsMenu, slotsMenu, type MenuHost } from './ui/menus';
 
 type Mode = 'title' | 'menu' | 'brief' | 'countdown' | 'play' | 'pause' | 'result';
 const STEP = 1 / 60;
@@ -30,7 +30,9 @@ export class App implements MenuHost {
   ui: HTMLElement;
   private game: Game | null = null;
   private levelId = levelIds()[0];
-  players: 1 | 2 = 1;
+  get players(): number {
+    return this.settings.party.players;
+  }
   private mode: Mode = 'title';
   private panel: Panel | null = null;
   private acc = 0;
@@ -83,7 +85,7 @@ export class App implements MenuHost {
       this.levelId = 'lab';
     }
     if (this.params.has('autostart') || this.params.has('bot')) {
-      this.startBrief(1);
+      this.startBrief();
       if (!this.params.has('brief')) this.beginCountdown();
     } else this.showTitle();
     requestAnimationFrame((ts) => this.frame(ts));
@@ -116,7 +118,7 @@ export class App implements MenuHost {
 
   startLevel(id: string): void {
     this.levelId = id;
-    this.startBrief(this.players);
+    this.startBrief();
   }
 
   /** Show a menu screen and remember how to rebuild it (language / device change). */
@@ -139,8 +141,8 @@ export class App implements MenuHost {
           { label: t('menu.play'), action: () => this.showLevels(), cls: 'primary' },
           {
             label: () => t('menu.players'),
-            value: () => t(this.players === 1 ? 'menu.players1' : 'menu.players2'),
-            adjust: () => (this.players = this.players === 1 ? 2 : 1),
+            value: () => partySummary(this.settings.party),
+            action: () => this.showLobby(),
           },
           { label: t('menu.profile', { n: this.save.active + 1 }), action: () => this.showSlots() },
           { label: t('menu.settings'), action: () => this.showSettings(() => this.showTitle()) },
@@ -156,6 +158,10 @@ export class App implements MenuHost {
     this.screen('menu', (focus) => levelSelect(this, world, () => this.showTitle(), (w) => this.showLevels(w, 0), focus ?? first ?? Math.max(0, Number(this.levelId.split('-')[1]) - 1)));
   }
 
+  private showLobby() {
+    this.screen('menu', (focus) => lobbyMenu(this, () => this.showTitle(), focus));
+  }
+
   private showSlots() {
     this.screen('menu', (focus) => slotsMenu(this, () => this.showTitle(), focus));
   }
@@ -169,10 +175,15 @@ export class App implements MenuHost {
     });
   }
 
-  private startBrief(players: 1 | 2) {
-    this.players = players;
-    this.input.players = players;
-    this.game = new Game(LEVELS[this.levelId], { seed: (Math.random() * 1e9) | 0, players });
+  private startBrief() {
+    const party = this.settings.party;
+    const players = party.players;
+    this.input.seats = players === 1 ? [] : party.devices.slice(0, players).map((d) => [d]);
+    this.game = new Game(LEVELS[this.levelId], {
+      seed: (Math.random() * 1e9) | 0,
+      players,
+      chefs: players === 1 ? party.soloChefs : players,
+    });
     this.view.build(this.game);
     this.bot = this.params.has('bot') ? new Bot(this.game, 0) : null;
     this.showBrief();
@@ -181,7 +192,7 @@ export class App implements MenuHost {
   private showBrief() {
     const back = () => (this.levelId === 'lab' ? this.showTitle() : this.showLevels());
     this.screen('brief', (focus) => {
-      const p = new Panel(this.ui, 'brief-panel', briefHtml(LEVELS[this.levelId], this.input, this.players), [
+      const p = new Panel(this.ui, 'brief-panel', briefHtml(LEVELS[this.levelId], this.input, this.players, this.settings.party.soloChefs), [
         { label: t('brief.start'), action: () => this.beginCountdown(), cls: 'primary' },
         { label: t('menu.back'), action: back },
       ], { horizontal: true, focus });
@@ -221,7 +232,7 @@ export class App implements MenuHost {
   /** Re-view the briefing from pause without leaving the match. */
   private showPauseBrief() {
     this.screen('pause', (focus) => {
-      const p = new Panel(this.ui, 'brief-panel', briefHtml(LEVELS[this.levelId], this.input, this.players), [
+      const p = new Panel(this.ui, 'brief-panel', briefHtml(LEVELS[this.levelId], this.input, this.players, this.settings.party.soloChefs), [
         { label: t('menu.back'), action: () => this.showPause(), cls: 'primary' },
       ], { horizontal: true, focus });
       p.onBack = () => this.showPause();
@@ -238,7 +249,7 @@ export class App implements MenuHost {
 
   private restart() {
     audio.stopMusic();
-    this.startBrief(this.players);
+    this.startBrief();
     this.beginCountdown();
   }
 
@@ -260,7 +271,7 @@ export class App implements MenuHost {
     const nextId = ids[ids.indexOf(this.levelId) + 1];
     const items = [
       { label: t('result.retry'), action: () => this.restart(), cls: stars ? '' : 'primary' },
-      ...(stars && nextId ? [{ label: t('result.next'), action: () => ((this.levelId = nextId), this.startBrief(this.players)), cls: 'primary' }] : []),
+      ...(stars && nextId ? [{ label: t('result.next'), action: () => ((this.levelId = nextId), this.startBrief()), cls: 'primary' }] : []),
       { label: t('result.menu'), action: () => this.quit() },
     ];
     const p = new Panel(this.ui, 'result', resultHtml(g.score, stars, g.delivered, g.failed, g.tipsTotal, stars > 0, this.newBest), items, { horizontal: true, focus: stars && nextId ? 1 : 0 });
@@ -356,7 +367,7 @@ export class App implements MenuHost {
         case 'catch':
           audio.play(e.type);
           this.view.pop(e.chef);
-          if (e.type === 'catch') this.input.rumble(this.players === 2 ? e.chef : 0, 0.3, 80);
+          if (e.type === 'catch') this.input.rumble(this.players > 1 ? e.chef : 0, 0.3, 80);
           break;
         case 'bakeDone':
         case 'mixDone': {

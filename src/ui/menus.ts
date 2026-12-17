@@ -12,7 +12,8 @@ import {
   type Input,
 } from '../core/input';
 import { SLOT_COUNT, type SaveStore } from '../core/save';
-import { TEXT_SCALES, type GameSettings } from '../core/settings';
+import { TEXT_SCALES, type GameSettings, type Party } from '../core/settings';
+import { ALL_DEVICES, type Device } from '../core/input';
 import { LEVELS, levelIds } from '../game/levels';
 import { icon } from './icons';
 import { Panel, navHint, type MenuItem } from './screens';
@@ -22,7 +23,7 @@ export interface MenuHost {
   input: Input;
   save: SaveStore;
   settings: GameSettings;
-  players: 1 | 2;
+  readonly players: number;
   setPanel(p: Panel | null): void;
   notify(msg: string, kind?: 'info' | 'good' | 'bad'): void;
   applySettings(): void;
@@ -352,4 +353,78 @@ function capture(host: MenuHost, pad: boolean, done: (v: string | number) => voi
       else done(code);
     };
   }
+}
+
+// ------------------------------------------------------------------ lobby
+export const CHARACTERS = ['may', 'khoi', 'teo'];
+
+export function partySummary(p: Party): string {
+  return p.players === 1 ? t('lobby.sum1', { n: p.soloChefs }) : t('lobby.sumN', { n: p.players });
+}
+
+export function deviceName(input: Input, d: Device): string {
+  const name = t(`lobby.dev.${d}`);
+  if (d.startsWith('pad') && !input.connectedPads()[Number(d.slice(3))]) return `${name} <small>(${t('lobby.missing')})</small>`;
+  return name;
+}
+
+export function lobbyMenu(host: MenuHost, onBack: () => void, focus = 0): Panel {
+  const party = host.settings.party;
+  let panel: Panel | null = null;
+  const re = () => host.setPanel(lobbyMenu(host, onBack, panel?.focused ?? focus));
+  const save = () => host.applySettings();
+  const items: MenuItem[] = [
+    {
+      label: t('menu.players'),
+      value: () => t(`menu.players${party.players}`),
+      adjust: (d) => {
+        party.players = ((party.players - 1 + d + 3) % 3) + 1;
+        save();
+        re();
+      },
+    },
+  ];
+  if (party.players === 1)
+    items.push({
+      label: t('lobby.solo'),
+      value: () => t(party.soloChefs === 1 ? 'lobby.solo1' : 'lobby.solo2'),
+      adjust: () => ((party.soloChefs = party.soloChefs === 1 ? 2 : 1), save()),
+    });
+  else
+    for (let k = 0; k < party.players; k++)
+      items.push({
+        label: `<span class="pdot p${k}"></span>P${k + 1} · ${t(`char.${CHARACTERS[k]}`)}`,
+        value: () => deviceName(host.input, party.devices[k]),
+        adjust: (d) => {
+          const i = ALL_DEVICES.indexOf(party.devices[k]);
+          party.devices[k] = ALL_DEVICES[(i + d + ALL_DEVICES.length) % ALL_DEVICES.length];
+          save();
+          re();
+        },
+      });
+  items.push({ label: t('lobby.done'), action: onBack, cls: 'primary' });
+  const used = party.devices.slice(0, party.players);
+  const dupe = party.players > 1 ? used.find((d, i) => used.indexOf(d) !== i) : undefined;
+  const top = dupe ? `<p class="warn">⚠ ${t('lobby.dupe', { dev: t(`lobby.dev.${dupe}`) })}</p>` : '';
+  panel = new Panel(host.ui, 'lobby', `<h2>${t('lobby.title')}</h2>${top}`, items, {
+    focus,
+    footer: (party.players > 1 ? `<p class="note">${t('lobby.hint')}</p>` : '') + navHint(host.input),
+  });
+  panel.onBack = onBack;
+  // press-to-assign: any device that presses a button is given to the highlighted player
+  panel.onTick = () => {
+    const k = panel!.focused - 1;
+    if (party.players < 2 || k < 0 || k >= party.players) return;
+    for (const d of ALL_DEVICES)
+      if (d !== party.devices[k] && host.input.deviceActive(d)) {
+        // swap with whoever had it so two players never share a device by accident
+        const other = party.devices.indexOf(d);
+        if (other >= 0) party.devices[other] = party.devices[k];
+        party.devices[k] = d;
+        save();
+        re();
+        return;
+      }
+  };
+  return panel;
 }

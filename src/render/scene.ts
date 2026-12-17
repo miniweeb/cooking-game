@@ -20,7 +20,7 @@ interface ItemSlot {
   obj: THREE.Group;
 }
 
-export const PLAYER_COLORS = [0x4cc9f0, 0xff70a6];
+export const PLAYER_COLORS = [0x4cc9f0, 0xff70a6, 0x9ef01a];
 
 export class SceneView {
   renderer: THREE.WebGLRenderer;

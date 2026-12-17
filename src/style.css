@@ -209,3 +209,8 @@ kbd.pad.playstation { background: #e8e8ff; }
 .panel.settings .warn { margin: 0 0 .4em; }
 .notice { bottom: auto; top: .9em; }
 table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
+.pdot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; border: 2px solid var(--ink); margin-right: .4em; vertical-align: -.05em; }
+.pdot.p0 { background: #4cc9f0; } .pdot.p1 { background: #ff70a6; } .pdot.p2 { background: #9ef01a; }
+.opt-value small { font-weight: 400; opacity: .7; }
+.brief-grid.multi { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr); }
+.brief-grid.multi .recipes .recipe-card { flex-basis: 14em; }

@@ -257,5 +257,21 @@
   "pad.connected": "Controller connected! Paused.",
   "pad.disconnected": "Controller unplugged! Game paused.",
   "pad.connectedMenu": "Controller connected!",
-  "pad.disconnectedMenu": "Controller unplugged."
+  "pad.disconnectedMenu": "Controller unplugged.",
+  "char.teo": "Teo",
+  "lobby.title": "Who's cooking?",
+  "lobby.solo": "Solo style",
+  "lobby.solo1": "One chef",
+  "lobby.solo2": "Two chefs, swap between",
+  "lobby.dev.kb0": "Keyboard left (WASD)",
+  "lobby.dev.kb1": "Keyboard right (arrows)",
+  "lobby.dev.pad0": "Controller 1",
+  "lobby.dev.pad1": "Controller 2",
+  "lobby.missing": "not plugged in",
+  "lobby.dupe": "Two players share {dev}!",
+  "lobby.done": "Done",
+  "lobby.sum1": "1 player · {n} chef(s)",
+  "lobby.sumN": "{n} players",
+  "lobby.hint": "Tip: press Use, Dash or Throw on a keyboard side (or X/Y on a controller) to give it to the highlighted player.",
+  "menu.players3": "3 players"
 }

@@ -352,6 +352,7 @@ interface Look {
 const LOOKS: Record<string, Look> = {
   may: { shirt: 0xff7a6b, apron: 0xfffaf0, skin: PAL.skin, hair: 0x3b2626, accent: 0xff4f6d },
   khoi: { shirt: 0xffd166, apron: 0x2ec4b6, skin: PAL.skin2, hair: 0x1f1b24, accent: 0x118ab2 },
+  teo: { shirt: 0x8ac926, apron: 0xfff3dc, skin: PAL.skin, hair: 0x7a4a2a, accent: 0xff9f1c },
 };
 
 export function chefView(character: string, playerColor: number): ChefView {
@@ -395,6 +396,14 @@ export function chefView(character: string, playerColor: number): ChefView {
     bill.rotation.x = -0.2;
     head.add(bill);
     head.add(at(sph(0.04, 0xffffff, 8), 0, 0.37, -0.02));
+  } else if (character === 'teo') {
+    // Tèo: the kid helper — round bowl cut, orange sweatband, freckles, one stubborn cowlick
+    head.add(at(sph(0.38, L.hair, 16), 0, 0.1, -0.02, [1.02, 0.82, 1.02]));
+    head.add(at(cyl(0.37, 0.39, 0.06, L.accent, 18), 0, 0.12, 0.0));
+    const lick = at(cone(0.05, 0.2, L.hair, 6), 0.05, 0.44, -0.05);
+    lick.rotation.z = -0.5;
+    head.add(lick);
+    for (const fx of [-0.17, -0.13, 0.13, 0.17]) head.add(at(sph(0.012, 0xc47a4a, 5), fx, -0.02 + Math.abs(fx) * 0.1, 0.31));
   } else {
     // Mây: dark hair with a high bun and a coral headband with a bow
     head.add(at(sph(0.37, L.hair, 16), 0, 0.1, -0.05, [1, 0.85, 1]));

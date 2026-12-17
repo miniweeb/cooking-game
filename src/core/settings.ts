@@ -1,5 +1,5 @@
 // Persistent player settings (language, audio, accessibility, controls) with strict sanitizing.
-import { ACTIONS, defaultInputSettings, type InputSettings } from './input';
+import { ACTIONS, ALL_DEVICES, defaultInputSettings, type Device, type InputSettings } from './input';
 
 export const TEXT_SCALES = [0.85, 1, 1.15, 1.3];
 
@@ -10,7 +10,17 @@ export interface GameSettings {
   textScale: number;
   shake: boolean;
   input: InputSettings;
+  party: Party;
 }
+
+export interface Party {
+  players: number;
+  /** chefs in the kitchen when playing alone (1 or 2) */
+  soloChefs: number;
+  devices: Device[];
+}
+
+export const defaultParty = (): Party => ({ players: 1, soloChefs: 2, devices: ['kb0', 'kb1', 'pad0'] });
 
 export const defaultSettings = (): GameSettings => ({
   lang: 'vi',
@@ -19,6 +29,7 @@ export const defaultSettings = (): GameSettings => ({
   textScale: 1,
   shake: true,
   input: defaultInputSettings(),
+  party: defaultParty(),
 });
 
 const clamp = (v: unknown, lo: number, hi: number, d: number) => {
@@ -38,7 +49,15 @@ export function sanitizeSettings(raw: unknown): GameSettings {
     textScale: TEXT_SCALES.includes(Number(r.textScale)) ? Number(r.textScale) : 1,
     shake: typeof r.shake === 'boolean' ? r.shake : true,
     input: d.input,
+    party: d.party,
   };
+  const pt = r.party as Record<string, unknown> | undefined;
+  if (pt && typeof pt === 'object') {
+    out.party.players = Math.round(clamp(pt.players, 1, 3, 1));
+    out.party.soloChefs = pt.soloChefs === 1 ? 1 : 2;
+    if (Array.isArray(pt.devices) && pt.devices.length === 3 && pt.devices.every((x) => ALL_DEVICES.includes(x as Device)))
+      out.party.devices = pt.devices as Device[];
+  }
   const inp = r.input as Record<string, unknown> | undefined;
   if (inp && typeof inp === 'object') {
     out.input.deadzone = clamp(inp.deadzone, 0.05, 0.6, d.input.deadzone);
