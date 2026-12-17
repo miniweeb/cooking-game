@@ -8,7 +8,7 @@
   --sun: #ffcf33;
   --sky: #4cc9f0;
   --ui-scale: 1;
-  font-family: "Nunito", "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  font-family: "Baloo Bhai 2", "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
   line-height: 1.3;
   color: var(--ink);
 }
@@ -37,16 +37,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--peach)
 @keyframes pop { from { transform: translate(-50%, -50%) scale(.7); opacity: 0; } }
 .panel h2 { margin: 0 0 .4em; font-size: 2em; font-weight: 800; }
 .panel h3 { margin: .6em 0 .3em; font-size: 1.15em; font-weight: 800; color: var(--coral-d); }
-.menu { display: flex; flex-direction: column; gap: .55em; margin-top: 1em; align-items: center; }
+.menu { display: flex; flex-direction: column; gap: .7em; margin-top: 1em; align-items: center; }
 .menu.row { flex-direction: row; justify-content: center; flex-wrap: wrap; }
 .btn {
   font: inherit; font-weight: 700; font-size: 1.15em; color: var(--ink);
   background: #fff; border: 3px solid var(--ink); border-radius: 999px; padding: .35em 1.4em; min-width: 12em;
-  box-shadow: 0 4px 0 var(--ink); cursor: pointer; transition: transform .08s, background .1s;
+  box-shadow: 0 3px 0 rgba(58,43,63,.45); cursor: pointer; transition: transform .08s, background .1s;
 }
 .btn.primary { background: var(--sun); }
 .btn.focus, .btn:hover { transform: translateY(-2px) scale(1.04); background: var(--mint); }
-.btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(58,43,63,.45); }
 
 .panel.title { background: transparent; border: none; box-shadow: none; top: 52%; }
 .logo h1 {
@@ -293,5 +293,15 @@ table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
 }
 .name-input:focus { box-shadow: 0 0 0 4px var(--mint); }
 .coins-earned { font-weight: 800; font-size: 1.2em; color: #b07d00; margin: .4em 0 0; }
-.panel.title .menu { gap: .4em; }
-.panel.title .btn { font-size: 1.05em; }
+/* title: big play button, two option pills, then one row of square icon buttons */
+.panel.title .menu { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .75em .6em; width: 25em; margin: 1.2em auto 0; }
+.panel.title .btn { font-size: 1.05em; flex: 0 0 100%; min-width: 0; }
+.panel.title .btn.primary { font-size: 1.45em; padding: .3em 1em; flex-basis: 82%; }
+.panel.title .btn.mini {
+  flex: 0 0 6.4em; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: .1em;
+  padding: .45em .2em .35em; border-radius: 18px; font-size: .85em; line-height: 1.1;
+}
+.mini-ico { width: 2.1em; height: 2.1em; }
+.press-any { margin-top: 2.2em; font-size: 1.5em; font-weight: 800; color: var(--ink); background: rgba(255,255,255,.8);
+  display: inline-block; padding: .2em 1.1em; border-radius: 999px; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.06); opacity: .75; } }

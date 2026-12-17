@@ -1,6 +1,6 @@
 {
   "game.title": "Cloud Nine Bakery",
-  "game.subtitle": "30 days. One debt. Way too many cakes.",
+  "game.subtitle": "Hot ovens. Hotter debts.",
   "menu.play": "Start cooking",
   "menu.continue": "Continue",
   "menu.settings": "Settings",
@@ -349,6 +349,7 @@
   "skin.teo_banana": "Banana Bunch",
   "skin.teo_watermelon": "Watermelon",
   "skin.teo_ninja": "Flour Ninja",
+  "menu.pressAny": "Press any key to start",
   "menu.shop": "Wardrobe",
   "menu.achievements": "Achievements",
   "shop.title": "Wardrobe",

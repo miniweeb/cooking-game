@@ -112,8 +112,8 @@ export class SceneView {
     const bottom = this.hudPad ? Math.min(h * 0.08, 70) : 0;
     const avail = Math.max(0.5, (h - top - bottom) / h);
     this.camera.setViewOffset(w, h, 0, -(top - bottom) / 2, w, h);
-    const needH = (g.height + 2.2) / avail;
-    const needW = g.width + 1.5;
+    const needH = (g.height + 2.9) / avail;
+    const needW = g.width + 2.6;
     const distH = needH / 2 / Math.tan(fov / 2);
     const distW = needW / 2 / Math.tan(fov / 2) / this.camera.aspect;
     const dist = Math.max(distH, distW) * 1.02;

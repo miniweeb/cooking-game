@@ -22,7 +22,12 @@ class AudioEngine {
   sfxVolume = 0.8;
   private throttle = new Map<string, number>();
 
-  /** Must be called from a user gesture. */
+  /** True once the browser lets us make sound (autoplay allowed or after a user gesture). */
+  get running(): boolean {
+    return this.ctx?.state === 'running';
+  }
+
+  /** Call from a user gesture; also tried once at boot in case the browser allows autoplay. */
   unlock(): void {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') void this.ctx.resume();

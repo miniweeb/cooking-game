@@ -10,7 +10,7 @@ import { audio } from '../audio/audio';
 
 
 export interface MenuItem {
-  label: string | (() => string);
+  label?: string | (() => string);
   /** confirm action */
   action?: () => void;
   /** left / right on a vertical list (sliders, toggles) */
@@ -93,7 +93,7 @@ export class Panel {
       const b = this.buttons[i];
       if (it.html) b.innerHTML = it.html();
       else {
-        const label = typeof it.label === 'function' ? it.label() : it.label;
+        const label = (typeof it.label === 'function' ? it.label() : it.label) ?? '';
         b.innerHTML = it.value
           ? `<span class="opt-label">${label}</span><span class="opt-value">${it.adjust ? '<i>‹</i>' : ''}${it.value()}${it.adjust ? '<i>›</i>' : ''}</span>`
           : label;
@@ -121,6 +121,11 @@ export class Panel {
     audio.play('ui');
   }
 
+  private setFocusSound(i: number) {
+    this.setFocus(i);
+    audio.play('ui');
+  }
+
   handle(input: Input): void {
     this.onTick?.();
     if (!this.el.isConnected) return;
@@ -135,10 +140,24 @@ export class Panel {
       if (input.menu('left') || input.menu('up')) this.move(-1);
       if (input.menu('right') || input.menu('down')) this.move(1);
     } else {
-      if (input.menu('up')) this.move(-1);
-      if (input.menu('down')) this.move(1);
-      if (input.menu('left')) this.adjust(this.focus, -1);
-      if (input.menu('right')) this.adjust(this.focus, 1);
+      // a run of `mini` items is laid out as one row: left/right walk it, up/down leave it
+      const mini = (k: number) => !!this.items[k]?.cls?.includes('mini');
+      const n = this.items.length;
+      if (mini(this.focus)) {
+        let a = this.focus;
+        while (a > 0 && mini(a - 1)) a--;
+        let z = this.focus;
+        while (z < n - 1 && mini(z + 1)) z++;
+        if (input.menu('up')) this.setFocusSound(a - 1);
+        if (input.menu('down')) this.setFocusSound(z + 1);
+        if (input.menu('left') && this.focus > a) this.move(-1);
+        if (input.menu('right') && this.focus < z) this.move(1);
+      } else {
+        if (input.menu('up')) this.move(-1);
+        if (input.menu('down')) this.move(1);
+        if (input.menu('left')) this.adjust(this.focus, -1);
+        if (input.menu('right')) this.adjust(this.focus, 1);
+      }
     }
     if (input.menu('tabL') && this.onTab) this.onTab(-1);
     else if (input.menu('tabR') && this.onTab) this.onTab(1);
@@ -268,3 +287,15 @@ export function resultHtml(score: number, stars: number, delivered: number, fail
 }
 
 export const langLabel = (): string => `${t('menu.language')}: ${getLang() === 'vi' ? 'Tiếng Việt' : 'English'}`;
+
+const MINI_ICONS: Record<string, string> = {
+  shirt: '<path d="M9 4l3 2 3-2 5 3-2 4-2-1v10H8V10l-2 1-2-4z" fill="#ff8fa3"/>',
+  trophy: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#ffd23f"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none"/><path d="M12 13v4M8 20h8v-3H8z" fill="#ffd23f"/>',
+  gear: '<circle cx="12" cy="12" r="3.2" fill="#fff"/><path d="M12 3l1.6 2.4 2.8-.8.6 2.8 2.6 1.2-1.2 2.6 1.2 2.6-2.6 1.2-.6 2.8-2.8-.8L12 21l-1.6-2.4-2.8.8-.6-2.8-2.6-1.2L5.6 12 4.4 9.4 7 8.2l.6-2.8 2.8.8z" fill="#7bdcb5"/><circle cx="12" cy="12" r="3.2" fill="#fff"/>',
+  globe: '<circle cx="12" cy="12" r="8.5" fill="#8ecae6"/><path d="M3.5 12h17M12 3.5c-3 3-3 14 0 17M12 3.5c3 3 3 14 0 17" fill="none"/>',
+};
+
+/** Small square title-screen button: drawn icon + short label. */
+export function miniHtml(icon: string, label: string): string {
+  return `<svg viewBox="0 0 24 24" class="mini-ico" stroke="#3a2b3f" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${MINI_ICONS[icon]}</svg><span>${label}</span>`;
+}

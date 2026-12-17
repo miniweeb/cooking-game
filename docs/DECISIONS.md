@@ -24,4 +24,4 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - M3: Menu luôn dùng phím mũi tên/WASD + Enter/Space/Esc và A/B trên tay cầm cố định, độc lập phím gán trong game (không thể làm hỏng điều hướng menu).
 - M3: Gán phím = thay toàn bộ phím của hành động bằng 1 phím mới (đơn giản, dễ hiểu); Esc hủy trừ khi đang gán chính "Tạm dừng".
 - M3: Mở khóa ngày tiếp theo khi ngày trước có ≥ 1 sao; ngày chưa có dữ liệu hiện "Sắp ra lò".
-- 2026-12-17 — Đổi font Baloo 2 → Nunito: Baloo 2 (subset fontsource) đặt lệch dấu nặng và mất dấu huyền trên ê/ô ("dề" → "dê"). Nunito đặt dấu đúng, vẫn tròn trịa.
+- 2026-12-17 — Font: gói @fontsource/baloo-2 đặt lệch dấu nặng và mất dấu huyền trên ê/ô. Đổi sang Baloo Bhai 2 (cùng thiết kế Baloo, dấu đúng). Đã thử Nunito nhưng trông nhạt.

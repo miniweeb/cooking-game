@@ -11,7 +11,7 @@ import type { GameEvent, PlayerInput } from './game/types';
 import { SceneView } from './render/scene';
 import { Hud } from './ui/hud';
 import { SaveStore } from './core/save';
-import { Panel, bindLabel, briefHtml, langLabel, navHint, resultHtml, titleHtml } from './ui/screens';
+import { Panel, bindLabel, briefHtml, langLabel, miniHtml, navHint, resultHtml, titleHtml } from './ui/screens';
 import { icon } from './ui/icons';
 import { nextStep } from './game/guide';
 import { applyRun, skinOf, type RunResult } from './game/meta';
@@ -98,7 +98,12 @@ export class App implements MenuHost {
     if (this.params.has('autostart') || this.params.has('bot')) {
       this.startBrief();
       if (!this.params.has('brief')) this.beginCountdown();
-    } else this.showTitle();
+    } else {
+      // try to start sound right away; only browsers that block autoplay get the "press any key" screen
+      audio.unlock();
+      if (audio.running || (navigator.webdriver && !this.params.has('splash'))) this.showTitle();
+      else this.showSplash();
+    }
     requestAnimationFrame((ts) => this.frame(ts));
   }
 
@@ -162,6 +167,29 @@ export class App implements MenuHost {
   }
 
   // ---------------------------------------------------------------- screens
+  /** "Press any key": browsers only allow sound after a user gesture, so ask for one up front. */
+  private showSplash() {
+    let hit = false;
+    const mark = () => {
+      hit = true;
+      audio.unlock();
+    };
+    window.addEventListener('keydown', mark, { once: true });
+    window.addEventListener('pointerdown', mark, { once: true });
+    this.screen('title', () => {
+      const p = new Panel(this.ui, 'title splash', `${titleHtml()}<p class="press-any">${t('menu.pressAny')}</p>`, []);
+      p.onTick = () => {
+        if (this.panel !== p) return;
+        if (hit || this.input.menu('confirm')) {
+          window.removeEventListener('keydown', mark);
+          window.removeEventListener('pointerdown', mark);
+          this.showTitle();
+        }
+      };
+      return p;
+    });
+  }
+
   private showTitle() {
     this.screen('title', (focus) => {
       const p = new Panel(
@@ -176,10 +204,10 @@ export class App implements MenuHost {
             action: () => this.showLobby(),
           },
           { label: `${t('menu.profile', { n: this.save.active + 1 })}${this.save.slot()?.name ? ` · ${this.save.slot()!.name}` : ''}`, action: () => this.showSlots() },
-          { label: `👕 ${t('menu.shop')}`, action: () => this.screen('menu', (f) => shopMenu(this, 0, () => this.showTitle(), f)) },
-          { label: `🏆 ${t('menu.achievements')}`, action: () => this.screen('menu', (f) => achievementsMenu(this, () => this.showTitle(), f)) },
-          { label: t('menu.settings'), action: () => this.showSettings(() => this.showTitle()) },
-          { label: langLabel(), action: () => setLang(getLang() === 'vi' ? 'en' : 'vi') },
+          { html: () => miniHtml('shirt', t('menu.shop')), cls: 'mini', action: () => this.screen('menu', (f) => shopMenu(this, 0, () => this.showTitle(), f)) },
+          { html: () => miniHtml('trophy', t('menu.achievements')), cls: 'mini', action: () => this.screen('menu', (f) => achievementsMenu(this, () => this.showTitle(), f)) },
+          { html: () => miniHtml('gear', t('menu.settings')), cls: 'mini', action: () => this.showSettings(() => this.showTitle()) },
+          { html: () => miniHtml('globe', getLang() === 'vi' ? 'Tiếng Việt' : 'English'), cls: 'mini', title: t('menu.language'), action: () => setLang(getLang() === 'vi' ? 'en' : 'vi') },
         ],
         { focus, footer: navHint(this.input) },
       );

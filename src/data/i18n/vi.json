@@ -1,6 +1,6 @@
 {
   "game.title": "Tiệm Bánh Mây",
-  "game.subtitle": "30 ngày. Một món nợ. Bánh thì khét lẹt.",
+  "game.subtitle": "Lò thì nóng, nợ thì gấp.",
   "menu.play": "Vào bếp",
   "menu.continue": "Chơi tiếp",
   "menu.settings": "Cài đặt",
@@ -349,6 +349,7 @@
   "skin.teo_banana": "Nải chuối",
   "skin.teo_watermelon": "Dưa hấu",
   "skin.teo_ninja": "Ninja bột mì",
+  "menu.pressAny": "Nhấn phím bất kỳ để vào bếp",
   "menu.shop": "Tủ đồ",
   "menu.achievements": "Thành tích",
   "shop.title": "Tủ đồ",

@@ -4,7 +4,7 @@ import type { Station } from '../game/types';
 import { foodModel } from './items';
 import { PAL, at, box, cone, cyl, group, mat, rbox, sph, torus, uniqueMat } from './kit';
 
-export const COUNTER_H = 0.9;
+export const COUNTER_H = 0.78;
 
 export interface StationView {
   group: THREE.Group;
