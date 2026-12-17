@@ -775,8 +775,6 @@ export class App implements MenuHost {
           break;
         case 'serve': {
           audio.play('serve');
-          const st = g.stations[e.station];
-          this.view.emit('spark', st.x, 1.2, st.y, 14);
           break;
         }
         case 'fireStart':

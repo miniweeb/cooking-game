@@ -118,7 +118,7 @@ export const PAL = {
   floorB: 0xdcb586,
   counterBody: 0xf4a259,
   counterSide: 0xe08a3c,
-  counterTop: 0xfff3dc,
+  counterTop: 0xf3dfc2,
   wood: 0xc98b54,
   woodDark: 0x8d5a34,
   metal: 0xc9d3dc,
@@ -167,7 +167,7 @@ export function bakeStatic(roots: THREE.Object3D[], into: THREE.Object3D): void 
   const byMat = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; cast: boolean; recv: boolean }>();
   const dead: THREE.Mesh[] = [];
   for (const r of roots) {
-    r.updateMatrixWorld(true);
+    r.updateWorldMatrix(true, true);
     r.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh || Array.isArray(m.material) || !m.visible) return;

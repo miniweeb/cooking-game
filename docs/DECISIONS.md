@@ -46,3 +46,6 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Sifter sits on a mixing bowl (item anchor raised).
 - World 1 dialogue rewritten: plain speech, no punchlines; clues unchanged.
 - Mixer bowl is carryable: empty-hand pick lifts it with its contents (hand-food outputs like dough still come out bare-handed). A bowl on a counter takes more ingredients but only mixes back on the stand; pour into a tin/pot from the bowl. A bowl-less stand refuses food.
+- Fix: baked cabinets used stale parent matrices (cabinets under animated stations vanished) → updateWorldMatrix(true, true).
+- Serve feedback = one coin + amount popping up and one "ting"; no spark burst. Animated HUD text uses a text-shadow outline: -webkit-text-stroke smeared into a tall trail in Chromium.
+- Plates have a blue-glazed rim; counter tops a shade darker so white plates read.

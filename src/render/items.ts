@@ -362,9 +362,13 @@ function torchModel(): THREE.Group {
 function plateModel(contents: string[], dirty = false): THREE.Group {
   const g = new THREE.Group();
   g.add(at(cyl(0.3, 0.22, 0.05, dirty ? 0xd8cbb8 : 0xffffff, 20), 0, 0.025, 0));
-  const rim = at(torus(0.28, 0.025, dirty ? 0xcbb89f : 0xf1f6fb), 0, 0.05, 0);
+  // blue-glazed rim (like a men-lam rice bowl) so plates read clearly on pale counters
+  const rim = at(torus(0.28, 0.03, dirty ? 0x8d8f9c : 0x2f5fb3), 0, 0.05, 0);
   rim.rotation.x = Math.PI / 2;
   g.add(rim);
+  const line = at(torus(0.2, 0.008, dirty ? 0xa5a0a0 : 0x4f86d9), 0, 0.052, 0);
+  line.rotation.x = Math.PI / 2;
+  g.add(line);
   if (dirty) {
     g.add(at(sph(0.06, 0x9b7653, 6), 0.08, 0.05, 0.05, [1, 0.25, 1]));
     g.add(at(sph(0.05, 0x9b7653, 6), -0.1, 0.05, -0.04, [1, 0.25, 1]));

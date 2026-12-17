@@ -144,18 +144,23 @@ table.stats tr.total td { border-top: 3px solid var(--ink); font-size: 1.2em; }
 
 .toast {
   position: absolute; left: 50%; top: 18%; transform: translate(-50%, -20px) scale(.8); opacity: 0;
-  font-size: 2.1em; font-weight: 800; color: #fff; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill;
+  font-size: 2.1em; font-weight: 800; color: #fff; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink);
   text-shadow: 0 4px 0 var(--ink); transition: all .25s cubic-bezier(.3,1.6,.5,1); white-space: nowrap;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 .toast.good { color: #b9fbc0; }
 .toast.bad { color: #ffb3c1; }
 .popup {
-  position: absolute; transform: translate(-50%, -50%); font-size: 1.8em; font-weight: 800; color: var(--sun);
-  -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; animation: rise 1.3s ease-out forwards; pointer-events: none;
+  position: absolute; transform: translate(-50%, -50%); font-size: 1.6em; font-weight: 800; color: var(--sun);
+  display: flex; align-items: center; gap: .15em; will-change: transform, opacity;
+  /* text-shadow outline, not -webkit-text-stroke: the stroke left smeared trails while animating */
+  text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink);
+  animation: rise 1s ease-out forwards; pointer-events: none;
 }
+.popup .icon { width: 1.3em; height: 1.3em; animation: coinFlip .5s ease-out; }
+@keyframes coinFlip { from { transform: rotateY(180deg) scale(.6); } }
 .popup.bad { color: #ff4d6d; }
-@keyframes rise { 0% { transform: translate(-50%, -50%) scale(.4); } 20% { transform: translate(-50%, -80%) scale(1.2); } 100% { transform: translate(-50%, -260%) scale(1); opacity: 0; } }
+@keyframes rise { 0% { transform: translate(-50%, -50%) scale(.5); } 25% { transform: translate(-50%, -110%) scale(1.15); } 70% { transform: translate(-50%, -130%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -150%) scale(1); opacity: 0; } }
 
 @media (max-width: 900px) {
   .ui { font-size: 13px; }

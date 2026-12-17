@@ -96,7 +96,8 @@ export class Hud {
     const p = view.project(x, COUNTER_H + 0.8, y);
     const el = document.createElement('div');
     el.className = `popup ${cls}`;
-    el.textContent = text;
+    if (cls === 'good') el.innerHTML = `${icon('coin', 'icon')}<span>${text}</span>`;
+    else el.textContent = text;
     el.style.left = `${p.x}px`;
     el.style.top = `${p.y}px`;
     this.root.appendChild(el);

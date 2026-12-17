@@ -152,7 +152,9 @@ class AudioEngine {
         this.noise(0.12, 0.12, 4000, 0.5, 'highpass');
         break;
       case 'serve':
-        [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.22, undefined, i * 0.06));
+        // one bright coin "ting": a high sine plus a soft overtone
+        this.tone(1976, 0.35, 'sine', 0.22);
+        this.tone(2960, 0.2, 'sine', 0.07, undefined, 0.01);
         break;
       case 'reject':
         this.tone(160, 0.25, 'sawtooth', 0.15, 120);
