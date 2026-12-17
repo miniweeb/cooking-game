@@ -207,3 +207,4 @@ kbd.pad.playstation { background: #e8e8ff; }
 .btn.capturing .opt-value { visibility: hidden; }
 .panel.settings .warn { margin: 0 0 .4em; }
 .notice { bottom: auto; top: .9em; }
+table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
