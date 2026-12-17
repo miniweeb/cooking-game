@@ -98,6 +98,8 @@ export interface Chef {
   dashCooldown: number;
   /** true while holding the use button on a valid target */
   working: boolean;
+  /** station the chef was tapped onto: keeps working there until they walk off or it's done */
+  latch?: number | null;
   spraying: boolean;
   /** visual: walking speed 0..1 */
   moveAmt: number;

@@ -388,8 +388,12 @@ function extinguisherModel(): THREE.Group {
 
 export function itemModel(it: Item): THREE.Group {
   switch (it.type) {
-    case 'food':
-      return foodModel(it.food!);
+    case 'food': {
+      // same size as the crate's lid icon, so an ingredient doesn't shrink once picked up
+      const m = foodModel(it.food!);
+      m.scale.multiplyScalar(1.6);
+      return m;
+    }
     case 'tin':
       return tinModel(it.contents);
     case 'tray':

@@ -36,3 +36,13 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - `M` toggles all sound anywhere (ignored while typing / rebinding); not persisted, volumes in Settings stay.
 - Greeting "{food} tươi nhất chợ" read wrong for dry goods (bột mì tươi) → neutral "hàng chuẩn nhất chợ".
 - Oven/stove/sink/mixer/board/sifter got real-world parts: oven window + rack + handle brackets + display, pan grate + knobs with pointers, steel basin + swan-neck faucet + sponge/soap, whisk + bowl handle, juice groove + riveted knife, sieve mesh.
+
+## Art + feel pass (lighting, surroundings, tap-to-work, story voice)
+- Lighting: ACES filmic tone mapping, warm key + cool fill + darker hemisphere ground, deeper checker floor, CSS vignette.
+- Surroundings (src/render/surround.ts): shop floor with display case + seated customers, passers-by, street of shophouses behind, sidewalks, seasonal decor by real month (Noel 12, Tết 1–2, Trung thu 9–10, else bunting). Static parts are merged per material to limit draw calls (still ~1160 in level 1-3: perf pass stays in M6).
+- Tap to work: one press latches the chef onto timed station work (sift/chop/wash…); walking off or finishing releases it. Mash tools still count taps.
+- Held ingredients use the crate-icon size (×1.6) so they don't shrink when picked up.
+- Holding dirty plates + interacting with a dirty pile/return shelf grabs the whole pile.
+- Sifter sits on a mixing bowl (item anchor raised).
+- World 1 dialogue rewritten: plain speech, no punchlines; clues unchanged.
+- Deferred: removable mixer bowl (needs a new carryable container + recipe flow).

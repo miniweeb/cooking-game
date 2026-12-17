@@ -1,6 +1,7 @@
 // Everything outside the kitchen: the shop floor with customers in front, the street behind,
 // sidewalks on the sides, and seasonal decorations (Tết, Trung thu, Noel, or spring bunting).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SHOPPERS } from '../game/market';
 import { at, box, cone, cyl, mat, rbox, sph, torus } from './kit';
 import { animateNpc, npcView, type NpcView } from './npc';
@@ -48,6 +49,44 @@ export class Surroundings {
     this.street(W);
     this.sides(W, H);
     this.decorate(season, W, H, cx);
+    this.bake();
+  }
+
+  /** Merge every static mesh per material: the street + shop decor become a handful of draw calls. */
+  private bake() {
+    const keep = new Set<THREE.Object3D>([...this.diners.map((d) => d.v.group), ...this.swing]);
+    this.swing.length = 0; // lanterns bake too: a still lantern is cheaper than 40 draw calls
+    keep.clear();
+    for (const d of this.diners) keep.add(d.v.group);
+    const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    const casts = new Map<THREE.Material, boolean>();
+    this.group.updateMatrixWorld(true);
+    const dead: THREE.Object3D[] = [];
+    for (const child of this.group.children) {
+      if (keep.has(child)) continue;
+      child.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || Array.isArray(m.material)) return;
+        const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
+        if (!geo.attributes.uv) return;
+        geo.applyMatrix4(m.matrixWorld);
+        const list = byMat.get(m.material) ?? [];
+        list.push(geo);
+        byMat.set(m.material, list);
+        casts.set(m.material, (casts.get(m.material) ?? false) || m.castShadow);
+      });
+      dead.push(child);
+    }
+    for (const d of dead) d.removeFromParent();
+    for (const [material, geos] of byMat) {
+      const merged = mergeGeometries(geos, false);
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.castShadow = casts.get(material) ?? false;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+    }
   }
 
   // ------------------------------------------------------------ front of house (z > H)
@@ -89,8 +128,8 @@ export class Surroundings {
         const v = npcView(looks[(k * 2 + (side > 0 ? 1 : 0)) % looks.length], 0.82);
         v.group.position.set(sx, 0.18, tz);
         v.group.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
-        g.add(v.group);
-        this.diners.push({ v, seed: k * 3 + side });
+        animateNpc(v, 0, 0, 0, k * 3 + side);
+        g.add(v.group); // seated diners are baked with the scenery
       }
     });
     // two passers-by walking along the shop window

@@ -54,12 +54,16 @@ export function stationView(st: Station): StationView {
       for (let i = -3; i <= 3; i++) wires.add(at(box(0.008, 0.008, Math.sqrt(0.29 * 0.29 - (i * 0.08) ** 2) * 2, 0xb8c2cc), i * 0.08, COUNTER_H + 0.09, 0));
       for (let i = -3; i <= 3; i++) wires.add(at(box(Math.sqrt(0.29 * 0.29 - (i * 0.08) ** 2) * 2, 0.008, 0.008, 0xb8c2cc), 0, COUNTER_H + 0.091, i * 0.08));
       const sieve = group(ring, rim2, mesh, wires, handle, at(sph(0.02, PAL.metal, 6), 0.3, COUNTER_H + 0.1, 0));
-      sieve.position.set(-0.08, 0, 0);
+      // mixing bowl underneath catches the flour, the sieve rests on its rim
+      g.add(at(cyl(0.36, 0.24, 0.22, PAL.metal, 22), 0, COUNTER_H + 0.11, 0));
+      g.add(at(torus(0.36, 0.02, PAL.metal), 0, COUNTER_H + 0.22, 0).rotateX(Math.PI / 2));
+      g.add(at(cyl(0.33, 0.33, 0.01, 0xf7efe0, 22), 0, COUNTER_H + 0.18, 0));
+      sieve.position.set(-0.08, 0.16, 0);
       sieve.scale.setScalar(1.05);
       g.add(sieve);
       return {
         group: g,
-        itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.06, 0),
+        itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.24, 0),
         update: (s, t) => {
           sieve.position.x = -0.08 + (s.busy > 0 || (s.item?.progress ?? 0) > 0 ? Math.sin(t * 30) * 0.03 : 0);
         },

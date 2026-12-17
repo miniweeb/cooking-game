@@ -295,7 +295,19 @@ export class Game {
     const target = this.targetStation(chef);
     if (inp.pick) this.doPick(chef, target);
     if (inp.throw) this.doThrow(chef);
-    if (inp.use || inp.useTap) this.doUse(chef, target, dt, inp.useTap);
+    const held = chef.held?.type;
+    const carriedTool = held === 'extinguisher' || held === 'torch' || held === 'piping';
+    if (inp.use || inp.useTap) {
+      this.doUse(chef, target, dt, inp.useTap);
+      // one press is enough: latch onto the station's timed work
+      if (inp.useTap && chef.working && target && !carriedTool) chef.latch = target.id;
+    } else if (chef.latch != null) {
+      if (mag > 0.15 || !target || target.id !== chef.latch || carriedTool) chef.latch = null;
+      else {
+        this.doUse(chef, target, dt, false);
+        if (!chef.working) chef.latch = null;
+      }
+    }
   }
 
   private collideChef(chef: Chef) {
@@ -409,6 +421,24 @@ export class Game {
       return;
     }
     if (st) {
+      // dirty plates stack up in your hands: grab the pile on the counter or the whole return shelf at once
+      const h = chef.held;
+      if (h.type === 'dirty' && st.fire <= 0) {
+        if (st.item?.type === 'dirty') {
+          h.count += st.item.count;
+          st.item = null;
+          st.busy = 0.25;
+          this.emit({ type: 'pick', chef: chef.id });
+          return;
+        }
+        if (st.type === 'return' && st.plates > 0) {
+          h.count += st.plates;
+          st.plates = 0;
+          st.busy = 0.25;
+          this.emit({ type: 'pick', chef: chef.id });
+          return;
+        }
+      }
       if (this.place(chef, st)) {
         st.busy = 0.25;
         this.emit({ type: 'place', chef: chef.id });

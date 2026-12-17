@@ -2,75 +2,285 @@
   "w1-open": {
     "bg": "burnt",
     "lines": [
-      { "s": "narr", "vi": "Năm năm sau trận cãi nhau với bà, Mây quay về. Tiệm Bánh Mây giờ chỉ còn mùi khói.", "en": "Five years after the big fight with Grandma, Mây comes home. The bakery smells only of smoke." },
-      { "s": "may", "e": "shock", "vi": "Cái lò của bà đâu rồi?! Sao cái gì cũng đen thui vậy nè?", "en": "Where's Grandma's oven?! Why is everything charcoal?" },
-      { "s": "khoi", "e": "happy", "vi": "Ê Mây, về rồi hả! Lò còn nha, chỉ là… nó chuyển qua phong cách \"nướng than\".", "en": "Mây! You're back! The oven's fine. It just went full \"charcoal grill\"." },
-      { "s": "may", "e": "tired", "vi": "Khôi. Bà đâu?", "en": "Khôi. Where's Grandma?" },
-      { "s": "khoi", "e": "sad", "vi": "Đêm cháy, bà đi đâu mất. Tui kiếm khắp nơi rồi… vẫn chưa thấy.", "en": "The night of the fire, she just… vanished. I've searched everywhere. Nothing." },
-      { "s": "bach", "e": "neutral", "vi": "Xin lỗi chen ngang. Tôi là Hoàng Bách, tập đoàn Vương Miện.", "en": "Pardon the interruption. Hoàng Bách, Crown Group." },
-      { "s": "bach", "e": "neutral", "vi": "Khoản nợ của tiệm giờ thuộc về chúng tôi. Cô có 30 ngày để trả đủ.", "en": "This shop's debt now belongs to us. You have thirty days to pay it in full." },
-      { "s": "may", "e": "angry", "vi": "30 ngày?! Ông tưởng tiệm này là bịch bánh tráng trộn hả, muốn lấy là lấy?", "en": "Thirty days?! You think you can grab this place like a bag of chips?" },
-      { "s": "bach", "e": "smug", "vi": "Tôi thấy nó là một miếng đất đẹp. Còn bánh có ngon không… tùy cô.", "en": "I see a lovely piece of land. Whether the cakes are any good… that's on you." },
-      { "s": "bot", "e": "neutral", "vi": "Meo. (Bột nhảy lên quầy, ngồi chễm chệ trên cuốn sổ công thức bị xé nát.)", "en": "Mrrp. (Bột hops on the counter and sits right on the shredded recipe book.)" },
-      { "s": "may", "e": "sad", "vi": "Sổ của bà… bị xé mất mấy phần rồi.", "en": "Grandma's book… whole chunks are torn out." },
-      { "s": "khoi", "e": "happy", "vi": "Tiệm cháy chứ tay nghề đâu có cháy. Nhóm lò thôi bà!", "en": "The shop burned, not your hands. Let's fire up the oven!" },
-      { "s": "may", "e": "smug", "vi": "Được. 30 ngày. Nướng tới đâu trả nợ tới đó.", "en": "Fine. Thirty days. We bake our way out of this." }
+      {
+        "s": "narr",
+        "vi": "Năm năm Mây không về nhà. Lần này về, cửa tiệm còn ám mùi khói.",
+        "en": "Mây hadn't been home in five years. This time the shop still smelled of smoke."
+      },
+      {
+        "s": "may",
+        "e": "shock",
+        "vi": "Trời…",
+        "en": "Oh no…"
+      },
+      {
+        "s": "khoi",
+        "e": "sad",
+        "vi": "Mây. Tui tính gọi bà mà không biết số mới.",
+        "en": "Mây. I wanted to call you, but I didn't have your new number."
+      },
+      {
+        "s": "may",
+        "e": "tired",
+        "vi": "Bà đâu Khôi?",
+        "en": "Where's Grandma, Khôi?"
+      },
+      {
+        "s": "khoi",
+        "e": "sad",
+        "vi": "Đêm cháy bà đi đâu mất. Tui báo công an rồi, hỏi khắp xóm rồi. Chưa ai thấy.",
+        "en": "She disappeared the night of the fire. I went to the police, asked the whole street. Nobody's seen her."
+      },
+      {
+        "s": "may",
+        "e": "sad",
+        "vi": "…",
+        "en": "…"
+      },
+      {
+        "s": "bach",
+        "e": "neutral",
+        "vi": "Cô là cháu bà Sương? Tôi là Bách, bên công ty Vương Miện.",
+        "en": "You're Mrs. Sương's granddaughter? I'm Bách, from Crown Group."
+      },
+      {
+        "s": "bach",
+        "e": "neutral",
+        "vi": "Bên tôi mua lại khoản nợ của tiệm. Hạn trả là ba mươi ngày. Giấy tờ đây.",
+        "en": "We bought the shop's debt. It's due in thirty days. Here are the papers."
+      },
+      {
+        "s": "may",
+        "e": "angry",
+        "vi": "Nhà tôi vừa cháy, bà tôi mất tích, mà anh tới đưa giấy nợ?",
+        "en": "My home just burned and my grandmother is missing, and you're handing me a bill?"
+      },
+      {
+        "s": "bach",
+        "e": "neutral",
+        "vi": "Tôi biết lúc này không phải lúc. Nhưng hạn thì không chờ ai.",
+        "en": "I know the timing is bad. The deadline doesn't care."
+      },
+      {
+        "s": "bot",
+        "vi": "(Con mèo Bột nhảy lên quầy, nằm lên cuốn sổ công thức cháy sém.)",
+        "en": "(Bột the cat jumps onto the counter and lies down on the scorched recipe book.)"
+      },
+      {
+        "s": "may",
+        "e": "sad",
+        "vi": "Sổ của bà. Mất cả chục trang.",
+        "en": "Grandma's book. A dozen pages are gone."
+      },
+      {
+        "s": "khoi",
+        "e": "neutral",
+        "vi": "Lò còn chạy được. Bột, đường còn đủ bán vài bữa.",
+        "en": "The oven still works. There's enough flour and sugar for a few days."
+      },
+      {
+        "s": "may",
+        "e": "neutral",
+        "vi": "Vậy mai mở cửa. Kiếm được đồng nào trả đồng đó.",
+        "en": "Then we open tomorrow. We pay it back one cake at a time."
+      }
     ]
   },
   "1-2-pre": {
     "bg": "shop",
     "lines": [
-      { "s": "narr", "vi": "Ngày 2. Một vị khách quen mặt bước vào, áo vest thẳng thớm.", "en": "Day 2. A familiar face walks in, suit perfectly pressed." },
-      { "s": "bach", "e": "neutral", "vi": "Một bông lan trứng muối. Không hành.", "en": "One salted-egg sponge. No scallions." },
-      { "s": "khoi", "e": "shock", "vi": "Không hành? Ủa… hồi đó bà Sương hay làm riêng kiểu này cho ai đó mà.", "en": "No scallions? Huh… Grandma used to make it exactly like that for someone." },
-      { "s": "bach", "e": "tired", "vi": "Tôi chỉ không thích hành.", "en": "I just don't like scallions." },
-      { "s": "may", "e": "angry", "vi": "Ông tới đòi nợ mà còn đòi bỏ hành nữa hả?", "en": "You came to collect a debt AND you're picky about scallions?" },
-      { "s": "bach", "e": "smug", "vi": "Khách hàng là thượng đế, cô Mây.", "en": "The customer is always right, Miss Mây." }
+      {
+        "s": "narr",
+        "vi": "Sáng ngày 2. Bách ghé, lần này không mang giấy tờ.",
+        "en": "Day 2. Bách stops by, no papers this time."
+      },
+      {
+        "s": "bach",
+        "e": "neutral",
+        "vi": "Cho tôi một bông lan trứng muối. Đừng bỏ hành.",
+        "en": "One salted-egg sponge, please. No scallions."
+      },
+      {
+        "s": "khoi",
+        "e": "neutral",
+        "vi": "Hồi trước bà cũng hay làm riêng một cái không hành… cho ai đó.",
+        "en": "Grandma used to make one without scallions too… for someone."
+      },
+      {
+        "s": "may",
+        "e": "neutral",
+        "vi": "Anh từng mua ở đây rồi hả?",
+        "en": "Have you bought here before?"
+      },
+      {
+        "s": "bach",
+        "e": "tired",
+        "vi": "Tôi không ăn được hành. Vậy thôi.",
+        "en": "I just can't eat scallions. That's all."
+      }
     ]
   },
   "1-3-pre": {
     "bg": "shop",
     "lines": [
-      { "s": "narr", "vi": "Ngày 3. Cái lò cũ bắt đầu khò khè.", "en": "Day 3. The old oven starts wheezing." },
-      { "s": "khoi", "e": "neutral", "vi": "Núm gas này chảy nhựa ngay nấc \"mở\" luôn nè. Ai để quên lâu dữ vậy ta…", "en": "This gas knob melted right at \"on\". Someone left it running for ages…" },
-      { "s": "may", "e": "tired", "vi": "Lò này giờ nướng nhanh mà khét cũng nhanh. Canh kỹ nha.", "en": "This oven bakes fast and burns faster. Keep an eye on it." },
-      { "s": "khoi", "e": "tired", "vi": "(Điện thoại Khôi rung. Khôi liếc màn hình rồi tắt ngay.)", "en": "(Khôi's phone buzzes. He glances at it and shuts it off fast.)" },
-      { "s": "khoi", "e": "happy", "vi": "Tổng đài quảng cáo á. Làm cupcake đi, tui thèm.", "en": "Telemarketers. Let's make cupcakes, I'm starving." }
+      {
+        "s": "narr",
+        "vi": "Ngày 3. Cái lò cũ bắt đầu nóng không đều.",
+        "en": "Day 3. The old oven starts heating unevenly."
+      },
+      {
+        "s": "khoi",
+        "e": "neutral",
+        "vi": "Núm gas chảy nhựa đúng nấc \"mở\". Như bị để quên cả đêm.",
+        "en": "The gas knob melted right at \"on\". Like someone left it all night."
+      },
+      {
+        "s": "may",
+        "e": "tired",
+        "vi": "Từ giờ nướng phải canh. Quên một chút là khét.",
+        "en": "We'll have to watch every batch. Look away and it burns."
+      },
+      {
+        "s": "khoi",
+        "vi": "(Điện thoại Khôi rung. Anh nhìn màn hình rồi úp xuống.)",
+        "en": "(Khôi's phone buzzes. He glances at it and turns it face down.)"
+      },
+      {
+        "s": "khoi",
+        "e": "neutral",
+        "vi": "Số lạ. Làm cupcake trước đi, khách đặt rồi.",
+        "en": "Unknown number. Let's do the cupcakes first, they're ordered."
+      }
     ]
   },
   "1-4-pre": {
     "bg": "shop",
     "lines": [
-      { "s": "narr", "vi": "Ngày 4. Chồng đĩa chỉ còn đúng hai cái.", "en": "Day 4. The plate stack is down to exactly two." },
-      { "s": "may", "e": "shock", "vi": "Đĩa đâu hết rồi?!", "en": "Where did all the plates go?!" },
-      { "s": "khoi", "e": "smug", "vi": "Bể ba cái, Bột giấu hai cái. Còn lại thì… rửa nhanh tay nha bà.", "en": "Three broke, Bột hid two. The rest? Wash fast, boss." },
-      { "s": "bach", "e": "neutral", "vi": "Con mèo tên Bột à? Nó vẫn mập như xưa.", "en": "The cat's called Bột? Still as chubby as ever." },
-      { "s": "may", "e": "shock", "vi": "\"Như xưa\"? Ông biết nó hồi nào?", "en": "\"As ever\"? Since when do you know him?" },
-      { "s": "bach", "e": "neutral", "vi": "Tôi phải đi. Năm giờ chiều rồi.", "en": "I have to go. It's five o'clock." }
+      {
+        "s": "narr",
+        "vi": "Ngày 4. Trên kệ chỉ còn hai cái đĩa.",
+        "en": "Day 4. Only two plates left on the shelf."
+      },
+      {
+        "s": "may",
+        "e": "shock",
+        "vi": "Đĩa đâu hết rồi?",
+        "en": "Where did all the plates go?"
+      },
+      {
+        "s": "khoi",
+        "e": "tired",
+        "vi": "Bể ba cái hôm qua. Hai cái Bột tha xuống gầm tủ. Rửa liên tục mới kịp.",
+        "en": "Three broke yesterday. Bột dragged two under the cabinet. We'll have to keep washing."
+      },
+      {
+        "s": "bach",
+        "e": "neutral",
+        "vi": "Con mèo vẫn còn à. Nó mập hơn hồi trước.",
+        "en": "The cat's still here. She's gotten fatter."
+      },
+      {
+        "s": "may",
+        "e": "shock",
+        "vi": "Hồi trước là hồi nào?",
+        "en": "\"Before\" when?"
+      },
+      {
+        "s": "bach",
+        "e": "neutral",
+        "vi": "Tôi phải về rồi. Năm giờ.",
+        "en": "I have to go. It's five o'clock."
+      }
     ]
   },
   "1-5-pre": {
     "bg": "shop",
     "lines": [
-      { "s": "narr", "vi": "Ngày 5. Ngày mở cửa lại. Hàng xóm xếp hàng dài tới đầu hẻm.", "en": "Day 5. Grand reopening. The queue stretches to the end of the alley." },
-      { "s": "khoi", "e": "happy", "vi": "Đông vậy là tiền về! Mà đông vậy cũng là… lửa về.", "en": "A crowd means money! A crowd also means… fire." },
-      { "s": "may", "e": "smug", "vi": "Bình chữa cháy để sẵn rồi. Vô bếp!", "en": "Extinguisher's ready. Into the kitchen!" }
+      {
+        "s": "narr",
+        "vi": "Ngày 5. Hàng xóm nghe tin tiệm mở lại, xếp hàng ra tới đầu hẻm.",
+        "en": "Day 5. Word got out. The line reaches the end of the alley."
+      },
+      {
+        "s": "khoi",
+        "e": "happy",
+        "vi": "Cô Tư, chú Năm, mấy đứa nhỏ trường bên… ai cũng tới.",
+        "en": "Mrs. Tư, Mr. Năm, the kids from the school… everyone came."
+      },
+      {
+        "s": "may",
+        "e": "neutral",
+        "vi": "Đông thì dễ cháy. Để bình chữa cháy gần lò nha.",
+        "en": "Busy kitchens catch fire. Keep the extinguisher near the oven."
+      }
     ]
   },
   "w1-close": {
     "bg": "night",
     "lines": [
-      { "s": "narr", "vi": "Tối ngày 5. Tiệm đông nghẹt rồi vắng tanh. Khoản nợ vơi đi một chút.", "en": "Night of Day 5. Packed, then empty. The debt shrinks, a little." },
-      { "s": "khoi", "e": "happy", "vi": "Mở cửa lại thành công! Tui đề nghị thưởng nóng: một cái bánh. Cho tui.", "en": "Reopening: success! I propose a bonus: one cake. For me." },
-      { "s": "may", "e": "tired", "vi": "Cái bánh cuối ông làm rớt rồi đó.", "en": "You dropped the last cake, genius." },
-      { "s": "bot", "e": "shock", "vi": "Meo! (Bột cào cào dưới gầm tủ, lôi ra một tờ giấy ố vàng.)", "en": "Mrow! (Bột scrabbles under the cupboard and drags out a yellowed page.)" },
-      { "s": "may", "e": "shock", "vi": "Trang sổ của bà! Chữ bà nè…", "en": "A page from Grandma's book! Her handwriting…" },
-      { "s": "may", "e": "tender", "vi": "\"Kem đánh vừa tới là dừng. Thương ai cũng vậy.\"", "en": "\"Stop whipping the moment it peaks. Same with loving someone.\"" },
-      { "s": "may", "e": "sad", "vi": "Mép giấy rách thẳng băng, như ai đó xé bằng thước.", "en": "The torn edge is ruler-straight. Like someone tore it carefully." },
-      { "s": "may", "e": "shock", "vi": "Dòng cuối, nét run run, viết đi viết lại ba lần: \"Đừng tin người ở lại.\"", "en": "The last line, shaky, written three times: \"Don't trust the one who stayed.\"" },
-      { "s": "khoi", "e": "smug", "vi": "Nhìn tui chi dữ vậy? Tui đẹp trai quá hả?", "en": "Why the stare? Too handsome to handle?" },
-      { "s": "may", "e": "tired", "vi": "Ừ. Đẹp trai một cách đáng ngờ.", "en": "Yeah. Suspiciously handsome." },
-      { "s": "narr", "vi": "Người duy nhất đã ở lại suốt năm năm… là Khôi.", "en": "The only one who stayed all five years… was Khôi." }
+      {
+        "s": "narr",
+        "vi": "Tối ngày 5. Khách về hết. Khoản nợ bớt được một chút.",
+        "en": "Night of day 5. The last customer leaves. The debt is a little smaller."
+      },
+      {
+        "s": "khoi",
+        "e": "tired",
+        "vi": "Mỏi tay quá. Mà vui.",
+        "en": "My arms are dead. It was nice, though."
+      },
+      {
+        "s": "may",
+        "e": "tender",
+        "vi": "Ừ. Lâu rồi mới thấy tiệm đông vậy.",
+        "en": "Yeah. Haven't seen the shop this full in years."
+      },
+      {
+        "s": "bot",
+        "vi": "(Bột cào dưới gầm tủ, lôi ra một tờ giấy ố vàng.)",
+        "en": "(Bột paws under the cabinet and drags out a yellowed page.)"
+      },
+      {
+        "s": "may",
+        "e": "shock",
+        "vi": "Trang sổ của bà.",
+        "en": "A page from Grandma's book."
+      },
+      {
+        "s": "may",
+        "e": "tender",
+        "vi": "\"Kem đánh vừa tới thì dừng. Thương người cũng vậy.\"",
+        "en": "\"Stop whipping the moment the cream holds. Same with loving someone.\""
+      },
+      {
+        "s": "may",
+        "e": "sad",
+        "vi": "Mép giấy thẳng băng. Có người xé bằng thước.",
+        "en": "The edge is perfectly straight. Someone tore it against a ruler."
+      },
+      {
+        "s": "may",
+        "e": "shock",
+        "vi": "Dòng cuối bà viết đè lên nhiều lần: \"Đừng tin người ở lại.\"",
+        "en": "At the bottom, written over several times: \"Don't trust the one who stayed.\""
+      },
+      {
+        "s": "khoi",
+        "e": "neutral",
+        "vi": "Sao vậy? Bà viết gì?",
+        "en": "What is it? What did she write?"
+      },
+      {
+        "s": "may",
+        "e": "neutral",
+        "vi": "Không có gì. Công thức thôi.",
+        "en": "Nothing. Just a recipe."
+      },
+      {
+        "s": "narr",
+        "vi": "Năm năm qua, người ở lại bên bà chỉ có Khôi.",
+        "en": "For five years, the only one who stayed with Grandma was Khôi."
+      }
     ]
   }
 }
