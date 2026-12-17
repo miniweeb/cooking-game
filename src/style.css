@@ -17,6 +17,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--peach)
 #app { position: fixed; inset: 0; }
 .stage { position: absolute; inset: 0; }
 .stage canvas { display: block; }
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(40, 22, 30, 0.32) 100%); }
 .ui { position: absolute; inset: 0; pointer-events: none; font-size: calc(16px * var(--ui-scale)); }
 .ui .panel, .ui button { pointer-events: auto; }
 

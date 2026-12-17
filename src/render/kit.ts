@@ -111,8 +111,8 @@ export function group(...children: THREE.Object3D[]): THREE.Group {
 }
 
 export const PAL = {
-  floorA: 0xf6e7cf,
-  floorB: 0xefdcbf,
+  floorA: 0xf4dcb4,
+  floorB: 0xdcb586,
   counterBody: 0xf4a259,
   counterSide: 0xe08a3c,
   counterTop: 0xfff3dc,

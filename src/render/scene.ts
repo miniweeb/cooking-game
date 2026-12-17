@@ -5,6 +5,7 @@ import type { Item, Station } from '../game/types';
 import { itemKey, itemModel, plateStack } from './items';
 import { PAL, at, box, cyl, mat, rbox, sph } from './kit';
 import { floorTexture } from './detail';
+import { Surroundings } from './surround';
 import { COUNTER_H, chefView, flameView, stationView, type ChefSkin, type ChefView, type StationView } from './models';
 
 interface Particle {
@@ -65,21 +66,28 @@ export class SceneView {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // filmic curve: deeper shadows, creamy highlights instead of flat pastel
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
-    this.scene.background = new THREE.Color(0xffe3c2);
-    this.scene.fog = new THREE.Fog(0xffe3c2, 26, 48);
+    this.scene.background = new THREE.Color(0x9fc9a0);
+    this.scene.fog = new THREE.Fog(0x9fc9a0, 30, 60);
 
-    const hemi = new THREE.HemisphereLight(0xfff4e0, 0xb98a7a, 1.4);
+    // warm key from the window side, cool sky fill, a soft bounce from the front: reads as a lit room
+    const hemi = new THREE.HemisphereLight(0xdfeeff, 0x8a5a44, 1.0);
     this.scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+    const fill = new THREE.DirectionalLight(0x9ec5ff, 0.55);
+    fill.position.set(10, 6, -6);
+    this.scene.add(fill);
+    const sun = new THREE.DirectionalLight(0xffe2b8, 2.6);
     sun.position.set(-6, 14, 8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -14;
-    sun.shadow.camera.right = 14;
-    sun.shadow.camera.top = 14;
-    sun.shadow.camera.bottom = -14;
+    sun.shadow.camera.left = -18;
+    sun.shadow.camera.right = 18;
+    sun.shadow.camera.top = 18;
+    sun.shadow.camera.bottom = -18;
     sun.shadow.bias = -0.0008;
     sun.shadow.radius = 4;
     this.scene.add(sun);
@@ -90,6 +98,7 @@ export class SceneView {
     this.resize();
   }
   private sun: THREE.DirectionalLight;
+  private surround: Surroundings | null = null;
 
   resize(): void {
     const w = this.container.clientWidth || window.innerWidth;
@@ -113,14 +122,14 @@ export class SceneView {
     const bottom = this.hudPad ? Math.min(h * 0.08, 70) : 0;
     const avail = Math.max(0.5, (h - top - bottom) / h);
     this.camera.setViewOffset(w, h, 0, -(top - bottom) / 2, w, h);
-    const needH = (g.height + 2.9) / avail;
-    const needW = g.width + 2.6;
+    const needH = (g.height + 4.2) / avail;
+    const needW = g.width + 4.4;
     const distH = needH / 2 / Math.tan(fov / 2);
     const distW = needW / 2 / Math.tan(fov / 2) / this.camera.aspect;
     const dist = Math.max(distH, distW) * 1.02;
     const pitch = 0.95; // radians from horizontal
-    this.camTarget.set(cx, 0, cz + 0.6);
-    this.camBase.set(cx, Math.sin(pitch) * dist, cz + 0.6 + Math.cos(pitch) * dist);
+    this.camTarget.set(cx, 0, cz + 1.1);
+    this.camBase.set(cx, Math.sin(pitch) * dist, cz + 1.1 + Math.cos(pitch) * dist);
     this.camera.position.copy(this.camBase);
     this.camera.lookAt(this.camTarget);
     this.sun.position.set(cx - 6, 14, cz + 8);
@@ -195,12 +204,9 @@ export class SceneView {
     floor.position.set((g.width - 1) / 2, 0, (g.height - 1) / 2);
     floor.receiveShadow = true;
     this.world.add(floor);
-    // outer ground
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), mat(0xf7c59f));
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(g.width / 2, -0.02, g.height / 2);
-    ground.receiveShadow = true;
-    this.world.add(ground);
+    // shop floor + customers in front, street behind, seasonal decor
+    this.surround = new Surroundings(g.width, g.height);
+    this.world.add(this.surround.group);
     // back wall with windows and shelves
     const wallH = 2.4;
     const back = at(rbox(g.width + 2, wallH, 0.4, 0.05, PAL.wall), (g.width - 1) / 2, wallH / 2, -0.95);
@@ -258,6 +264,7 @@ export class SceneView {
       }
     });
     this.updateParticles(dt);
+    this.surround?.update(t);
     const cat = this.world.getObjectByName('cat');
     if (cat) cat.scale.y = 1 + Math.sin(t * 1.5) * 0.04;
     // shake
