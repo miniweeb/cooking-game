@@ -383,7 +383,7 @@
   "market.fat": "Fat",
   "market.carbs": "Carbs",
   "market.dishes": "Real-world dishes",
-  "market.hint": "Walk up to a stall to chat · {back} back to the bakery",
+  "market.hint": "Walk up to a stall to chat · {back} back to the bakery · M mute",
   "market.lockedCard": "This stall is shut. Reach day {day} to open it.",
   "market.soonCard": "This ingredient arrives in a later world.",
   "garden.name": "Home Garden",
@@ -429,5 +429,10 @@
   "garden.water": "{key} Water · {left} left",
   "garden.watered": "Watered! It'll grow faster.",
   "ach.market_quiz.name": "Market Smarts",
-  "ach.market_quiz.desc": "Answer 10 market quizzes right."
+  "ach.market_quiz.desc": "Answer 10 market quizzes right.",
+  "market.leaveQ": "Head back to the bakery?",
+  "market.stay": "Keep browsing",
+  "market.leave": "Back to bakery",
+  "menu.muted": "🔇 Sound off (M to turn back on)",
+  "menu.unmuted": "🔊 Sound on"
 }

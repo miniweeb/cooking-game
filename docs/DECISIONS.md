@@ -30,3 +30,9 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - 2026-12-17 — Màn "Nhấn phím bất kỳ" chỉ hiện khi trình duyệt chặn tự phát âm thanh; trình duyệt cho phép thì nhạc chạy ngay.
 - 2026-12-17 — Chợ làm lại theo góp ý "nhàm chán": dãy nhà phố phía sau, mỗi sạp có người bán (8 người, nón lá / khăn / mũ), khách đi chợ xách giỏ, mèo trong vườn. Tương tác: nói chuyện với người bán → hỏi về nguyên liệu (thẻ dinh dưỡng) hoặc đố vui 1 lần/ngày/sạp (+10 xu). Vườn: mỗi loại cây có hình riêng theo giai đoạn, tưới 1 lần/vụ để rút 25% thời gian còn lại.
 - 2026-12-17 — Chi tiết hóa: vân bề mặt vẽ bằng canvas (ảnh xám nhân màu, cache theo loại) gán tự động theo màu trong kit.ts: gạch/đá lát có ron + vát sáng tối, gỗ có thớ + mắt gỗ, thân tủ ghép ván, mặt bàn vân đá, vải dệt + đường may cho quần áo, mây đan cho nón lá/giỏ, ruột bánh, hạt dâu, kim loại xước, đất, cỏ, lá. Thêm chi tiết hình: túi tạp dề, quai, nút áo; bao bột buộc dây + nhãn; hộp sữa có nắp; trứng lốm đốm; dâu có đài lá; bánh kem viền kem + giọt chảy; cupcake giấy xếp nếp + cherry; donut rắc cốm; phô mai có lỗ.
+
+## Market exit confirm, mute key, station detail pass
+- Esc in the market opens "Về tiệm?" confirm (stay is default) — one Esc too many after a vendor chat used to dump players on the title.
+- `M` toggles all sound anywhere (ignored while typing / rebinding); not persisted, volumes in Settings stay.
+- Greeting "{food} tươi nhất chợ" read wrong for dry goods (bột mì tươi) → neutral "hàng chuẩn nhất chợ".
+- Oven/stove/sink/mixer/board/sifter got real-world parts: oven window + rack + handle brackets + display, pan grate + knobs with pointers, steel basin + swan-neck faucet + sponge/soap, whisk + bowl handle, juice groove + riveted knife, sieve mesh.

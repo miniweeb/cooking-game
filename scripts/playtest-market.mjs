@@ -24,7 +24,7 @@ console.log('after quiz', await page.evaluate(() => JSON.stringify({ coins: wind
 await tap('Escape');
 await hold('KeyD', 2600); await shot('7-street');
 await page.evaluate(() => { const a = window.__app; a.save.current().levels['1-3'] = { stars: 1, best: 1, plays: 1 }; a.save.persist(); a.market.refresh(a.marketState()); });
-await hold('KeyA', 4200); await hold('KeyW', 300); await shot('8-garden');
+await hold('KeyA', 6500); await hold('KeyW', 300); await shot('8-garden');
 await tap('Space'); await tap('Enter'); // plant mint
 await tap('Space', 800); await shot('9-water');
 await page.evaluate(() => { const a = window.__app; const p = a.save.current().garden.plots.find((x) => x); if (p) p.at -= 3600_000; a.market.refreshPlots(a.marketState()); });
@@ -32,6 +32,8 @@ await page.waitForTimeout(300); await shot('10-ripe');
 await tap('Space', 500);
 console.log('garden', await page.evaluate(() => JSON.stringify({ coins: window.__app.save.current().coins, h: window.__app.save.current().stats.harvests })));
 await tap('Escape', 500);
+console.log('after esc (expect market)', await page.evaluate(() => window.__app.mode));
+await tap('ArrowDown'); await tap('Enter', 500);
 console.log('mode', await page.evaluate(() => window.__app.mode));
 console.log('Console errors:', errs.length ? errs : 'none');
 await b.close();

@@ -48,7 +48,12 @@ export function stationView(st: Station): StationView {
       ring.rotation.x = Math.PI / 2;
       const mesh = at(cyl(0.29, 0.29, 0.01, 0xdfe7ee, 20), 0, COUNTER_H + 0.08, 0);
       const handle = at(rbox(0.36, 0.05, 0.08, 0.02, PAL.wood), 0.45, COUNTER_H + 0.1, 0);
-      const sieve = group(ring, mesh, handle);
+      const rim2 = at(torus(0.3, 0.015, PAL.metalDark), 0.0, COUNTER_H + 0.14, 0);
+      rim2.rotation.x = Math.PI / 2;
+      const wires = group();
+      for (let i = -3; i <= 3; i++) wires.add(at(box(0.008, 0.008, Math.sqrt(0.29 * 0.29 - (i * 0.08) ** 2) * 2, 0xb8c2cc), i * 0.08, COUNTER_H + 0.09, 0));
+      for (let i = -3; i <= 3; i++) wires.add(at(box(Math.sqrt(0.29 * 0.29 - (i * 0.08) ** 2) * 2, 0.008, 0.008, 0xb8c2cc), 0, COUNTER_H + 0.091, i * 0.08));
+      const sieve = group(ring, rim2, mesh, wires, handle, at(sph(0.02, PAL.metal, 6), 0.3, COUNTER_H + 0.1, 0));
       sieve.position.set(-0.08, 0, 0);
       sieve.scale.setScalar(1.05);
       g.add(sieve);
@@ -62,10 +67,19 @@ export function stationView(st: Station): StationView {
     }
     case 'board': {
       const g = counterBase();
-      g.add(at(rbox(0.72, 0.05, 0.56, 0.02, 0xe3b67a), 0, COUNTER_H + 0.02, 0));
+      g.add(at(rbox(0.72, 0.05, 0.56, 0.02, 0xe3b67a, mat(0xe3b67a, { detail: 'wood' })), 0, COUNTER_H + 0.02, 0));
+      // juice groove + hanging hole
+      for (const [w, d, x, z] of [[0.62, 0.012, 0, 0.23], [0.62, 0.012, 0, -0.23], [0.012, 0.46, 0.31, 0], [0.012, 0.46, -0.31, 0]] as const)
+        g.add(at(box(w, 0.01, d, 0xb98a4f), x, COUNTER_H + 0.046, z));
+      g.add(at(cyl(0.025, 0.025, 0.01, 0x8a6234, 10), -0.3, COUNTER_H + 0.047, -0.2));
       const knife = group(
         at(box(0.3, 0.015, 0.08, PAL.metal), 0, 0, 0),
-        at(rbox(0.16, 0.04, 0.05, 0.015, PAL.woodDark), -0.22, 0, 0),
+        at(box(0.3, 0.017, 0.012, 0xf4f7fa), 0, 0, -0.035),
+        at(cone(0.04, 0.06, PAL.metal, 3), 0.17, 0, 0.01, [1, 0.2, 1]).rotateZ(-Math.PI / 2),
+        at(box(0.02, 0.05, 0.09, PAL.metalDark), -0.15, 0, 0),
+        at(rbox(0.16, 0.04, 0.05, 0.015, PAL.woodDark), -0.24, 0, 0),
+        at(sph(0.008, PAL.metal, 6), -0.2, 0.02, 0),
+        at(sph(0.008, PAL.metal, 6), -0.28, 0.02, 0),
       );
       knife.position.set(0.15, COUNTER_H + 0.06, 0.24);
       knife.rotation.y = 0.3;
@@ -77,9 +91,26 @@ export function stationView(st: Station): StationView {
       const bodyMat = mat(0x7bdcb5);
       const base = at(rbox(0.5, 0.1, 0.5, 0.05, 0, bodyMat), 0, COUNTER_H + 0.05, 0);
       const column = at(rbox(0.16, 0.6, 0.18, 0.06, 0, bodyMat), 0, COUNTER_H + 0.35, -0.18);
-      const head = group(at(rbox(0.22, 0.2, 0.5, 0.09, 0, bodyMat), 0, 0, 0.12), at(cyl(0.03, 0.03, 0.2, PAL.metal, 8), 0, -0.14, 0.2));
+      const whisk = group(at(cyl(0.02, 0.02, 0.08, PAL.metal, 8), 0, 0, 0));
+      for (let i = 0; i < 4; i++) whisk.add(at(torus(0.05, 0.005, PAL.metal), 0, -0.1, 0, [1, 1.6, 1]).rotateY((i * Math.PI) / 4));
+      whisk.position.set(0, -0.14, 0.2);
+      const head = group(
+        at(rbox(0.22, 0.2, 0.5, 0.09, 0, bodyMat), 0, 0, 0.12),
+        at(sph(0.12, 0, 14, bodyMat), 0, 0, -0.1, [0.95, 0.85, 0.8]),
+        at(torus(0.1, 0.012, PAL.metal), 0, 0, 0.37).rotateY(0),
+        at(cyl(0.06, 0.06, 0.02, PAL.metal, 14), 0, 0, 0.375).rotateX(Math.PI / 2),
+        at(box(0.235, 0.025, 0.36, 0xfff3dc), 0, -0.03, 0.12),
+        whisk,
+      );
       head.position.set(0, COUNTER_H + 0.62, -0.18);
-      const bowl = at(cyl(0.2, 0.13, 0.22, PAL.metal, 18), 0, COUNTER_H + 0.21, 0.04);
+      // speed lever + tilt lock
+      g.add(at(rbox(0.03, 0.03, 0.1, 0.01, PAL.metal), 0.1, COUNTER_H + 0.55, -0.2), at(sph(0.025, 0xfff3dc, 8), 0.1, COUNTER_H + 0.55, -0.14));
+      const bowl = group(
+        at(cyl(0.2, 0.13, 0.22, PAL.metal, 22), 0, 0, 0),
+        at(torus(0.2, 0.012, PAL.metal), 0, 0.11, 0).rotateX(Math.PI / 2),
+        at(torus(0.05, 0.012, PAL.metal, Math.PI), 0.21, 0.04, 0).rotateZ(-Math.PI / 2),
+      );
+      bowl.position.set(0, COUNTER_H + 0.21, 0.04);
       const fill = at(cyl(0.18, 0.18, 0.02, 0xffffff, 18, uniqueMat(0xffffff)), 0, COUNTER_H + 0.29, 0.04);
       fill.visible = false;
       g.add(base, column, head, bowl, fill);
@@ -105,13 +136,31 @@ export function stationView(st: Station): StationView {
       const g = new THREE.Group();
       g.add(at(rbox(0.98, COUNTER_H - 0.02, 0.98, 0.08, 0xe76f51), 0, (COUNTER_H - 0.02) / 2, 0));
       g.add(at(rbox(1.0, 0.1, 1.0, 0.04, 0x3d3d48), 0, COUNTER_H - 0.04, 0));
-      const doorMat = uniqueMat(0x3a2a2a, 0x000000);
-      const door = at(rbox(0.66, 0.42, 0.04, 0.03, 0, doorMat), 0, 0.42, 0.49);
+      // brushed-steel door frame + glass window with the rack visible behind it
+      g.add(at(rbox(0.82, 0.52, 0.03, 0.03, PAL.metal), 0, 0.38, 0.49));
+      const doorMat = uniqueMat(0x2a1f22, 0x000000);
+      const door = at(rbox(0.6, 0.32, 0.03, 0.03, 0, doorMat), 0, 0.37, 0.505);
       g.add(door);
-      g.add(at(rbox(0.5, 0.05, 0.05, 0.02, PAL.metal), 0, 0.7, 0.52));
-      for (const x of [-0.3, -0.15, 0.15, 0.3]) g.add(at(cyl(0.04, 0.04, 0.04, 0xfff3dc, 10), x, 0.78, 0.5).rotateX(Math.PI / 2));
+      g.add(at(box(0.56, 0.012, 0.01, 0x8a8f98), 0, 0.33, 0.52));
+      g.add(at(box(0.56, 0.012, 0.01, 0x8a8f98), 0, 0.42, 0.52));
+      g.add(at(box(0.16, 0.24, 0.005, 0xffffff, mat(0xffffff, { transparent: 0.18 })), -0.18, 0.4, 0.523).rotateZ(-0.25));
+      // handle on two brackets
+      g.add(at(cyl(0.022, 0.022, 0.6, PAL.metal, 10), 0, 0.6, 0.56).rotateZ(Math.PI / 2));
+      for (const x of [-0.26, 0.26]) g.add(at(box(0.03, 0.03, 0.06, PAL.metalDark), x, 0.6, 0.53));
+      // control strip: knobs with pointer marks + a little display
+      g.add(at(rbox(0.9, 0.11, 0.03, 0.02, 0x3d3d48), 0, 0.71, 0.49));
+      for (const x of [-0.34, -0.2, 0.2, 0.34]) {
+        g.add(at(cyl(0.04, 0.045, 0.04, 0xfff3dc, 14), x, 0.71, 0.51).rotateX(Math.PI / 2));
+        g.add(at(box(0.008, 0.035, 0.01, 0x3d3d48), x, 0.72, 0.535));
+      }
+      g.add(at(rbox(0.18, 0.06, 0.01, 0.01, 0x0e2a1c, uniqueMat(0x0e2a1c, 0x22ff88)), 0, 0.71, 0.51));
+      // feet + steel side trims
+      for (const x of [-0.42, 0.42]) for (const z of [-0.42, 0.42]) g.add(at(cyl(0.035, 0.04, 0.04, 0x22222a, 8), x, 0.01, z));
+      for (const x of [-0.495, 0.495]) g.add(at(box(0.012, 0.6, 0.9, 0xc95a3f), x, 0.36, 0));
       // grill on top
-      for (const x of [-0.2, 0, 0.2]) g.add(at(box(0.04, 0.02, 0.7, 0x22222a), x, COUNTER_H + 0.01, 0));
+      for (const x of [-0.24, -0.08, 0.08, 0.24]) g.add(at(box(0.03, 0.02, 0.72, 0x22222a), x, COUNTER_H + 0.01, 0));
+      g.add(at(box(0.62, 0.02, 0.03, 0x22222a), 0, COUNTER_H + 0.01, 0.34));
+      g.add(at(box(0.62, 0.02, 0.03, 0x22222a), 0, COUNTER_H + 0.01, -0.34));
       return {
         group: g,
         itemAnchor: new THREE.Vector3(0, COUNTER_H + 0.02, 0),
@@ -127,11 +176,28 @@ export function stationView(st: Station): StationView {
     }
     case 'sink': {
       const g = counterBase(0x8ecae6);
-      g.add(at(rbox(0.7, 0.06, 0.6, 0.03, 0x5f8ea8), 0, COUNTER_H + 0.0, 0.02));
-      g.add(at(box(0.62, 0.02, 0.52, 0x9fd8ef), 0, COUNTER_H + 0.04, 0.02));
-      const tap = group(at(cyl(0.03, 0.03, 0.3, PAL.metal, 8), 0, 0.15, 0), at(cyl(0.025, 0.025, 0.2, PAL.metal, 8), 0, 0.3, 0.08).rotateX(Math.PI / 2));
-      tap.position.set(0, COUNTER_H, -0.38);
+      // steel basin: rim + recessed floor + drain
+      for (const [w, d, x, z] of [[0.74, 0.05, 0, 0.32], [0.74, 0.05, 0, -0.28], [0.05, 0.6, -0.36, 0.02], [0.05, 0.6, 0.36, 0.02]] as const)
+        g.add(at(rbox(w, 0.06, d, 0.02, PAL.metal), x, COUNTER_H + 0.01, z));
+      g.add(at(box(0.66, 0.02, 0.56, 0x7f8c96), 0, COUNTER_H - 0.03, 0.02));
+      g.add(at(box(0.6, 0.012, 0.5, 0x9fd8ef, mat(0x9fd8ef, { transparent: 0.75 })), 0, COUNTER_H + 0.0, 0.02));
+      g.add(at(torus(0.04, 0.01, PAL.metalDark), 0.12, COUNTER_H + 0.005, 0.12).rotateX(Math.PI / 2));
+      // swan-neck faucet with two cross handles
+      const tap = group(
+        at(cyl(0.05, 0.06, 0.04, PAL.metal, 12), 0, 0.02, 0),
+        at(cyl(0.025, 0.025, 0.32, PAL.metal, 10), 0, 0.18, 0),
+        at(torus(0.09, 0.025, PAL.metal, Math.PI), 0, 0.34, 0.09).rotateY(Math.PI / 2),
+        at(cyl(0.03, 0.022, 0.06, PAL.metal, 10), 0, 0.31, 0.18),
+        at(box(0.1, 0.02, 0.02, 0xe63946), -0.13, 0.08, 0),
+        at(box(0.1, 0.02, 0.02, 0x3a86ff), 0.13, 0.08, 0),
+        at(cyl(0.02, 0.02, 0.06, PAL.metal, 8), -0.13, 0.04, 0),
+        at(cyl(0.02, 0.02, 0.06, PAL.metal, 8), 0.13, 0.04, 0),
+      );
+      tap.position.set(0, COUNTER_H, -0.4);
       g.add(tap);
+      // sponge + soap bottle on the rim
+      g.add(at(rbox(0.12, 0.04, 0.08, 0.015, 0xffd166), 0.38, COUNTER_H + 0.06, -0.36), at(box(0.12, 0.015, 0.08, 0x2d9a6a), 0.38, COUNTER_H + 0.085, -0.36));
+      g.add(at(rbox(0.07, 0.14, 0.05, 0.02, 0x7bdcb5, mat(0x7bdcb5, { transparent: 0.85 })), -0.38, COUNTER_H + 0.1, -0.38), at(cyl(0.012, 0.012, 0.05, 0xffffff, 6), -0.38, COUNTER_H + 0.19, -0.38));
       const bubbles = new THREE.Group();
       for (let i = 0; i < 5; i++) bubbles.add(at(sph(0.05 + (i % 3) * 0.02, 0xffffff, 8, mat(0xffffff, { transparent: 0.85 })), Math.cos(i * 2) * 0.2, COUNTER_H + 0.1, Math.sin(i * 2) * 0.15));
       g.add(bubbles);
@@ -242,7 +308,23 @@ export function stationView(st: Station): StationView {
       g.add(at(rbox(1.0, 0.06, 1.0, 0.03, 0x343a40), 0, COUNTER_H - 0.03, 0));
       const ringMat = uniqueMat(0x222222, 0x000000);
       g.add(at(torus(0.2, 0.03, 0, Math.PI * 2, ringMat), 0, COUNTER_H + 0.01, 0).rotateX(Math.PI / 2));
-      for (const x of [-0.3, 0.3]) g.add(at(cyl(0.05, 0.05, 0.05, 0xf8f9fa, 10), x, 0.7, 0.5).rotateX(Math.PI / 2));
+      g.add(at(cyl(0.11, 0.11, 0.015, 0x22262b, 16, ringMat), 0, COUNTER_H + 0.005, 0));
+      // cast-iron pan support: ring + 4 prongs
+      g.add(at(torus(0.3, 0.018, 0x1b1e22), 0, COUNTER_H + 0.04, 0).rotateX(Math.PI / 2));
+      for (let i = 0; i < 4; i++) {
+        const prong = at(box(0.16, 0.025, 0.03, 0x1b1e22), Math.cos((i * Math.PI) / 2) * 0.24, COUNTER_H + 0.05, Math.sin((i * Math.PI) / 2) * 0.24);
+        prong.rotation.y = -(i * Math.PI) / 2;
+        g.add(prong);
+      }
+      // small rear burners + steel front strip with pointer knobs
+      for (const x of [-0.36, 0.36]) g.add(at(torus(0.07, 0.015, 0x1b1e22), x, COUNTER_H + 0.01, -0.36).rotateX(Math.PI / 2));
+      g.add(at(rbox(0.94, 0.14, 0.03, 0.02, PAL.metal), 0, 0.68, 0.49));
+      for (const x of [-0.33, -0.11, 0.11, 0.33]) {
+        g.add(at(cyl(0.045, 0.05, 0.05, 0xf8f9fa, 14), x, 0.68, 0.52).rotateX(Math.PI / 2));
+        g.add(at(box(0.01, 0.04, 0.01, 0x343a40), x, 0.695, 0.55));
+      }
+      g.add(at(rbox(0.7, 0.36, 0.02, 0.02, 0x3a3f45), 0, 0.3, 0.49));
+      g.add(at(cyl(0.02, 0.02, 0.5, PAL.metal, 8), 0, 0.46, 0.52).rotateZ(Math.PI / 2));
       return {
         group: g,
         itemAnchor: new THREE.Vector3(0, COUNTER_H, 0),

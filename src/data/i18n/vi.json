@@ -383,7 +383,7 @@
   "market.fat": "Béo",
   "market.carbs": "Bột đường",
   "market.dishes": "Món ngoài đời",
-  "market.hint": "Lại gần sạp để trò chuyện · {back} về tiệm",
+  "market.hint": "Lại gần sạp để trò chuyện · {back} về tiệm · M tắt/bật tiếng",
   "market.lockedCard": "Sạp này đang đóng. Chơi tới ngày {day} là có hàng.",
   "market.soonCard": "Nguyên liệu này sẽ có ở các thế giới sau.",
   "garden.name": "Nhà vườn",
@@ -421,7 +421,7 @@
   "market.soonPrompt": "🔒 Sạp này mở ở thế giới sau",
   "market.stallOf": "Sạp {food}",
   "market.greet.0": "Hàng mới về sáng nay, ghé coi nè!",
-  "market.greet.1": "{food} ở đây tươi nhất chợ đó nha.",
+  "market.greet.1": "{food} ở đây hàng chuẩn nhất chợ đó nha.",
   "market.greet.2": "Làm bánh hả? Lấy {food} ở đây là chuẩn bài.",
   "market.greet.3": "Mua nhiều bớt cho, khỏi lo!",
   "market.greet.4": "Trời đẹp ha! Ghé chơi chút đi.",
@@ -429,5 +429,10 @@
   "garden.water": "{key} Tưới cây · còn {left}",
   "garden.watered": "Tưới xong! Cây sẽ lớn nhanh hơn.",
   "ach.market_quiz.name": "Rành chợ",
-  "ach.market_quiz.desc": "Trả lời đúng 10 câu đố ở chợ."
+  "ach.market_quiz.desc": "Trả lời đúng 10 câu đố ở chợ.",
+  "market.leaveQ": "Rời chợ về tiệm nha?",
+  "market.stay": "Ở lại dạo tiếp",
+  "market.leave": "Về tiệm",
+  "menu.muted": "🔇 Đã tắt tiếng (M để bật lại)",
+  "menu.unmuted": "🔊 Đã bật tiếng"
 }

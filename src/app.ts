@@ -29,6 +29,7 @@ const STEP = 1 / 60;
 export class App implements MenuHost {
   input = new Input();
   settings: GameSettings = defaultSettings();
+  private muted = false;
   private noticeEl: HTMLElement;
   private noticeTimer = 0;
   private deviceSig = '';
@@ -76,6 +77,13 @@ export class App implements MenuHost {
     // attract-mode kitchen behind the title
     this.game = new Game(LEVELS[this.levelId], { seed: 1 });
     this.view.build(this.game);
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'KeyM' || e.repeat || this.input.capture || this.input.padCapture) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      this.muted = !this.muted;
+      this.applySettings();
+      this.notify(t(this.muted ? 'menu.muted' : 'menu.unmuted'));
+    });
     window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
     window.addEventListener('keydown', () => audio.unlock(), { once: true });
     this.story = new StoryView(this.ui, this.input);
@@ -137,7 +145,7 @@ export class App implements MenuHost {
     const s = this.settings;
     this.input.settings = s.input;
     document.documentElement.style.setProperty('--ui-scale', String(s.textScale));
-    audio.setVolumes(s.music, s.sfx);
+    audio.setVolumes(this.muted ? 0 : s.music, this.muted ? 0 : s.sfx);
     this.view.screenShake = s.shake;
     this.save.saveSettings(s);
   }
@@ -211,10 +219,21 @@ export class App implements MenuHost {
     this.screen('market', () => {
       this.market?.refresh(this.marketState());
       const p = new Panel(this.ui, 'ghost', '', []);
-      p.onBack = () => this.leaveMarket();
+      p.onBack = () => this.askLeaveMarket();
       this.marketGhost = p;
       return p;
     });
+  }
+
+  /** Esc in the market asks first, so closing a chat with one Esc too many doesn't dump you on the title. */
+  private askLeaveMarket() {
+    const stay = () => this.setPanel(this.marketGhost);
+    const p = new Panel(this.ui, 'vendor-talk', `<div class="vt-line">${t('market.leaveQ')}</div>`, [
+      { label: t('market.stay'), action: stay },
+      { label: t('market.leave'), action: () => this.leaveMarket() },
+    ]);
+    p.onBack = stay;
+    this.swapMarketPanel(p);
   }
 
   private leaveMarket() {
