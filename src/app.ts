@@ -98,6 +98,15 @@ export class App implements MenuHost {
       this.applySettings();
       this.notify(t(this.muted ? 'menu.muted' : 'menu.unmuted'));
     });
+    // tab hidden / screen locked / app switched: silence everything, and pause a solo match
+    const onHide = () => {
+      if (document.hidden) {
+        void audio.ctx?.suspend();
+        if ((this.mode === 'play' || this.mode === 'countdown') && !this.net && !this.bot) this.showPause();
+      } else if (audio.ctx?.state === 'suspended') void audio.ctx.resume();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', () => void audio.ctx?.suspend());
     // ask the browser not to evict the save when the disk fills up (no prompt in most browsers)
     void navigator.storage?.persist?.().catch(() => false);
     window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
