@@ -762,7 +762,7 @@ export class App implements MenuHost {
     peer.onClose = () => {
       if (this.net !== peer) return;
       this.net = null;
-      this.notify(t('net.lost'), 'bad');
+      this.notify(`${t('net.lost')} (${peer.diag()})`, 'bad');
       audio.stopMusic();
       this.showTitle();
     };

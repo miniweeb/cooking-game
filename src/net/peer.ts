@@ -77,7 +77,10 @@ export class Peer {
 
   private bind(ch: RTCDataChannel) {
     this.ch = ch;
-    ch.onopen = () => this.onOpen();
+    ch.onopen = () => {
+      this.everOpen = true;
+      this.onOpen();
+    };
     ch.onclose = () => this.fireClose();
     ch.onmessage = (e) => {
       try {
@@ -126,6 +129,18 @@ export class Peer {
     if (d.type !== 'answer') throw new WrongCode('offer');
     await this.pc.setRemoteDescription(d);
   }
+
+  /** Short tech note for the "lost" toast, so a failed cross-network try can be diagnosed. */
+  diag(): string {
+    const kinds = (sdp?: string) => {
+      const out = new Set<string>();
+      for (const m of (sdp ?? '').matchAll(/a=candidate:\S+ 1 (\w+) \d+ (\S+) \d+ typ (\w+)/g))
+        out.add(m[3] + (m[2].endsWith('.local') ? '-mdns' : m[2].includes(':') ? '-v6' : '-v4') + (m[1].toLowerCase() === 'tcp' ? '-tcp' : ''));
+      return [...out].join(',') || 'none';
+    };
+    return `${this.everOpen ? 'drop' : this.pc.iceConnectionState} | me ${kinds(this.pc.localDescription?.sdp)} | them ${kinds(this.pc.remoteDescription?.sdp)}`;
+  }
+  private everOpen = false;
 
   send(m: NetMsg): void {
     if (this.ch?.readyState === 'open') this.ch.send(JSON.stringify(m));
