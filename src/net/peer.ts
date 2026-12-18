@@ -4,7 +4,16 @@
 // browser its own public address; game data flows directly between the two browsers.
 
 const ICE: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
-const PREFIX = 'MAY1.';
+// the prefix says which code it is, so players can tell them apart at a glance
+const PREFIX = { offer: 'PHONG-', answer: 'TRALOI-' } as const;
+const OLD = 'MAY1.';
+
+/** Thrown when a code is valid but the wrong kind for this step. */
+export class WrongCode extends Error {
+  constructor(readonly got: 'offer' | 'answer') {
+    super('wrong code');
+  }
+}
 
 export type NetMsg =
   | { t: 'hello'; v: string; name: string }
@@ -20,13 +29,14 @@ async function pack(desc: RTCSessionDescriptionInit): Promise<string> {
   const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
   let bin = '';
   for (const b of bytes) bin += String.fromCharCode(b);
-  return PREFIX + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return PREFIX[desc.type as 'offer' | 'answer'] + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 async function unpack(code: string): Promise<RTCSessionDescriptionInit> {
   const clean = code.trim().replace(/\s+/g, '');
-  if (!clean.startsWith(PREFIX)) throw new Error('bad code');
-  const b64 = clean.slice(PREFIX.length).replace(/-/g, '+').replace(/_/g, '/');
+  const pre = [PREFIX.offer, PREFIX.answer, OLD].find((p) => clean.startsWith(p));
+  if (!pre) throw new Error('bad code');
+  const b64 = clean.slice(pre.length).replace(/-/g, '+').replace(/_/g, '/');
   const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
@@ -96,7 +106,9 @@ export class Peer {
 
   /** Guest: read the host's code, return the reply code. */
   async acceptOffer(code: string): Promise<string> {
-    await this.pc.setRemoteDescription(await unpack(code));
+    const d = await unpack(code);
+    if (d.type !== 'offer') throw new WrongCode('answer');
+    await this.pc.setRemoteDescription(d);
     await this.pc.setLocalDescription(await this.pc.createAnswer());
     return this.gathered();
   }
@@ -104,7 +116,7 @@ export class Peer {
   /** Host step 2: read the friend's reply; the channel opens shortly after. */
   async acceptAnswer(code: string): Promise<void> {
     const d = await unpack(code);
-    if (d.type !== 'answer') throw new Error('bad code');
+    if (d.type !== 'answer') throw new WrongCode('offer');
     await this.pc.setRemoteDescription(d);
   }
 

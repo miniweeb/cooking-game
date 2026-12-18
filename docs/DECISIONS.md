@@ -60,3 +60,4 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Host picks among the host's unlocked days. Guest gets coins/stats/achievements; stars and unlocks only count on days already open for the guest (no skipping the story). No story scenes or pause online; a content hash (levels + foods) must match or the room closes with "reload the page".
 - Save safety: navigator.storage.persist(); one-line save code (MAYSAVE. + base64 of the export) to copy/paste between devices; a reminder every 10 new stars since the last backup.
 - Hidden tab / locked screen: AudioContext suspended (resumed on return) and a solo match auto-pauses; online matches keep running (the other player is still there).
+- Codes are labelled by kind: PHONG-… (room/offer) and TRALOI-… (reply/answer); pasting the wrong kind explains which code goes where. Old MAY1. codes still parse.

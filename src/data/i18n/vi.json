@@ -439,11 +439,11 @@
   "net.host": "Tạo phòng",
   "net.join": "Vào phòng",
   "net.making": "Đang tạo mã…",
-  "net.hostStep": "1. Gửi mã này cho bạn. 2. Dán mã trả lời của bạn vào ô dưới rồi bấm Kết nối.",
-  "net.pasteReply": "Dán mã trả lời của bạn vào đây",
-  "net.joinStep": "Dán mã phòng bạn gửi vào ô dưới rồi bấm Kết nối.",
-  "net.pasteHost": "Dán mã phòng vào đây",
-  "net.replyStep": "Gửi mã trả lời này lại cho chủ phòng, rồi chờ chút.",
+  "net.hostStep": "1. Gửi mã phòng (PHONG-…) bên dưới cho bạn kia. 2. Họ bấm Vào phòng, dán mã, rồi gửi lại mã TRALOI-…. 3. Dán mã đó vào ô vàng rồi bấm Kết nối.",
+  "net.pasteReply": "Dán mã TRALOI-… của bạn kia vào đây",
+  "net.joinStep": "Dán mã phòng (PHONG-…) chủ phòng gửi vào ô dưới rồi bấm Kết nối.",
+  "net.pasteHost": "Dán mã PHONG-… vào đây",
+  "net.replyStep": "Gửi mã trả lời (TRALOI-…) này lại cho chủ phòng, rồi chờ chút.",
   "net.copy": "Sao chép mã",
   "net.copied": "Đã sao chép mã",
   "net.connect": "Kết nối",
@@ -460,5 +460,7 @@
   "slot.codeFail": "Không chép được, thử Xuất file nha",
   "slot.pasteCode": "Dán mã save",
   "slot.pasteHint": "Dán mã save (bắt đầu bằng MAYSAVE.) vào ô dưới. Hồ sơ {n} sẽ bị thay thế.",
-  "slot.backupTip": "Mẹo: save chỉ nằm trong trình duyệt này. Vào Hồ sơ → Sao chép mã save để cất giữ."
+  "slot.backupTip": "Mẹo: save chỉ nằm trong trình duyệt này. Vào Hồ sơ → Sao chép mã save để cất giữ.",
+  "net.gotRoomCode": "Đây là mã PHÒNG (PHONG-…). Gửi nó cho bạn kia, rồi dán mã TRALOI-… họ gửi lại vào đây.",
+  "net.gotReplyCode": "Đây là mã TRẢ LỜI. Ô này cần mã PHONG-… do chủ phòng gửi."
 }

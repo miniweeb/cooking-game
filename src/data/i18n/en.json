@@ -439,11 +439,11 @@
   "net.host": "Host a room",
   "net.join": "Join a room",
   "net.making": "Making your code…",
-  "net.hostStep": "1. Send this code to your friend. 2. Paste their reply code below and press Connect.",
-  "net.pasteReply": "Paste your friend's reply code here",
-  "net.joinStep": "Paste the room code your friend sent, then press Connect.",
-  "net.pasteHost": "Paste the room code here",
-  "net.replyStep": "Send this reply code back to the host, then wait a moment.",
+  "net.hostStep": "1. Send the room code (PHONG-…) below to your friend. 2. They press Join, paste it and send back a TRALOI-… code. 3. Paste that into the yellow box and press Connect.",
+  "net.pasteReply": "Paste your friend's TRALOI-… code here",
+  "net.joinStep": "Paste the host's room code (PHONG-…) below, then press Connect.",
+  "net.pasteHost": "Paste the PHONG-… code here",
+  "net.replyStep": "Send this reply code (TRALOI-…) back to the host, then wait a moment.",
   "net.copy": "Copy code",
   "net.copied": "Code copied",
   "net.connect": "Connect",
@@ -460,5 +460,7 @@
   "slot.codeFail": "Couldn't copy, try Export file",
   "slot.pasteCode": "Paste save code",
   "slot.pasteHint": "Paste a save code (starts with MAYSAVE.) below. Profile {n} will be replaced.",
-  "slot.backupTip": "Tip: your save lives only in this browser. Profile → Copy save code to keep a backup."
+  "slot.backupTip": "Tip: your save lives only in this browser. Profile → Copy save code to keep a backup.",
+  "net.gotRoomCode": "That's a ROOM code (PHONG-…). Send it to your friend, then paste the TRALOI-… code they send back here.",
+  "net.gotReplyCode": "That's a REPLY code. This box needs the host's PHONG-… code."
 }

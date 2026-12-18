@@ -5,7 +5,7 @@ import { Input } from './core/input';
 import { LEVELS, levelIds } from './game/levels';
 import { Game, type Snapshot } from './game/sim';
 import { Bot } from './game/bot';
-import { Peer, contentVersion, type NetMsg } from './net/peer';
+import { Peer, WrongCode, contentVersion, type NetMsg } from './net/peer';
 import { FOODS } from './game/data';
 import { labLevel } from './game/lab';
 import { RECIPES } from './game/data';
@@ -766,7 +766,7 @@ export class App implements MenuHost {
       this.codePanel(t('net.host'), t('net.hostStep'), offer, t('net.pasteReply'), (code) => {
         peer.acceptAnswer(code).then(
           () => this.codePanel(t('net.host'), t('net.connecting'), null, null, null),
-          () => this.notify(t('net.badCode'), 'bad'),
+          (e) => this.notify(t(e instanceof WrongCode ? 'net.gotRoomCode' : 'net.badCode'), 'bad'),
         );
       });
     } catch {
@@ -781,7 +781,7 @@ export class App implements MenuHost {
     this.codePanel(t('net.join'), t('net.joinStep'), null, t('net.pasteHost'), (code) => {
       peer.acceptOffer(code).then(
         (reply) => this.net === peer && this.codePanel(t('net.join'), t('net.replyStep'), reply, null, null),
-        () => this.notify(t('net.badCode'), 'bad'),
+        (e) => this.notify(t(e instanceof WrongCode ? 'net.gotReplyCode' : 'net.badCode'), 'bad'),
       );
     });
   }

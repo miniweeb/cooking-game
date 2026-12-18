@@ -30,11 +30,14 @@ const prep = async (p, name, l2) => {
 await prep(A, 'Host', true); await prep(B, 'Guest', false);
 await A.click('text=Chơi online'); await A.click('text=Tạo phòng');
 const offer = await codeOf(A);
-console.log('offer length', offer.length);
+console.log('offer', offer.slice(0, 7), offer.length);
+// the classic mistake: pasting your own room code where the reply goes
+await A.fill('textarea.paste', offer); await A.click('button:has-text("Kết nối")'); await A.waitForTimeout(800);
+console.log('wrong-paste notice:', await A.evaluate(() => document.querySelector('.notice')?.textContent));
 await B.click('text=Chơi online'); await B.click('text=Vào phòng');
 await B.fill('textarea.paste', offer); await B.click('button:has-text("Kết nối")');
 const reply = await codeOf(B);
-console.log('reply length', reply.length);
+console.log('reply', reply.slice(0, 7), reply.length);
 await A.fill('textarea.paste', reply); await A.click('button:has-text("Kết nối")');
 await A.waitForTimeout(3000);
 console.log('host mode', await A.evaluate(() => window.__app.mode), '| guest text', (await B.textContent('.panel'))?.slice(0, 60));
