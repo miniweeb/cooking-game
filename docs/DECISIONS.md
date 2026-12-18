@@ -66,3 +66,4 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Mã chỉ còn: ICE ufrag/pwd, vân tay DTLS sha-256 (32 byte nhị phân), vai setup, tối đa 3 ứng viên UDP (ưu tiên IP công khai). Máy kia dựng lại SDP datachannel từ khuôn. ~95–130 ký tự thay vì ~550. SDP lạ thì tự lùi về dạng nén đầy đủ cũ; mã cũ vẫn đọc được.
 - Tạo phòng tự sao chép link `…#join=PHONG-…`. Mở link là tự vào phòng và tự sao chép mã TRALOI-; hash bị xóa khỏi thanh địa chỉ. Ô dán cũng nhận cả link.
 - Sửa: mã gọn đã bỏ sót ứng viên IPv6 (mạng di động VN hay dùng) → mất kết nối giữa 2 mạng. Giờ giữ IPv6, tối đa 6 ứng viên; thêm STUN dự phòng; 'disconnected' chờ 8 giây mới báo mất kết nối.
+- Trước khi kênh mở, 'disconnected' không còn cắt kết nối (ICE tự thử lại đến khi 'failed'); khi đang chơi chờ 15 giây.

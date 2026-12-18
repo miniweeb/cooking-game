@@ -67,7 +67,8 @@ export class Peer {
       clearTimeout(this.dropTimer);
       if (s === 'failed' || s === 'closed') this.fireClose();
       // 'disconnected' is often a short blip (Wi-Fi hiccup): give it time to recover.
-      else if (s === 'disconnected') this.dropTimer = setTimeout(() => this.fireClose(), 8000);
+      // Before the channel opens ICE keeps retrying on its own until 'failed', so don't cut it short.
+      else if (s === 'disconnected' && this.everOpen) this.dropTimer = setTimeout(() => this.fireClose(), 15000);
     };
   }
 
