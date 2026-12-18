@@ -80,3 +80,8 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Save v5: kỷ lục 1-5 cũ chuyển sang 1-4, nên người đã mở hết tháng 1 vẫn mở.
 - Chữ trên UI: Thế giới → Tháng, Ngày → Tuần; tên 6 tháng theo STORY.md.
 - Thoại tháng 1 vẫn là bản cũ, sẽ viết lại ở bước 3.
+
+## Thoại tháng 1 (cốt truyện v2)
+- Viết lại w1.json: mở đầu ở văn phòng lúc 3 giờ sáng (nền "office" mới), về quê gặp bà + Bột + Khôi, tờ "Những điều bà chưa làm".
+- 1-2: bà dạy bánh trứng muối; 1-3: bà cất đường trong tủ lạnh (dấu hiệu bệnh, viết nhẹ, không đùa về bệnh); 1-4: đám giỗ bác Tư.
+- Kết tháng: làm bánh bông lan cho ông, gạch điều ước số 1.

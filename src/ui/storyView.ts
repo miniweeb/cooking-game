@@ -32,6 +32,15 @@ function backdrop(bg: string): string {
       <path d="M0 0 Q300 260 120 600 L0 600Z" fill="#2b2222" opacity=".6"/><path d="M700 0 Q820 200 760 420 Q900 260 980 0Z" fill="#2b2222" opacity=".45"/>
       ${[0, 1, 2, 3].map((i) => `<circle cx="${500 + i * 160}" cy="${200 - i * 30}" r="${70 + i * 10}" fill="#9a8f8f" opacity=".25"/>`).join('')}
       ${interior(0.55)}`;
+  if (bg === 'office')
+    // 3 a.m. at the desk: dark room, monitor glow, city lights through the window
+    return `<rect width="1600" height="900" fill="#1c1f2e"/><rect y="620" width="1600" height="280" fill="#151724"/>
+      ${win(1180, '#0f1424')}${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${1200 + i * 32}" y="${200 - (i % 3) * 30}" width="18" height="${60 + (i % 3) * 30}" fill="#2a3150"/><rect x="${1204 + i * 32}" y="${210 - (i % 3) * 30}" width="4" height="4" fill="#ffd166"/>`).join('')}
+      <circle cx="600" cy="470" r="360" fill="#8ecae6" opacity=".08"/>
+      <rect x="420" y="330" width="360" height="230" rx="14" fill="#2b2d42" stroke="#0d0f1a" stroke-width="10"/><rect x="438" y="348" width="324" height="194" rx="6" fill="#bde0fe" opacity=".85"/>
+      ${[0, 1, 2, 3, 4].map((i) => `<rect x="462" y="${372 + i * 32}" width="${260 - (i % 2) * 90}" height="12" rx="6" fill="#5c6b8a" opacity=".6"/>`).join('')}
+      <rect x="580" y="560" width="40" height="60" fill="#0d0f1a"/><rect x="320" y="620" width="620" height="22" rx="8" fill="#3a2e39"/>
+      <rect x="840" y="540" width="70" height="80" rx="10" fill="#e9c46a" transform="rotate(-6 875 580)"/><rect x="850" y="552" width="50" height="40" rx="6" fill="#f4a261" transform="rotate(-6 875 580)"/>`;
   if (bg === 'night')
     return `<rect width="1600" height="900" fill="#2b2d52"/><rect y="600" width="1600" height="300" fill="#22223b"/>
       ${win(1180, '#1b1f3b')}<circle cx="1330" cy="140" r="34" fill="#fff3b0"/>

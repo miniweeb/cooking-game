@@ -21,10 +21,12 @@ describe('story data', () => {
       }
     }
   });
-  it('world 1 has opening, closing and a twist line', () => {
+  it('month 1 has opening, wish list and closing', () => {
     expect(scenesBefore('1-1')).toContain('w1-open');
     expect(scenesAfter('1-4')).toEqual(['w1-close']);
     expect(scenesAfter('1-3')).toEqual([]);
-    expect(SCENES['w1-close'].lines.some((l) => l.vi.includes('Đừng tin người ở lại'))).toBe(true);
+    // month 1 introduces the wish list and closes with wish #1 crossed out
+    expect(SCENES['1-1-pre'].lines.some((l) => l.vi.includes('Những điều bà chưa làm'))).toBe(true);
+    expect(SCENES['w1-close'].lines.some((l) => l.vi.includes('gạch ngang'))).toBe(true);
   });
 });
