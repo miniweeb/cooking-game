@@ -41,7 +41,7 @@ export const coinsFor = (r: RunResult): number => (r.stars > 0 ? Math.round(r.sc
 export function statValue(slot: SlotData, stat: string): number {
   if (stat === 'stars') return Object.values(slot.levels).reduce((a, l) => a + l.stars, 0);
   if (stat === 'threeStars') return Object.values(slot.levels).filter((l) => l.stars >= 3).length;
-  if (stat === 'world1') return (slot.levels['1-5']?.stars ?? 0) > 0 ? 1 : 0;
+  if (stat === 'world1') return (slot.levels['1-4']?.stars ?? 0) > 0 ? 1 : 0;
   return slot.stats[stat] ?? 0;
 }
 

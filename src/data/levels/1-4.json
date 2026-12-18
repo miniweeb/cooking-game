@@ -2,27 +2,42 @@
   "id": "1-4",
   "world": 1,
   "index": 4,
-  "duration": 240,
+  "duration": 270,
   "layout": [
-    "###FEKS#CCB###",
-    "#............#",
-    "U....#OO#....W",
-    "#....#..#....W",
-    "v....M..M....R",
-    "#............#",
-    "b.1...G...2..P",
-    "##############"
+    "##FEKSB#CC#C#U#",
+    "#.............#",
+    "v...#MM#OOO#..W",
+    "#.............W",
+    "b.............R",
+    "#.............#",
+    "G.1........2..P",
+    "###############"
   ],
   "items": [
     {
-      "x": 5,
-      "y": 3,
+      "x": 4,
+      "y": 2,
       "type": "tin"
     },
     {
-      "x": 8,
-      "y": 3,
+      "x": 7,
+      "y": 2,
       "type": "tin"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "type": "tray"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "type": "tray"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "type": "piping"
     },
     {
       "x": 0,
@@ -40,28 +55,34 @@
       "x": 9,
       "y": 0,
       "food": "floss"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "food": "sprinkles"
     }
   ],
-  "plates": 2,
+  "plates": 4,
   "orders": {
     "pool": [
       "cream_cake",
       "strawberry_cake",
+      "cupcake",
       "salted_egg_sponge"
     ],
-    "first": 2,
+    "first": 3,
     "interval": [
-      20,
-      28
+      18,
+      26
     ],
     "maxActive": 4
   },
   "stars": [
-    80,
-    200,
-    320
+    85,
+    250,
+    400
   ],
   "mods": {
-    "burnMult": 0.8
+    "burnMult": 0.85
   }
 }

@@ -116,3 +116,12 @@ describe('save system', () => {
     expect(b.importSlot(0, 'MAYSAVE.!!!').ok).toBe(false);
   });
 });
+
+describe('v5 migration (4 levels per month)', () => {
+  it('moves the old 1-5 boss record onto 1-4', async () => {
+    const { migrateSlot } = await import('../src/core/save');
+    const s = migrateSlot({ v: 4, levels: { '1-4': { stars: 1, best: 10, plays: 1 }, '1-5': { stars: 3, best: 400, plays: 2 } } })!;
+    expect(s.levels['1-4']).toEqual({ stars: 3, best: 400, plays: 2 });
+    expect(s.levels['1-5']).toBeUndefined();
+  });
+});

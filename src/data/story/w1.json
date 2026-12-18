@@ -158,46 +158,6 @@
     "lines": [
       {
         "s": "narr",
-        "vi": "Ngày 4. Trên kệ chỉ còn hai cái đĩa.",
-        "en": "Day 4. Only two plates left on the shelf."
-      },
-      {
-        "s": "may",
-        "e": "shock",
-        "vi": "Đĩa đâu hết rồi?",
-        "en": "Where did all the plates go?"
-      },
-      {
-        "s": "khoi",
-        "e": "tired",
-        "vi": "Bể ba cái hôm qua. Hai cái Bột tha xuống gầm tủ. Rửa liên tục mới kịp.",
-        "en": "Three broke yesterday. Bột dragged two under the cabinet. We'll have to keep washing."
-      },
-      {
-        "s": "bach",
-        "e": "neutral",
-        "vi": "Con mèo vẫn còn à. Nó mập hơn hồi trước.",
-        "en": "The cat's still here. She's gotten fatter."
-      },
-      {
-        "s": "may",
-        "e": "shock",
-        "vi": "Hồi trước là hồi nào?",
-        "en": "\"Before\" when?"
-      },
-      {
-        "s": "bach",
-        "e": "neutral",
-        "vi": "Tôi phải về rồi. Năm giờ.",
-        "en": "I have to go. It's five o'clock."
-      }
-    ]
-  },
-  "1-5-pre": {
-    "bg": "shop",
-    "lines": [
-      {
-        "s": "narr",
         "vi": "Ngày 5. Hàng xóm nghe tin tiệm mở lại, xếp hàng ra tới đầu hẻm.",
         "en": "Day 5. Word got out. The line reaches the end of the alley."
       },

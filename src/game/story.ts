@@ -12,6 +12,8 @@ export interface Scene {
   lines: StoryLine[];
 }
 
+import { LEVELS_PER_WORLD } from './levels';
+
 const files = import.meta.glob('../data/story/*.json', { eager: true, import: 'default' }) as Record<string, Record<string, Scene>>;
 export const SCENES: Record<string, Scene> = Object.assign({}, ...Object.values(files));
 
@@ -27,13 +29,13 @@ export function scenesBefore(levelId: string): string[] {
 /** Scenes after clearing a level (world closing after its boss). */
 export function scenesAfter(levelId: string): string[] {
   const [w, i] = levelId.split('-');
-  return i === '5' && SCENES[`w${w}-close`] ? [`w${w}-close`] : [];
+  return Number(i) === LEVELS_PER_WORLD && SCENES[`w${w}-close`] ? [`w${w}-close`] : [];
 }
 
 /** All scenes of a world in story order (for "replay story"). */
 export function worldScenes(world: number): string[] {
   const ids = [`w${world}-open`];
-  for (let i = 1; i <= 5; i++) ids.push(`${world}-${i}-pre`);
+  for (let i = 1; i <= LEVELS_PER_WORLD; i++) ids.push(`${world}-${i}-pre`);
   ids.push(`w${world}-close`);
   return ids.filter((id) => SCENES[id]);
 }

@@ -35,8 +35,8 @@ export interface MenuHost {
   onSkinsChanged(): void;
 }
 
-export const WORLDS = 6;
-export const LEVELS_PER_WORLD = 5;
+export { WORLDS, LEVELS_PER_WORLD } from '../game/levels';
+import { LEVELS_PER_WORLD, WORLDS } from '../game/levels';
 
 const actLabel = (a: Action) => t(['up', 'down', 'left', 'right'].includes(a) ? `act.${a}` : `ctl.${a}`);
 

@@ -1,7 +1,7 @@
 // Save system: 3 slots in localStorage, versioned with migrations, export/import,
 // and corruption handling that never crashes the game.
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const SLOT_COUNT = 3;
 const SAVE_CODE = 'MAYSAVE.';
 const KEY = 'cloud9.save';
@@ -114,6 +114,13 @@ const MIGRATIONS: Record<number, (s: AnyObj) => AnyObj> = {
   2: (s) => ({ ...s, v: 3 }),
   // v3 -> v4: garden gets defaults in sanitizeSlot
   3: (s) => ({ ...s, v: 4 }),
+  // v4 -> v5: months have 4 levels; old boss 1-5 became the event level 1-4
+  4: (s) => {
+    const levels = { ...((s.levels ?? {}) as Record<string, LevelRecord>) };
+    if (levels['1-5']) levels['1-4'] = levels['1-5'];
+    delete levels['1-5'];
+    return { ...s, v: 5, levels };
+  },
 };
 
 export function migrateSlot(raw: unknown): SlotData | null {

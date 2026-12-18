@@ -73,3 +73,10 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Nút "👥 …" trong màn giới thiệu trước mỗi màn mở bảng chọn. Vy mở sau màn 1-4, Tèo sau 2-4 (theo STORY.md; sẽ chỉnh khi chia lại 6 tháng × 4 màn).
 - Online: chủ phòng chọn cho cả hai, gửi kèm lệnh bắt đầu.
 - Vy có model 3D (tóc đuôi ngựa lệch, kẹp vàng) và 4 bộ đồ trong shop.
+
+## 6 tháng × 4 màn
+- LEVELS_PER_WORLD = 4 (src/game/levels.ts). Màn 4 của tháng là màn sự kiện (biểu tượng vương miện).
+- Tháng 1: bỏ màn 1-4 cũ (trùng lặp), màn trùm 1-5 cũ thành 1-4.
+- Save v5: kỷ lục 1-5 cũ chuyển sang 1-4, nên người đã mở hết tháng 1 vẫn mở.
+- Chữ trên UI: Thế giới → Tháng, Ngày → Tuần; tên 6 tháng theo STORY.md.
+- Thoại tháng 1 vẫn là bản cũ, sẽ viết lại ở bước 3.
