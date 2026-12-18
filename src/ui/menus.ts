@@ -140,9 +140,23 @@ function slotActions(host: MenuHost, i: number, onBack: () => void): Panel {
       label: t('slot.export'),
       action: () => {
         downloadText(`cloud9-profile-${i + 1}.json`, host.save.exportSlot(i));
+        markBackup(host.save.totalStars(i));
         host.notify(t('slot.exported'), 'good');
       },
     });
+  if (s)
+    items.push({
+      label: t('slot.copyCode'),
+      action: () => {
+        const code = host.save.exportCode(i);
+        navigator.clipboard?.writeText(code).then(
+          () => host.notify(t('slot.codeCopied'), 'good'),
+          () => host.notify(t('slot.codeFail'), 'bad'),
+        );
+        markBackup(host.save.totalStars(i));
+      },
+    });
+  items.push({ label: t('slot.pasteCode'), action: () => host.setPanel(pasteSave(host, i, back)) });
   items.push({
     label: t('slot.import'),
     action: () =>
@@ -158,6 +172,44 @@ function slotActions(host: MenuHost, i: number, onBack: () => void): Panel {
   const p = new Panel(host.ui, 'slots', `<h2>${t('menu.profile', { n: i + 1 })}</h2>`, items, { footer: navHint(host.input) });
   p.onBack = back;
   return p;
+}
+
+function pasteSave(host: MenuHost, i: number, back: () => void): Panel {
+  const p = new Panel(host.ui, 'net', `<h2>${t('slot.pasteCode')}</h2><p class="net-step">${t('slot.pasteHint', { n: i + 1 })}</p><textarea class="net-code paste" placeholder="MAYSAVE.…"></textarea>`, [
+    {
+      label: t('slot.import'),
+      cls: 'primary',
+      action: () => {
+        const r = host.save.importSlot(i, (p.el.querySelector('.paste') as HTMLTextAreaElement).value);
+        if (r.ok) host.notify(t('slot.imported'), 'good');
+        else host.notify(t(`slot.err.${r.error}`), 'bad');
+        if (r.ok) back();
+      },
+    },
+    { label: t('menu.back'), action: back },
+  ]);
+  p.onBack = back;
+  return p;
+}
+
+const BACKUP_KEY = 'cloud9-backup-stars';
+function markBackup(stars: number): void {
+  try {
+    localStorage.setItem(BACKUP_KEY, String(stars));
+  } catch {
+    /* storage off: nothing to remember */
+  }
+}
+/** Every 10 new stars since the last backup, a gentle reminder (the save lives only in this browser). */
+export function backupDue(stars: number): boolean {
+  try {
+    const last = Number(localStorage.getItem(BACKUP_KEY) ?? 0);
+    if (stars - last < 10) return false;
+    localStorage.setItem(BACKUP_KEY, String(stars));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function confirmDelete(host: MenuHost, i: number, back: () => void): Panel {

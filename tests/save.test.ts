@@ -102,4 +102,17 @@ describe('save system', () => {
     const got = s.loadSettings({ lang: 'vi', music: 0.5, sfx: 0.8 });
     expect(got).toEqual({ lang: 'en', music: 0.5, sfx: 0.8 });
   });
+  it('save code (one line of text) moves a profile to another browser, names with diacritics intact', () => {
+    const a = new SaveStore(new MemoryStorage());
+    a.current().name = 'Mây Bánh';
+    a.recordLevel('1-2', 200, 3);
+    const code = a.exportCode();
+    expect(code.startsWith('MAYSAVE.')).toBe(true);
+    expect(code).not.toMatch(/\s/);
+    const b = new SaveStore(new MemoryStorage());
+    expect(b.importSlot(2, `  ${code}\n`)).toEqual({ ok: true });
+    expect(b.slot(2)!.name).toBe('Mây Bánh');
+    expect(b.slot(2)!.levels['1-2'].stars).toBe(3);
+    expect(b.importSlot(0, 'MAYSAVE.!!!').ok).toBe(false);
+  });
 });

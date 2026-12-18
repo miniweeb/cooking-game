@@ -375,3 +375,10 @@ table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
 .btn.disabled { opacity: .5; }
 .mk-card.inline { position: static; width: auto; max-width: none; border: none; box-shadow: none; padding: 0; background: none; }
 .panel.vendor-talk.info { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
+
+/* online co-op: code exchange */
+.panel.net { max-width: 34em; }
+.net-note, .net-step { max-width: 30em; margin: .2em auto .8em; text-align: center; line-height: 1.35; }
+.net-code { display: block; width: 100%; height: 5.5em; margin: 0 0 .7em; padding: .5em .7em; border: 2px solid var(--ink); border-radius: .8em; font: 600 .8em/1.3 ui-monospace, monospace; word-break: break-all; resize: none; background: #fff; color: var(--ink); }
+.net-code.paste { background: #fffbe8; }
+.net-wait { text-align: center; margin: .4em 0 0; opacity: .8; }

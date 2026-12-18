@@ -53,3 +53,9 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Sharpness: min 1.5× render scale (supersampling on 1× screens) + ink-outline post pass (MSAA target + depth second-difference edges, one fullscreen draw). Market scene not outlined yet.
 - Font fix: import @fontsource weight files (400/700/800.css) which carry unicode-range per subset. The bare vietnamese-/latin- subset files have none, so the Latin face shadowed the Vietnamese one and ồ/ề/ầ/ờ/ừ lost their grave accent. Title tagline removed.
 - Feedback: no 'customer left' toast (the fading order card says it); bad toasts deep pink. Burn warning fires at 15% of the burn window (was 45%), burn bar shows from 10% (was 30%) and flashes in place instead of pulsing in size.
+
+## Online co-op (manual code exchange, no server)
+- WebRTC data channel; the two players swap one code each (SDP + all ICE candidates, deflate-raw + base64url, prefix MAY1.). Only a public STUN server is used to learn the public address; no game data leaves the two browsers. Strict NATs (some 4G/office networks) can fail — would need TURN (a paid relay), deliberately not added.
+- Host-authoritative, not lockstep: Math.sin/exp may differ in the last bits between browser engines, so two independent sims could drift. Host runs the Game, guest sends its input every frame (presses OR-ed until consumed), host sends ~30 snapshots/s with only the stations that changed plus all events since the last one (sounds, popups, run stats).
+- Host picks among the host's unlocked days. Guest gets coins/stats/achievements; stars and unlocks only count on days already open for the guest (no skipping the story). No story scenes or pause online; a content hash (levels + foods) must match or the room closes with "reload the page".
+- Save safety: navigator.storage.persist(); one-line save code (MAYSAVE. + base64 of the export) to copy/paste between devices; a reminder every 10 new stars since the last backup.

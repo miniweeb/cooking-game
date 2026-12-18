@@ -1,0 +1,133 @@
+// Peer-to-peer link for online co-op, with no server of our own: the two players swap one code each
+// (copy/paste over any chat app). Each code is a WebRTC session description with every ICE
+// candidate already gathered, deflated and base64url'd. A public STUN server only tells each
+// browser its own public address; game data flows directly between the two browsers.
+
+const ICE: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+const PREFIX = 'MAY1.';
+
+export type NetMsg =
+  | { t: 'hello'; v: string; name: string }
+  | { t: 'start'; level: string; seed: number }
+  | { t: 'in'; i: import('../game/types').PlayerInput }
+  | { t: 'snap'; s: import('../game/sim').Snapshot; ev: import('../game/types').GameEvent[] }
+  | { t: 'menu' }
+  | { t: 'bye' };
+
+async function pack(desc: RTCSessionDescriptionInit): Promise<string> {
+  const json = new TextEncoder().encode(JSON.stringify({ t: desc.type, s: desc.sdp }));
+  const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return PREFIX + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function unpack(code: string): Promise<RTCSessionDescriptionInit> {
+  const clean = code.trim().replace(/\s+/g, '');
+  if (!clean.startsWith(PREFIX)) throw new Error('bad code');
+  const b64 = clean.slice(PREFIX.length).replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const o = JSON.parse(await new Response(stream).text()) as { t: RTCSdpType; s: string };
+  if ((o.t !== 'offer' && o.t !== 'answer') || typeof o.s !== 'string') throw new Error('bad code');
+  return { type: o.t, sdp: o.s };
+}
+
+export class Peer {
+  readonly host: boolean;
+  private pc: RTCPeerConnection;
+  private ch: RTCDataChannel | null = null;
+  onMessage: (m: NetMsg) => void = () => {};
+  onOpen: () => void = () => {};
+  onClose: () => void = () => {};
+  private closed = false;
+
+  constructor(host: boolean) {
+    this.host = host;
+    this.pc = new RTCPeerConnection({ iceServers: ICE });
+    if (!host) this.pc.ondatachannel = (e) => this.bind(e.channel);
+    this.pc.onconnectionstatechange = () => {
+      const s = this.pc.connectionState;
+      if (s === 'failed' || s === 'closed' || s === 'disconnected') this.fireClose();
+    };
+  }
+
+  get open(): boolean {
+    return this.ch?.readyState === 'open';
+  }
+
+  private bind(ch: RTCDataChannel) {
+    this.ch = ch;
+    ch.onopen = () => this.onOpen();
+    ch.onclose = () => this.fireClose();
+    ch.onmessage = (e) => {
+      try {
+        this.onMessage(JSON.parse(String(e.data)) as NetMsg);
+      } catch {
+        /* ignore malformed packets */
+      }
+    };
+  }
+
+  private fireClose() {
+    if (this.closed) return;
+    this.closed = true;
+    this.onClose();
+  }
+
+  private async gathered(): Promise<string> {
+    if (this.pc.iceGatheringState !== 'complete')
+      await new Promise<void>((res) => {
+        const done = () => this.pc.iceGatheringState === 'complete' && res();
+        this.pc.addEventListener('icegatheringstatechange', done);
+        setTimeout(res, 4000); // good enough: host candidates are already in
+      });
+    return pack(this.pc.localDescription!);
+  }
+
+  /** Host step 1: the code to send to the friend. */
+  async createOffer(): Promise<string> {
+    this.bind(this.pc.createDataChannel('game', { ordered: true }));
+    await this.pc.setLocalDescription(await this.pc.createOffer());
+    return this.gathered();
+  }
+
+  /** Guest: read the host's code, return the reply code. */
+  async acceptOffer(code: string): Promise<string> {
+    await this.pc.setRemoteDescription(await unpack(code));
+    await this.pc.setLocalDescription(await this.pc.createAnswer());
+    return this.gathered();
+  }
+
+  /** Host step 2: read the friend's reply; the channel opens shortly after. */
+  async acceptAnswer(code: string): Promise<void> {
+    const d = await unpack(code);
+    if (d.type !== 'answer') throw new Error('bad code');
+    await this.pc.setRemoteDescription(d);
+  }
+
+  send(m: NetMsg): void {
+    if (this.ch?.readyState === 'open') this.ch.send(JSON.stringify(m));
+  }
+
+  close(): void {
+    this.send({ t: 'bye' });
+    this.closed = true;
+    try {
+      this.ch?.close();
+      this.pc.close();
+    } catch {
+      /* already closed */
+    }
+  }
+}
+
+/** Same game data on both sides? (Different builds would mean different kitchens and recipes.) */
+export function contentVersion(parts: unknown[]): string {
+  const s = JSON.stringify(parts);
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}

@@ -71,6 +71,23 @@ export interface GameOptions {
   practice?: string;
 }
 
+export interface Snapshot {
+  chefs: Chef[];
+  stations: Station[];
+  floorItems: FloorItem[];
+  projectiles: Projectile[];
+  orders: Order[];
+  control: number[];
+  score: number;
+  combo: number;
+  delivered: number;
+  failed: number;
+  tipsTotal: number;
+  time: number;
+  timeLeft: number;
+  ended: boolean;
+}
+
 export class Game {
   readonly level: LevelData;
   readonly practice: string | null;
@@ -196,6 +213,64 @@ export class Game {
         }
       }
     return best;
+  }
+
+  // ------------------------------------------------------------ online (host-authoritative)
+  /**
+   * Plain-data copy of everything that changes during play. Stations are sent only when they
+   * differ from `prev` (pass the same map each call): a kitchen barely changes between snapshots.
+   */
+  snapshot(prev: Map<number, string>): Snapshot {
+    const stations: Station[] = [];
+    for (const st of this.stations) {
+      const j = JSON.stringify(st);
+      if (prev.get(st.id) !== j) {
+        prev.set(st.id, j);
+        stations.push(st);
+      }
+    }
+    return {
+      chefs: this.chefs,
+      stations,
+      floorItems: this.floorItems,
+      projectiles: this.projectiles,
+      orders: this.orders,
+      control: this.control,
+      score: this.score,
+      combo: this.combo,
+      delivered: this.delivered,
+      failed: this.failed,
+      tipsTotal: this.tipsTotal,
+      time: this.time,
+      timeLeft: this.timeLeft,
+      ended: this.ended,
+    };
+  }
+
+  /** Guest side: take the host's state. Station objects are updated in place (the grid points at them). */
+  applySnapshot(s: Snapshot): void {
+    for (const st of s.stations) Object.assign(this.stations[st.id], st);
+    s.chefs.forEach((c, i) => {
+      const mine = this.chefs[i];
+      if (!mine) return;
+      // keep the last position as the interpolation start so movement stays smooth between snapshots
+      const px = mine.x;
+      const py = mine.y;
+      const pface = mine.face;
+      Object.assign(mine, c, { px, py, pface });
+    });
+    this.floorItems = s.floorItems;
+    this.projectiles = s.projectiles;
+    this.orders = s.orders;
+    this.control = s.control;
+    this.score = s.score;
+    this.combo = s.combo;
+    this.delivered = s.delivered;
+    this.failed = s.failed;
+    this.tipsTotal = s.tipsTotal;
+    this.time = s.time;
+    this.timeLeft = s.timeLeft;
+    this.ended = s.ended;
   }
 
   makeItem(type: ItemType, food?: string): Item {

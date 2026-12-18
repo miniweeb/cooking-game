@@ -3,11 +3,13 @@ import { audio } from './audio/audio';
 import { getLang, onLangChange, setLang, t } from './core/i18n';
 import { Input } from './core/input';
 import { LEVELS, levelIds } from './game/levels';
-import { Game } from './game/sim';
+import { Game, type Snapshot } from './game/sim';
 import { Bot } from './game/bot';
+import { Peer, contentVersion, type NetMsg } from './net/peer';
+import { FOODS } from './game/data';
 import { labLevel } from './game/lab';
 import { RECIPES } from './game/data';
-import type { GameEvent, PlayerInput } from './game/types';
+import { emptyInput, type GameEvent, type PlayerInput } from './game/types';
 import { SceneView } from './render/scene';
 import { Hud } from './ui/hud';
 import { SaveStore } from './core/save';
@@ -21,7 +23,7 @@ import { PLANTS, PLOT_PRICES, QUIZ_REWARD, STALLS, answerQuiz, quizDone, quizFor
 import { defaultSettings, sanitizeSettings, type GameSettings } from './core/settings';
 import { StoryView } from './ui/storyView';
 import { scenesAfter, scenesBefore, worldScenes } from './game/story';
-import { CHARACTERS, isUnlocked, achievementsMenu, levelSelect, lobbyMenu, nameMenu, partySummary, shopMenu, settingsMenu, slotsMenu, type MenuHost } from './ui/menus';
+import { CHARACTERS, backupDue, isUnlocked, achievementsMenu, levelSelect, lobbyMenu, nameMenu, partySummary, shopMenu, settingsMenu, slotsMenu, type MenuHost } from './ui/menus';
 
 type Mode = 'title' | 'menu' | 'brief' | 'countdown' | 'play' | 'pause' | 'result' | 'market';
 const STEP = 1 / 60;
@@ -44,7 +46,19 @@ export class App implements MenuHost {
   private game: Game | null = null;
   private levelId = levelIds()[0];
   get players(): number {
-    return this.settings.party.players;
+    return this.net ? 2 : this.settings.party.players;
+  }
+  // ---- online co-op (host runs the match; guest sends input, draws the host's snapshots)
+  private net: Peer | null = null;
+  private netSnapPrev = new Map<number, string>();
+  private netEvents: GameEvent[] = [];
+  private netSnapTimer = 0;
+  private netSnapAge = 0;
+  private netSentEnd = false;
+  private guestIn: PlayerInput | null = null;
+  private pendingSnaps: { s: Snapshot; ev: GameEvent[] }[] = [];
+  private get isGuest(): boolean {
+    return !!this.net && !this.net.host;
   }
   private mode: Mode = 'title';
   private panel: Panel | null = null;
@@ -84,6 +98,8 @@ export class App implements MenuHost {
       this.applySettings();
       this.notify(t(this.muted ? 'menu.muted' : 'menu.unmuted'));
     });
+    // ask the browser not to evict the save when the disk fills up (no prompt in most browsers)
+    void navigator.storage?.persist?.().catch(() => false);
     window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
     window.addEventListener('keydown', () => audio.unlock(), { once: true });
     this.story = new StoryView(this.ui, this.input);
@@ -152,6 +168,7 @@ export class App implements MenuHost {
 
   startLevel(id: string): void {
     this.levelId = id;
+    if (this.net?.host) return this.netStart();
     this.playStory(scenesBefore(id), () => this.startBrief());
   }
 
@@ -461,6 +478,7 @@ export class App implements MenuHost {
             value: () => partySummary(this.settings.party),
             action: () => this.showLobby(),
           },
+          { label: t('net.online'), action: () => this.showOnline() },
           { label: `${t('menu.profile', { n: this.save.active + 1 })}${this.save.slot()?.name ? ` · ${this.save.slot()!.name}` : ''}`, action: () => this.showSlots() },
           { html: () => miniHtml('basket', t('menu.market')), cls: 'mini', action: () => this.showMarket() },
           { html: () => miniHtml('shirt', t('menu.shop')), cls: 'mini', action: () => this.screen('menu', (f) => shopMenu(this, 0, () => this.showTitle(), f)) },
@@ -507,16 +525,22 @@ export class App implements MenuHost {
     });
   }
 
-  private newGame(practice?: string) {
+  private newGame(practice?: string, seed = (Math.random() * 1e9) | 0) {
     const party = this.settings.party;
-    const players = party.players;
-    this.input.seats = players === 1 ? [] : party.devices.slice(0, players).map((d) => [d]);
+    const players = this.players;
+    // online: this machine is one player, on whatever device it uses
+    this.input.seats = players === 1 || this.net ? [] : party.devices.slice(0, players).map((d) => [d]);
     this.game = new Game(LEVELS[this.levelId], {
-      seed: (Math.random() * 1e9) | 0,
+      seed,
       players,
       chefs: players === 1 ? party.soloChefs : players,
       practice,
     });
+    this.netSnapPrev.clear();
+    this.netEvents = [];
+    this.pendingSnaps = [];
+    this.guestIn = null;
+    this.netSentEnd = false;
     this.view.build(this.game);
     this.bot = this.params.has('bot') ? new Bot(this.game, 0) : null;
     this.practiceDone = false;
@@ -633,12 +657,15 @@ export class App implements MenuHost {
     const stars = g.stars();
     let coins = 0;
     if (this.levelId !== 'lab' && !this.bot) {
-      this.newBest = this.save.recordLevel(this.levelId, g.score, stars, g.level.duration);
+      // a guest playing a day they haven't reached gets coins and stats, not stars/unlocks
+      const counts = !this.isGuest || isUnlocked(this.save, this.levelId);
+      this.newBest = counts ? this.save.recordLevel(this.levelId, g.score, stars, g.level.duration) : false;
       const r: RunResult = { levelId: this.levelId, score: g.score, stars, served: g.delivered, tips: g.tipsTotal, players: this.players, ...this.run };
       const applied = applyRun(this.save.current(), r);
       coins = applied.coins;
       const unlocked = applied.unlocked;
       this.save.persist();
+      if (backupDue(this.save.totalStars(this.save.active))) setTimeout(() => this.notify(t('slot.backupTip'), 'info'), 1200);
       unlocked.forEach((a, i) =>
         setTimeout(() => this.notify(t('ach.unlocked', { name: t(`ach.${a.id}.name`), n: a.reward }), 'good'), 1800 + i * 2800),
       );
@@ -646,6 +673,21 @@ export class App implements MenuHost {
     for (let i = 0; i < stars; i++) setTimeout(() => audio.play('star'), 300 + i * 350);
     const ids = levelIds();
     const nextId = ids[ids.indexOf(this.levelId) + 1];
+    if (this.net) {
+      const host = this.net.host;
+      const netItems = host
+        ? [
+            { label: t('result.retry'), action: () => this.netStart(), cls: stars ? '' : 'primary' },
+            ...(stars && nextId ? [{ label: t('result.next'), action: () => ((this.levelId = nextId), this.netStart()), cls: 'primary' }] : []),
+            { label: t('result.menu'), action: () => (this.net?.send({ t: 'menu' }), this.showLevels()) },
+          ]
+        : [{ label: t('net.leave'), action: () => this.netLeave() }];
+      const extra = host ? '' : `<p class="net-wait">${t('net.waitHost')}</p>`;
+      const p = new Panel(this.ui, 'result', resultHtml(g.score, stars, g.delivered, g.failed, g.tipsTotal, stars > 0, this.newBest, coins) + extra, netItems, { horizontal: true, focus: host && stars && nextId ? 1 : 0 });
+      p.onBack = () => {};
+      this.setPanel(p);
+      return;
+    }
     const items = [
       { label: t('result.retry'), action: () => this.restart(), cls: stars ? '' : 'primary' },
       ...(stars && nextId ? [{ label: t('result.next'), action: () => ((this.levelId = nextId), this.startBrief()), cls: 'primary' }] : []),
@@ -654,6 +696,179 @@ export class App implements MenuHost {
     const p = new Panel(this.ui, 'result', resultHtml(g.score, stars, g.delivered, g.failed, g.tipsTotal, stars > 0, this.newBest, coins), items, { horizontal: true, focus: stars && nextId ? 1 : 0 });
     p.onBack = () => this.quit();
     this.setPanel(p);
+  }
+
+  // ---------------------------------------------------------------- online co-op
+  private netVersion(): string {
+    return contentVersion([LEVELS, FOODS]);
+  }
+
+  private showOnline() {
+    this.screen('menu', (focus) => {
+      const p = new Panel(this.ui, 'net', `<h2>${t('net.online')}</h2><p class="net-note">${t('net.note')}</p>`, [
+        { label: t('net.host'), action: () => this.netHost(), cls: 'primary' },
+        { label: t('net.join'), action: () => this.netJoin() },
+        { label: t('menu.back'), action: () => this.showTitle() },
+      ], { focus, footer: navHint(this.input) });
+      p.onBack = () => this.showTitle();
+      return p;
+    });
+  }
+
+  /** Code panel: a read-only code to copy and/or a box to paste the friend's code. */
+  private codePanel(title: string, step: string, code: string | null, pasteLabel: string | null, onPaste: ((code: string) => void) | null) {
+    const html =
+      `<h2>${title}</h2><p class="net-step">${step}</p>` +
+      (code ? `<textarea class="net-code" readonly>${code}</textarea>` : '') +
+      (pasteLabel ? `<textarea class="net-code paste" placeholder="${pasteLabel}"></textarea>` : '');
+    const items = [
+      ...(code ? [{ label: t('net.copy'), action: () => void navigator.clipboard?.writeText(code).then(() => this.notify(t('net.copied'), 'good')) }] : []),
+      ...(onPaste ? [{ label: t('net.connect'), cls: 'primary', action: () => onPaste((p.el.querySelector('.paste') as HTMLTextAreaElement).value) }] : []),
+      { label: t('menu.back'), action: () => this.netLeave() },
+    ];
+    const p = new Panel(this.ui, 'net', html, items);
+    p.onBack = () => this.netLeave();
+    this.mode = 'menu';
+    this.rebuild = null;
+    this.setPanel(p);
+    (p.el.querySelector('.net-code') as HTMLTextAreaElement | null)?.addEventListener('focus', (e) => (e.target as HTMLTextAreaElement).select());
+  }
+
+  private wirePeer(peer: Peer) {
+    this.net = peer;
+    peer.onOpen = () => peer.send({ t: 'hello', v: this.netVersion(), name: this.save.current().name || '' });
+    peer.onClose = () => {
+      if (this.net !== peer) return;
+      this.net = null;
+      this.notify(t('net.lost'), 'bad');
+      audio.stopMusic();
+      this.showTitle();
+    };
+    peer.onMessage = (m) => this.onNet(m);
+  }
+
+  private async netHost() {
+    const peer = new Peer(true);
+    this.wirePeer(peer);
+    this.codePanel(t('net.host'), t('net.making'), null, null, null);
+    try {
+      const offer = await peer.createOffer();
+      if (this.net !== peer) return;
+      this.codePanel(t('net.host'), t('net.hostStep'), offer, t('net.pasteReply'), (code) => {
+        peer.acceptAnswer(code).then(
+          () => this.codePanel(t('net.host'), t('net.connecting'), null, null, null),
+          () => this.notify(t('net.badCode'), 'bad'),
+        );
+      });
+    } catch {
+      this.notify(t('net.unsupported'), 'bad');
+      this.netLeave();
+    }
+  }
+
+  private netJoin() {
+    const peer = new Peer(false);
+    this.wirePeer(peer);
+    this.codePanel(t('net.join'), t('net.joinStep'), null, t('net.pasteHost'), (code) => {
+      peer.acceptOffer(code).then(
+        (reply) => this.net === peer && this.codePanel(t('net.join'), t('net.replyStep'), reply, null, null),
+        () => this.notify(t('net.badCode'), 'bad'),
+      );
+    });
+  }
+
+  private netLeave() {
+    const peer = this.net;
+    this.net = null;
+    peer?.close();
+    audio.stopMusic();
+    this.showTitle();
+  }
+
+  private netWaiting() {
+    const p = new Panel(this.ui, 'net', `<h2>${t('net.online')}</h2><p class="net-step">${t('net.waitHost')}</p>`, [{ label: t('net.leave'), action: () => this.netLeave() }]);
+    p.onBack = () => this.netLeave();
+    this.mode = 'menu';
+    this.rebuild = null;
+    this.hud.show(false);
+    this.setPanel(p);
+  }
+
+  private onNet(m: NetMsg) {
+    const peer = this.net;
+    if (!peer) return;
+    switch (m.t) {
+      case 'hello':
+        if (m.v !== this.netVersion()) {
+          this.notify(t('net.version'), 'bad');
+          this.netLeave();
+          return;
+        }
+        this.notify(t('net.joined', { name: m.name || '?' }), 'good');
+        if (peer.host) this.showLevels();
+        else this.netWaiting();
+        break;
+      case 'start':
+        if (peer.host || !LEVELS[m.level]) return;
+        this.levelId = m.level;
+        this.newGame(undefined, m.seed);
+        this.beginCountdown();
+        break;
+      case 'in':
+        if (!peer.host) return;
+        // keep presses until the host's next step consumes them
+        this.guestIn = this.guestIn
+          ? { ...m.i, pick: m.i.pick || this.guestIn.pick, useTap: m.i.useTap || this.guestIn.useTap, dash: m.i.dash || this.guestIn.dash, throw: m.i.throw || this.guestIn.throw, swap: false }
+          : { ...m.i, swap: false };
+        break;
+      case 'snap':
+        if (!peer.host) this.pendingSnaps.push({ s: m.s, ev: m.ev });
+        break;
+      case 'menu':
+        if (!peer.host) this.netWaiting();
+        break;
+      case 'bye':
+        peer.onClose();
+        break;
+    }
+  }
+
+  /** Host: begin (or restart) a match on both machines. */
+  private netStart() {
+    const seed = (Math.random() * 1e9) | 0;
+    this.net?.send({ t: 'start', level: this.levelId, seed });
+    audio.stopMusic();
+    this.newGame(undefined, seed);
+    this.beginCountdown();
+  }
+
+  /** Host: ~30 snapshots a second, with every event since the last one (sounds, popups). */
+  private hostSend(dt: number) {
+    this.netSnapTimer += dt;
+    const g = this.game!;
+    if (g.ended) {
+      if (this.netSentEnd) return;
+      this.netSentEnd = true;
+    } else if (this.netSnapTimer < 1 / 30) return;
+    this.netSnapTimer = 0;
+    this.net!.send({ t: 'snap', s: this.game!.snapshot(this.netSnapPrev), ev: this.netEvents });
+    this.netEvents = [];
+  }
+
+  /** Guest: send local input, draw the newest host state. */
+  private guestFrame(dt: number) {
+    const g = this.game!;
+    this.net!.send({ t: 'in', i: this.input.read(0) });
+    this.netSnapAge += dt;
+    for (const { s, ev } of this.pendingSnaps.splice(0)) {
+      g.applySnapshot(s);
+      this.handleEvents(ev);
+      this.netSnapAge = 0;
+    }
+    if (g.ended && !this.resultShown) {
+      this.resultShown = true;
+      setTimeout(() => this.showResult(), 1600);
+    }
   }
 
   // ---------------------------------------------------------------- loop
@@ -670,7 +885,7 @@ export class App implements MenuHost {
     }
     if (this.noticeTimer > 0 && (this.noticeTimer -= dt) <= 0) this.noticeEl.classList.remove('show');
     if (this.story.active) this.story.update(dt);
-    else if (this.panel && !this.input.capture && !this.input.padCapture) this.panel.handle(this.input);
+    else if (this.panel && !this.input.capture && !this.input.padCapture && !(document.activeElement instanceof HTMLTextAreaElement)) this.panel.handle(this.input);
 
     if (g && this.mode === 'countdown') {
       this.countdown -= dt;
@@ -681,21 +896,28 @@ export class App implements MenuHost {
     }
 
     if (g && this.mode === 'play' && !this.story.active) {
-      if (this.input.anyPause()) {
+      if (this.isGuest) {
+        this.guestFrame(dt);
+      } else if (this.input.anyPause() && !this.net) {
         this.showPause();
       } else {
         this.acc += dt * Number(this.params.get('speed') ?? 1);
         let first = true;
         const inputs: PlayerInput[] = [];
-        for (let p = 0; p < this.players; p++) inputs.push(this.input.read(p));
+        if (this.net) {
+          inputs.push(this.input.read(0), this.guestIn ?? emptyInput());
+        } else for (let p = 0; p < this.players; p++) inputs.push(this.input.read(p));
         while (this.acc >= STEP) {
           let stepInputs = first ? inputs : inputs.map((i) => ({ ...i, pick: false, useTap: false, dash: false, throw: false, swap: false }));
           if (this.bot) stepInputs = [this.bot.next()];
           g.step(STEP, stepInputs);
+          if (first && this.guestIn) this.guestIn = { ...this.guestIn, pick: false, useTap: false, dash: false, throw: false, swap: false };
+          if (this.net) this.netEvents.push(...g.events);
           this.handleEvents(g.events);
           first = false;
           this.acc -= STEP;
         }
+        if (this.net) this.hostSend(dt);
         if (g.practice) this.updateGuide(g);
         if (g.ended && g.practice) {
           if (!this.practiceDone) {
@@ -710,7 +932,7 @@ export class App implements MenuHost {
         } else if (g.ended && !this.resultShown) {
           this.resultShown = true;
           setTimeout(() => {
-            const after = g.stars() > 0 && !this.bot && this.levelId !== 'lab' ? scenesAfter(this.levelId) : [];
+            const after = g.stars() > 0 && !this.bot && !this.net && this.levelId !== 'lab' ? scenesAfter(this.levelId) : [];
             this.playStory(after, () => this.showResult());
           }, 1600);
         }
@@ -721,7 +943,7 @@ export class App implements MenuHost {
     else if (g) {
       if (this.mode !== 'title' && this.mode !== 'menu') this.hud.update(g, this.view, dt);
       this.view.setHudPad(this.mode !== 'title' && this.mode !== 'menu');
-      this.view.alpha = this.mode === 'play' ? Math.min(1, this.acc / STEP) : 1;
+      this.view.alpha = this.isGuest ? Math.min(1, this.netSnapAge / (2 * STEP)) : this.mode === 'play' ? Math.min(1, this.acc / STEP) : 1;
       this.view.update(dt);
     }
     this.input.endFrame();

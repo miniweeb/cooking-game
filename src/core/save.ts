@@ -3,6 +3,7 @@
 
 export const SAVE_VERSION = 4;
 export const SLOT_COUNT = 3;
+const SAVE_CODE = 'MAYSAVE.';
 const KEY = 'cloud9.save';
 const SETTINGS_KEY = 'cloud9.settings';
 const FILE_MAGIC = 'cloud9-bakery-save';
@@ -333,10 +334,23 @@ export class SaveStore {
     return JSON.stringify({ magic: FILE_MAGIC, v: SAVE_VERSION, check: hash(payload), data: payload });
   }
 
+  /** The export as one line of text, safe to paste into a chat app (move a save to another device). */
+  exportCode(i = this.root.active): string {
+    const bytes = new TextEncoder().encode(this.exportSlot(i));
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return SAVE_CODE + btoa(bin);
+  }
+
   /** Import into slot `i`. Returns an error key on failure (never throws). */
   importSlot(i: number, text: string): { ok: true } | { ok: false; error: 'parse' | 'magic' | 'check' | 'version' } {
     let file: AnyObj;
     try {
+      const t = text.trim();
+      if (t.startsWith(SAVE_CODE)) {
+        const bin = atob(t.slice(SAVE_CODE.length).replace(/\s+/g, ''));
+        text = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+      }
       file = JSON.parse(text) as AnyObj;
     } catch {
       return { ok: false, error: 'parse' };
