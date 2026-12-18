@@ -18,7 +18,7 @@ export class WrongCode extends Error {
 
 export type NetMsg =
   | { t: 'hello'; v: string; name: string }
-  | { t: 'start'; level: string; seed: number }
+  | { t: 'start'; level: string; seed: number; chars?: string[] }
   | { t: 'in'; i: import('../game/types').PlayerInput }
   | { t: 'snap'; s: import('../game/sim').Snapshot; ev: import('../game/types').GameEvent[] }
   | { t: 'menu' }

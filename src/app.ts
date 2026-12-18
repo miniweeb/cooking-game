@@ -13,6 +13,7 @@ import { emptyInput, type GameEvent, type PlayerInput } from './game/types';
 import { SceneView } from './render/scene';
 import { Hud } from './ui/hud';
 import { SaveStore } from './core/save';
+import { portrait } from './ui/portraits';
 import { Panel, bindLabel, briefHtml, langLabel, miniHtml, navHint, resultHtml, titleHtml } from './ui/screens';
 import { icon } from './ui/icons';
 import { nextStep } from './game/guide';
@@ -23,6 +24,7 @@ import { PLANTS, PLOT_PRICES, QUIZ_REWARD, STALLS, answerQuiz, quizDone, quizFor
 import { defaultSettings, sanitizeSettings, type GameSettings } from './core/settings';
 import { StoryView } from './ui/storyView';
 import { scenesAfter, scenesBefore, worldScenes } from './game/story';
+import { cycleChar, resolveChars } from './game/chars';
 import { CHARACTERS, backupDue, isUnlocked, achievementsMenu, levelSelect, lobbyMenu, nameMenu, partySummary, shopMenu, settingsMenu, slotsMenu, type MenuHost } from './ui/menus';
 
 type Mode = 'title' | 'menu' | 'brief' | 'countdown' | 'play' | 'pause' | 'result' | 'market';
@@ -78,6 +80,8 @@ export class App implements MenuHost {
   private newBest = false;
   private params = new URLSearchParams(location.search);
 
+  /** online guest: the characters the host picked */
+  private netChars: string[] | null = null;
   /** Room code from a shared #join= link, consumed by the first title screen. */
   private joinLink: string | null = null;
 
@@ -556,6 +560,7 @@ export class App implements MenuHost {
       seed,
       players,
       chefs: players === 1 ? party.soloChefs : players,
+      characters: (this.isGuest ? this.netChars : null) ?? resolveChars(party.chars, 2, this.save.slot()),
       practice,
     });
     this.netSnapPrev.clear();
@@ -603,11 +608,60 @@ export class App implements MenuHost {
       const firstPractice = practice.some((p) => p.cls === 'primary');
       const p = new Panel(this.ui, 'brief-panel', briefHtml(LEVELS[this.levelId], this.input, this.players, this.settings.party.soloChefs), [
         ...practice,
+        ...(this.isGuest ? [] : [{ label: `👥 ${this.charSummary()}`, action: () => this.showCharPick(() => this.startBrief()) }]),
         { label: t('brief.start'), action: () => this.beginCountdown(), cls: firstPractice ? '' : 'primary' },
         { label: t('menu.back'), action: back },
       ], { horizontal: true, focus });
       p.onBack = back;
       return p;
+    });
+  }
+
+  private charSummary(): string {
+    const party = this.settings.party;
+    const n = this.players === 1 ? party.soloChefs : 2;
+    return resolveChars(party.chars, n, this.save.slot()).map((c) => t(`char.${c}`)).join(' + ');
+  }
+
+  /** Pick who cooks: 1–2 characters alone, or one each for two players. Applied on the next newGame(). */
+  private showCharPick(back: () => void) {
+    const party = this.settings.party;
+    const slot = this.save.slot();
+    const solo = this.players === 1;
+    const done = () => {
+      this.applySettings();
+      back();
+    };
+    this.screen('menu', (focus) => {
+      party.chars = resolveChars(party.chars, 2, slot);
+      const re = () => this.setPanel(build(p.focused));
+      const slotItem = (k: number) => ({
+        html: () => `<span class="sk-por">${portrait(party.chars[k], 'happy', skinOf(slot, party.chars[k]))}</span><b>${solo ? t(k === 0 ? 'pick.main' : 'pick.partner') : `P${k + 1}`}</b><span>${t(`char.${party.chars[k]}`)}</span>`,
+        cls: 'pick-char',
+        adjust: (d: number) => {
+          party.chars[k] = cycleChar(party.chars[k], d, [party.chars[1 - k]], slot);
+          re();
+        },
+        action: () => {
+          party.chars[k] = cycleChar(party.chars[k], 1, [party.chars[1 - k]], slot);
+          re();
+        },
+      });
+      let p: Panel;
+      const build = (f?: number) => {
+        const items = [
+          ...(solo
+            ? [{ label: t('lobby.solo'), value: () => t(party.soloChefs === 1 ? 'lobby.solo1' : 'lobby.solo2'), adjust: () => ((party.soloChefs = party.soloChefs === 1 ? 2 : 1), re()), action: () => ((party.soloChefs = party.soloChefs === 1 ? 2 : 1), re()) }]
+            : []),
+          slotItem(0),
+          ...(!solo || party.soloChefs === 2 ? [slotItem(1)] : []),
+          { label: t('lobby.done'), action: done, cls: 'primary' },
+        ];
+        p = new Panel(this.ui, 'lobby', `<h2>${t('lobby.title')}</h2><p class="note">${t('pick.hint')}</p>`, items, { focus: f, footer: navHint(this.input) });
+        p.onBack = done;
+        return p;
+      };
+      return build(focus);
     });
   }
 
@@ -841,6 +895,7 @@ export class App implements MenuHost {
       case 'start':
         if (peer.host || !LEVELS[m.level]) return;
         this.levelId = m.level;
+        this.netChars = Array.isArray(m.chars) ? m.chars.slice(0, 2) : null;
         this.newGame(undefined, m.seed);
         this.beginCountdown();
         break;
@@ -866,7 +921,7 @@ export class App implements MenuHost {
   /** Host: begin (or restart) a match on both machines. */
   private netStart() {
     const seed = (Math.random() * 1e9) | 0;
-    this.net?.send({ t: 'start', level: this.levelId, seed });
+    this.net?.send({ t: 'start', level: this.levelId, seed, chars: resolveChars(this.settings.party.chars, 2, this.save.slot()) });
     audio.stopMusic();
     this.newGame(undefined, seed);
     this.beginCountdown();

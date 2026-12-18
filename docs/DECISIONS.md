@@ -67,3 +67,9 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Tạo phòng tự sao chép link `…#join=PHONG-…`. Mở link là tự vào phòng và tự sao chép mã TRALOI-; hash bị xóa khỏi thanh địa chỉ. Ô dán cũng nhận cả link.
 - Sửa: mã gọn đã bỏ sót ứng viên IPv6 (mạng di động VN hay dùng) → mất kết nối giữa 2 mạng. Giờ giữ IPv6, tối đa 6 ứng viên; thêm STUN dự phòng; 'disconnected' chờ 8 giây mới báo mất kết nối.
 - Trước khi kênh mở, 'disconnected' không còn cắt kết nối (ICE tự thử lại đến khi 'failed'); khi đang chơi chờ 15 giây.
+
+## Chọn nhân vật (cốt truyện v2)
+- Tối đa 2 người chơi. 4 nhân vật Mây/Khôi/Vy/Tèo, không bắt buộc Mây, không trùng. 1 người chọn 1 hoặc 2 nhân vật (2 thì đổi qua lại).
+- Nút "👥 …" trong màn giới thiệu trước mỗi màn mở bảng chọn. Vy mở sau màn 1-4, Tèo sau 2-4 (theo STORY.md; sẽ chỉnh khi chia lại 6 tháng × 4 màn).
+- Online: chủ phòng chọn cho cả hai, gửi kèm lệnh bắt đầu.
+- Vy có model 3D (tóc đuôi ngựa lệch, kẹp vàng) và 4 bộ đồ trong shop.

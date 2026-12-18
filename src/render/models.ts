@@ -457,6 +457,7 @@ interface Look {
 const LOOKS: Record<string, Look> = {
   may: { shirt: 0xff7a6b, apron: 0xfffaf0, skin: PAL.skin, hair: 0x3b2626, accent: 0xff4f6d },
   khoi: { shirt: 0xffd166, apron: 0x2ec4b6, skin: PAL.skin2, hair: 0x1f1b24, accent: 0x118ab2 },
+  vy: { shirt: 0xf4a3b8, apron: 0xffffff, skin: PAL.skin, hair: 0x7b2d26, accent: 0xd4af37 },
   teo: { shirt: 0x8ac926, apron: 0xfff3dc, skin: PAL.skin, hair: 0x7a4a2a, accent: 0xff9f1c },
 };
 
@@ -526,6 +527,15 @@ export function chefView(character: string, playerColor: number, skin?: ChefSkin
     bill.rotation.x = -0.2;
     head.add(bill);
     head.add(at(sph(0.04, 0xffffff, 8), 0, 0.37, -0.02));
+  } else if (character === 'vy') {
+    // Vy: long auburn hair swept into a low side ponytail, gold hair clip, side-parted bangs
+    head.add(at(sph(0.37, L.hair, 16), 0, 0.08, -0.05, [1.02, 0.88, 1.02]));
+    head.add(at(sph(0.14, L.hair, 12), 0.3, -0.12, -0.12, [0.8, 1.2, 0.8]));
+    head.add(at(cyl(0.09, 0.04, 0.34, L.hair, 10), 0.34, -0.36, -0.1));
+    head.add(at(sph(0.05, L.accent, 8), 0.3, 0.02, -0.1));
+    const fringe = at(sph(0.2, L.hair, 12), -0.1, 0.22, 0.2, [1.2, 0.55, 0.6]);
+    fringe.rotation.z = 0.35;
+    head.add(fringe);
   } else if (character === 'teo') {
     // Tèo: the kid helper — round bowl cut, orange sweatband, freckles, one stubborn cowlick
     head.add(at(sph(0.38, L.hair, 16), 0, 0.1, -0.02, [1.02, 0.82, 1.02]));

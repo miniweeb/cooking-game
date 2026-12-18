@@ -259,7 +259,7 @@
   "pad.disconnectedMenu": "Tay cầm vừa bị rút ra.",
   "char.teo": "Tèo",
   "lobby.title": "Ai vào bếp?",
-  "lobby.solo": "Chơi một mình kiểu gì",
+  "lobby.solo": "Số nhân vật",
   "lobby.solo1": "1 nhân vật",
   "lobby.solo2": "2 nhân vật, đổi qua lại",
   "lobby.dev.kb0": "Bàn phím trái (WASD)",
@@ -463,5 +463,12 @@
   "slot.backupTip": "Mẹo: save chỉ nằm trong trình duyệt này. Vào Hồ sơ → Sao chép mã save để cất giữ.",
   "net.gotRoomCode": "Đây là mã PHÒNG (PHONG-…). Gửi nó cho bạn kia, rồi dán mã TRALOI-… họ gửi lại vào đây.",
   "net.gotReplyCode": "Đây là mã TRẢ LỜI. Ô này cần mã PHONG-… do chủ phòng gửi.",
-  "net.linkCopied": "Đã sao chép link phòng!"
+  "net.linkCopied": "Đã sao chép link phòng!",
+  "pick.main": "Nhân vật chính",
+  "pick.partner": "Đồng đội",
+  "pick.hint": "Bấm hoặc ←/→ để đổi nhân vật. Nhân vật mới mở theo cốt truyện.",
+  "skin.vy_default": "Tạp dề hồng",
+  "skin.vy_lavender": "Oải hương",
+  "skin.vy_matcha": "Trà xanh",
+  "skin.vy_night": "Đêm phố"
 }

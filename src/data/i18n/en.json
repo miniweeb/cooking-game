@@ -259,9 +259,9 @@
   "pad.disconnectedMenu": "Controller unplugged.",
   "char.teo": "Teo",
   "lobby.title": "Who's cooking?",
-  "lobby.solo": "Solo style",
-  "lobby.solo1": "One chef",
-  "lobby.solo2": "Two chefs, swap between",
+  "lobby.solo": "Characters",
+  "lobby.solo1": "1 character",
+  "lobby.solo2": "2, swap between them",
   "lobby.dev.kb0": "Keyboard left (WASD)",
   "lobby.dev.kb1": "Keyboard right (arrows)",
   "lobby.dev.pad0": "Controller 1",
@@ -463,5 +463,12 @@
   "slot.backupTip": "Tip: your save lives only in this browser. Profile → Copy save code to keep a backup.",
   "net.gotRoomCode": "That's a ROOM code (PHONG-…). Send it to your friend, then paste the TRALOI-… code they send back here.",
   "net.gotReplyCode": "That's a REPLY code. This box needs the host's PHONG-… code.",
-  "net.linkCopied": "Room link copied!"
+  "net.linkCopied": "Room link copied!",
+  "pick.main": "Main character",
+  "pick.partner": "Partner",
+  "pick.hint": "Click or ←/→ to change. New characters unlock with the story.",
+  "skin.vy_default": "Pink apron",
+  "skin.vy_lavender": "Lavender",
+  "skin.vy_matcha": "Matcha",
+  "skin.vy_night": "City night"
 }

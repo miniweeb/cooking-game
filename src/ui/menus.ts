@@ -417,7 +417,7 @@ function capture(host: MenuHost, pad: boolean, done: (v: string | number) => voi
 }
 
 // ------------------------------------------------------------------ lobby
-export const CHARACTERS = ['may', 'khoi', 'teo'];
+export { CHARACTERS } from '../game/chars';
 
 export function partySummary(p: Party): string {
   return p.players === 1 ? t('lobby.sum1', { n: p.soloChefs }) : t('lobby.sumN', { n: p.players });
@@ -438,8 +438,8 @@ export function lobbyMenu(host: MenuHost, onBack: () => void, focus = 0): Panel 
     {
       label: t('menu.players'),
       value: () => t(`menu.players${party.players}`),
-      adjust: (d) => {
-        party.players = ((party.players - 1 + d + 3) % 3) + 1;
+      adjust: () => {
+        party.players = party.players === 1 ? 2 : 1;
         save();
         re();
       },
@@ -454,7 +454,7 @@ export function lobbyMenu(host: MenuHost, onBack: () => void, focus = 0): Panel 
   else
     for (let k = 0; k < party.players; k++)
       items.push({
-        label: `<span class="pdot p${k}"></span>P${k + 1} · ${t(`char.${CHARACTERS[k]}`)}`,
+        label: `<span class="pdot p${k}"></span>P${k + 1}`,
         value: () => deviceName(host.input, party.devices[k]),
         adjust: (d) => {
           const i = ALL_DEVICES.indexOf(party.devices[k]);
@@ -491,7 +491,7 @@ export function lobbyMenu(host: MenuHost, onBack: () => void, focus = 0): Panel 
 }
 
 // ------------------------------------------------------------------ wardrobe
-const SHOP_CHARS = ['may', 'khoi', 'teo'];
+const SHOP_CHARS = ['may', 'khoi', 'vy', 'teo'];
 
 export function shopMenu(host: MenuHost, tab: number, onBack: () => void, focus = 0): Panel {
   const slot = host.save.current();

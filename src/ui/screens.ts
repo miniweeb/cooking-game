@@ -243,8 +243,7 @@ export function controlsHtml(input: Input, players: number, soloChefs = 2): stri
   };
   // solo: show the device last used; multiplayer: one column per player's device
   const cols: Device[] = players > 1 ? input.seats.map((d) => d[0]) : [input.lastDevice === 'gamepad' ? 'pad0' : 'kb0'];
-  const names = ['may', 'khoi', 'teo'];
-  const head = players > 1 ? `<tr class="head"><td></td>${cols.map((_d, i) => `<td>P${i + 1} · ${t(`char.${names[i]}`)}</td>`).join('')}</tr>` : '';
+  const head = players > 1 ? `<tr class="head"><td></td>${cols.map((_d, i) => `<td>P${i + 1}</td>`).join('')}</tr>` : '';
   return `<table class="controls">${head}${rows
     .filter(([a]) => !(players > 1 && a === 'swap') && !(players === 1 && soloChefs === 1 && a === 'swap'))
     .map(([a, k]) => `<tr><td>${t(k)}</td>${cols.map((d) => `<td>${keys(d, a) || '—'}</td>`).join('')}</tr>`)

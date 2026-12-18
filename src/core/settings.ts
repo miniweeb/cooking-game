@@ -18,9 +18,11 @@ export interface Party {
   /** chefs in the kitchen when playing alone (1 or 2) */
   soloChefs: number;
   devices: Device[];
+  /** chosen characters: [P1, P2] or, alone, [main, partner] */
+  chars: string[];
 }
 
-export const defaultParty = (): Party => ({ players: 1, soloChefs: 2, devices: ['kb0', 'kb1', 'pad0'] });
+export const defaultParty = (): Party => ({ players: 1, soloChefs: 2, devices: ['kb0', 'kb1', 'pad0'], chars: ['may', 'khoi'] });
 
 export const defaultSettings = (): GameSettings => ({
   lang: 'vi',
@@ -53,7 +55,8 @@ export function sanitizeSettings(raw: unknown): GameSettings {
   };
   const pt = r.party as Record<string, unknown> | undefined;
   if (pt && typeof pt === 'object') {
-    out.party.players = Math.round(clamp(pt.players, 1, 3, 1));
+    out.party.players = Math.round(clamp(pt.players, 1, 2, 1));
+    if (Array.isArray(pt.chars) && pt.chars.every((x) => typeof x === 'string')) out.party.chars = (pt.chars as string[]).slice(0, 2);
     out.party.soloChefs = pt.soloChefs === 1 ? 1 : 2;
     if (Array.isArray(pt.devices) && pt.devices.length === 3 && pt.devices.every((x) => ALL_DEVICES.includes(x as Device)))
       out.party.devices = pt.devices as Device[];
