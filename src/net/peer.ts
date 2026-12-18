@@ -4,7 +4,7 @@ import { compact, expand, b64u, unb64u } from './compact';
 // candidate already gathered, deflated and base64url'd. A public STUN server only tells each
 // browser its own public address; game data flows directly between the two browsers.
 
-const ICE: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+const ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 // the prefix says which code it is, so players can tell them apart at a glance
 const PREFIX = { offer: 'PHONG-', answer: 'TRALOI-' } as const;
 const OLD = 'MAY1.';
@@ -56,6 +56,7 @@ export class Peer {
   onOpen: () => void = () => {};
   onClose: () => void = () => {};
   private closed = false;
+  private dropTimer?: ReturnType<typeof setTimeout>;
 
   constructor(host: boolean) {
     this.host = host;
@@ -63,7 +64,10 @@ export class Peer {
     if (!host) this.pc.ondatachannel = (e) => this.bind(e.channel);
     this.pc.onconnectionstatechange = () => {
       const s = this.pc.connectionState;
-      if (s === 'failed' || s === 'closed' || s === 'disconnected') this.fireClose();
+      clearTimeout(this.dropTimer);
+      if (s === 'failed' || s === 'closed') this.fireClose();
+      // 'disconnected' is often a short blip (Wi-Fi hiccup): give it time to recover.
+      else if (s === 'disconnected') this.dropTimer = setTimeout(() => this.fireClose(), 8000);
     };
   }
 

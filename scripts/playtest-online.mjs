@@ -41,6 +41,7 @@ await B.evaluate(() => { const s = window.__app.save.current(); s.name = 'Guest'
 console.log('guest url after open', await B.evaluate(() => location.href));
 const reply = await codeOf(B);
 console.log('reply', reply.slice(0, 7), reply.length);
+if (process.env.DELAY) await A.waitForTimeout(+process.env.DELAY);
 await A.fill('textarea.paste', reply); await A.click('button:has-text("Kết nối")');
 await A.waitForTimeout(3000);
 console.log('host mode', await A.evaluate(() => window.__app.mode), '| guest text', (await B.textContent('.panel'))?.slice(0, 60));
