@@ -1,3 +1,4 @@
+import { compact, expand, b64u, unb64u } from './compact';
 // Peer-to-peer link for online co-op, with no server of our own: the two players swap one code each
 // (copy/paste over any chat app). Each code is a WebRTC session description with every ICE
 // candidate already gathered, deflated and base64url'd. A public STUN server only tells each
@@ -24,22 +25,24 @@ export type NetMsg =
   | { t: 'bye' };
 
 async function pack(desc: RTCSessionDescriptionInit): Promise<string> {
-  const json = new TextEncoder().encode(JSON.stringify({ t: desc.type, s: desc.sdp }));
+  const t = desc.type as 'offer' | 'answer';
+  const c = compact(t, desc.sdp ?? '');
+  if (c) return PREFIX[t] + b64u(c);
+  // Unusual SDP: fall back to the full compressed form.
+  const json = new TextEncoder().encode(JSON.stringify({ t, s: desc.sdp }));
   const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return PREFIX[desc.type as 'offer' | 'answer'] + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return PREFIX[t] + b64u(new Uint8Array(await new Response(stream).arrayBuffer()));
 }
 
 async function unpack(code: string): Promise<RTCSessionDescriptionInit> {
-  const clean = code.trim().replace(/\s+/g, '');
+  let clean = code.trim().replace(/\s+/g, '');
+  const j = clean.indexOf('#join=');
+  if (j >= 0) clean = decodeURIComponent(clean.slice(j + 6));
   const pre = [PREFIX.offer, PREFIX.answer, OLD].find((p) => clean.startsWith(p));
   if (!pre) throw new Error('bad code');
-  const b64 = clean.slice(pre.length).replace(/-/g, '+').replace(/_/g, '/');
-  const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const bytes = unb64u(clean.slice(pre.length));
+  if (bytes[0] === 0xc9) { try { return expand(bytes); } catch { /* maybe deflate data */ } }
+  const stream = new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   const o = JSON.parse(await new Response(stream).text()) as { t: RTCSdpType; s: string };
   if ((o.t !== 'offer' && o.t !== 'answer') || typeof o.s !== 'string') throw new Error('bad code');
   return { type: o.t, sdp: o.s };

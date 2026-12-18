@@ -78,7 +78,14 @@ export class App implements MenuHost {
   private newBest = false;
   private params = new URLSearchParams(location.search);
 
+  /** Room code from a shared #join= link, consumed by the first title screen. */
+  private joinLink: string | null = null;
+
   constructor(root: HTMLElement) {
+    if (location.hash.startsWith('#join=')) {
+      this.joinLink = decodeURIComponent(location.hash.slice(6));
+      history.replaceState(null, '', location.pathname + location.search);
+    }
     const stage = document.createElement('div');
     stage.className = 'stage';
     root.appendChild(stage);
@@ -475,6 +482,12 @@ export class App implements MenuHost {
   }
 
   private showTitle() {
+    const j = this.joinLink;
+    if (j) {
+      this.joinLink = null;
+      this.netJoin(j);
+      return;
+    }
     this.screen('title', (focus) => {
       const p = new Panel(
         this.ui,
@@ -763,7 +776,9 @@ export class App implements MenuHost {
     try {
       const offer = await peer.createOffer();
       if (this.net !== peer) return;
-      this.codePanel(t('net.host'), t('net.hostStep'), offer, t('net.pasteReply'), (code) => {
+      const link = location.origin + location.pathname + '#join=' + offer;
+      void navigator.clipboard?.writeText(link).then(() => this.notify(t('net.linkCopied'), 'good'), () => {});
+      this.codePanel(t('net.host'), t('net.hostStep'), link, t('net.pasteReply'), (code) => {
         peer.acceptAnswer(code).then(
           () => this.codePanel(t('net.host'), t('net.connecting'), null, null, null),
           (e) => this.notify(t(e instanceof WrongCode ? 'net.gotRoomCode' : 'net.badCode'), 'bad'),
@@ -775,15 +790,21 @@ export class App implements MenuHost {
     }
   }
 
-  private netJoin() {
+  private netJoin(auto?: string) {
     const peer = new Peer(false);
     this.wirePeer(peer);
-    this.codePanel(t('net.join'), t('net.joinStep'), null, t('net.pasteHost'), (code) => {
+    const go = (code: string) => {
       peer.acceptOffer(code).then(
-        (reply) => this.net === peer && this.codePanel(t('net.join'), t('net.replyStep'), reply, null, null),
+        (reply) => {
+          if (this.net !== peer) return;
+          void navigator.clipboard?.writeText(reply).then(() => this.notify(t('net.copied'), 'good'), () => {});
+          this.codePanel(t('net.join'), t('net.replyStep'), reply, null, null);
+        },
         (e) => this.notify(t(e instanceof WrongCode ? 'net.gotReplyCode' : 'net.badCode'), 'bad'),
       );
-    });
+    };
+    this.codePanel(t('net.join'), auto ? t('net.making') : t('net.joinStep'), null, auto ? null : t('net.pasteHost'), auto ? null : go);
+    if (auto) go(auto);
   }
 
   private netLeave() {

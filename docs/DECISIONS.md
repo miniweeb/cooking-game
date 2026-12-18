@@ -61,3 +61,7 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Save safety: navigator.storage.persist(); one-line save code (MAYSAVE. + base64 of the export) to copy/paste between devices; a reminder every 10 new stars since the last backup.
 - Hidden tab / locked screen: AudioContext suspended (resumed on return) and a solo match auto-pauses; online matches keep running (the other player is still there).
 - Codes are labelled by kind: PHONG-… (room/offer) and TRALOI-… (reply/answer); pasting the wrong kind explains which code goes where. Old MAY1. codes still parse.
+
+## Mã online gọn + link mời
+- Mã chỉ còn: ICE ufrag/pwd, vân tay DTLS sha-256 (32 byte nhị phân), vai setup, tối đa 3 ứng viên UDP (ưu tiên IP công khai). Máy kia dựng lại SDP datachannel từ khuôn. ~95–130 ký tự thay vì ~550. SDP lạ thì tự lùi về dạng nén đầy đủ cũ; mã cũ vẫn đọc được.
+- Tạo phòng tự sao chép link `…#join=PHONG-…`. Mở link là tự vào phòng và tự sao chép mã TRALOI-; hash bị xóa khỏi thanh địa chỉ. Ô dán cũng nhận cả link.

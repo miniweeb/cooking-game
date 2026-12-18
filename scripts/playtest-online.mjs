@@ -27,15 +27,18 @@ const prep = async (p, name, l2) => {
   await p.evaluate(([name, l2]) => { const a = window.__app; const s = a.save.current(); s.name = name; if (l2) s.levels['1-1'] = { stars: 3, best: 300, plays: 1 }; a.save.persist(); a.showTitle(); }, [name, l2]);
   await p.mouse.move(5, 5);
 };
-await prep(A, 'Host', true); await prep(B, 'Guest', false);
+await prep(A, 'Host', true);
 await A.click('text=Chơi online'); await A.click('text=Tạo phòng');
 const offer = await codeOf(A);
-console.log('offer', offer.slice(0, 7), offer.length);
+console.log('link', offer.length, offer.split('#join=')[1].length, offer);
 // the classic mistake: pasting your own room code where the reply goes
 await A.fill('textarea.paste', offer); await A.click('button:has-text("Kết nối")'); await A.waitForTimeout(800);
 console.log('wrong-paste notice:', await A.evaluate(() => document.querySelector('.notice')?.textContent));
-await B.click('text=Chơi online'); await B.click('text=Vào phòng');
-await B.fill('textarea.paste', offer); await B.click('button:has-text("Kết nối")');
+// guest just opens the shared link: no clicks, no paste
+if (!offer.includes('#join=PHONG-')) throw new Error('host did not show a join link');
+await B.goto(offer); await B.waitForTimeout(1500);
+await B.evaluate(() => { const s = window.__app.save.current(); s.name = 'Guest'; window.__app.save.persist(); });
+console.log('guest url after open', await B.evaluate(() => location.href));
 const reply = await codeOf(B);
 console.log('reply', reply.slice(0, 7), reply.length);
 await A.fill('textarea.paste', reply); await A.click('button:has-text("Kết nối")');
