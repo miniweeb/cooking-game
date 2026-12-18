@@ -135,7 +135,9 @@ table.stats tr.total td { border-top: 3px solid var(--ink); font-size: 1.2em; }
 .marker.bar { width: 3.4em; height: .75em; margin: -.4em 0 0 -1.7em; background: #fff; border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; }
 .marker.bar i { display: block; height: 100%; background: #52b788; }
 .marker.bar.burn i { background: repeating-linear-gradient(45deg, #e63946 0 6px, #ff8fa3 6px 12px); }
-.marker.bar.burn { animation: pulseScale .4s infinite; }
+.marker.bar.burn { animation: burnFlash .5s steps(2, jump-none) infinite; }
+/* flashes in place: a scaling/shaking bar was hard to read */
+@keyframes burnFlash { 50% { background: #ffd166; border-color: #e63946; } }
 .marker.bubble {
   display: flex; gap: .05em; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: .1em .2em;
   transform-origin: 0 0; translate: -50% -100%;
@@ -149,7 +151,7 @@ table.stats tr.total td { border-top: 3px solid var(--ink); font-size: 1.2em; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 .toast.good { color: #b9fbc0; }
-.toast.bad { color: #ffb3c1; }
+.toast.bad { color: #ff4d6d; }
 .popup {
   position: absolute; transform: translate(-50%, -50%); font-size: 1.6em; font-weight: 800; color: var(--sun);
   display: flex; align-items: center; gap: .15em; will-change: transform, opacity;

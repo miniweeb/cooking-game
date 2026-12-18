@@ -1010,7 +1010,7 @@ export class Game {
     if (!rule.burn) return;
     const burnWin = this.burnWindow(st, rule.burn);
     const burnTo = rule.burnTo ?? 'charred';
-    const warnAt = rule.time + burnWin * 0.45;
+    const warnAt = rule.time + burnWin * 0.15; // early warning: more time to grab it
     if (burnTo === 'charred' && prev < warnAt && it.cook >= warnAt) this.emit({ type: 'burnWarn', station: st.id });
     if (it.cook >= rule.time + burnWin) {
       this.setFoods(it, [burnTo]);
@@ -1142,7 +1142,7 @@ export class Game {
       const done = cookByOutput(st.type, it);
       if (done?.burn) {
         const win = this.burnWindow(st, done.burn);
-        if (it.cook > done.time + win * 0.3) return { value: (it.cook - done.time) / win, kind: 'burn' };
+        if (it.cook > done.time + win * 0.1) return { value: (it.cook - done.time) / win, kind: 'burn' };
       }
     }
     return null;

@@ -127,7 +127,7 @@ export class Hud {
             this.orderCards.delete(e.order);
             setTimeout(() => card.remove(), 600);
           }
-          this.toast(t('msg.expired'), 'bad');
+          // no toast: the order card fading out already says it
           break;
         }
         case 'orderNew':
