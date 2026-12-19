@@ -4,7 +4,7 @@
     "lines": [
       {
         "s": "narr",
-        "vi": "3 giờ sáng. Mây giật mình tỉnh dậy trên bàn làm việc, tim vẫn còn đập thình thịch.",
+        "vi": "Ba giờ sáng. Mây choàng tỉnh, gục mặt trên bàn phím, lưng áo ướt đẫm mồ hôi.",
         "en": "3 a.m. Mây jolts awake at her desk, heart still pounding."
       },
       {
@@ -15,41 +15,41 @@
       },
       {
         "s": "narr",
-        "vi": "Trong mơ, bà đứng ở cửa bếp, vẫy tay, rồi đi mãi không quay lại.",
+        "vi": "Trong mơ, bà đứng nơi cửa bếp, vẫy tay với cô một cái. Rồi bà quay lưng đi, không ngoảnh lại.",
         "en": "In the dream, Grandma waved from the kitchen door, then walked away and didn't come back."
       },
       {
         "s": "may",
-        "vi": "Chỉ là mơ thôi. Ngủ tiếp còn kịp nộp báo cáo lúc 8 giờ.",
+        "vi": "Mơ thôi mà. Ngủ thêm chút, tám giờ còn phải nộp báo cáo.",
         "en": "Just a dream. Sleep, then the report's due at eight.",
         "e": "tired"
       },
       {
         "s": "narr",
-        "vi": "Trên màn hình: 47 email chưa đọc. Bên cạnh: tấm ảnh hai bà cháu, mặt dính đầy bột.",
+        "vi": "Màn hình sáng trắng, bốn mươi bảy thư chưa đọc. Góc bàn là tấm ảnh cũ: hai bà cháu lem luốc bột mì, cười toe.",
         "en": "On screen: 47 unread emails. Beside it: a photo of her and Grandma, both covered in flour."
       },
       {
         "s": "may",
-        "vi": "Hồi đó mình nói lớn lên sẽ mở tiệm bánh với bà.",
+        "vi": "Hồi đó mình hứa lớn lên sẽ cùng bà mở tiệm bánh…",
         "en": "Back then I said I'd open a bakery with her when I grew up.",
         "e": "sad"
       },
       {
         "s": "may",
-        "vi": "Giờ thì lớn rồi. Lương đủ trả tiền nhà, hết.",
+        "vi": "Giờ lớn rồi đây. Lương tháng trả tiền trọ xong là vừa hết.",
         "en": "Well, I grew up. The pay covers rent. That's it.",
         "e": "tired"
       },
       {
         "s": "may",
-        "vi": "Lần cuối mình thấy vui là khi nào nhỉ…",
+        "vi": "Lần cuối mình cười cho ra cười là hồi nào vậy ta…",
         "en": "When was the last time I was actually happy…",
         "e": "neutral"
       },
       {
         "s": "narr",
-        "vi": "Sáng hôm đó, Mây nộp đơn nghỉ việc. Chiều hôm đó, cô đã ngồi trên xe về quê.",
+        "vi": "Sáng hôm ấy, Mây nộp đơn xin nghỉ. Chiều hôm ấy, cô đã ngồi trên chuyến xe đò về quê.",
         "en": "That morning, Mây handed in her notice. By afternoon, she was on a bus home."
       }
     ]
@@ -59,29 +59,29 @@
     "lines": [
       {
         "s": "narr",
-        "vi": "Căn nhà cũ vẫn vậy: giàn bông giấy, cái chuông gió, và một con mèo cam nằm chắn ngay bậc thềm.",
+        "vi": "Căn nhà cũ vẫn y như xưa: giàn bông giấy đỏ rực, chuông gió leng keng, con mèo cam nằm chình ình giữa thềm.",
         "en": "The old house hasn't changed: bougainvillea, wind chime, and an orange cat sprawled across the step."
       },
       {
         "s": "bot",
-        "vi": "Meo. (không thèm nhúc nhích)",
+        "vi": "Meo. (vẫn nằm im, không thèm nhích lấy một li)",
         "en": "Meow. (does not move an inch)"
       },
       {
         "s": "suong",
-        "vi": "Mây! Trời đất, con về hả?",
+        "vi": "Mây đó hả con? Trời đất ơi, về sao hổng nói bà một tiếng!",
         "en": "Mây! Goodness, is that you?",
         "e": "happy"
       },
       {
         "s": "may",
-        "vi": "Dạ, con về ở với bà luôn nè.",
+        "vi": "Dạ, con về ở với bà luôn nè bà.",
         "en": "Yeah. I'm home for good, Grandma.",
         "e": "tender"
       },
       {
         "s": "suong",
-        "vi": "Vô đi, bà mới nấu nồi chè. Mà… con về hồi nào vậy?",
+        "vi": "Vô nhà đi con, bà mới nấu nồi chè đậu. Mà… con về hồi nào vậy?",
         "en": "Come in, I just made sweet soup. Oh… when did you get here?",
         "e": "happy"
       },
@@ -93,35 +93,35 @@
       },
       {
         "s": "narr",
-        "vi": "Trên cửa tủ lạnh có một tờ giấy, chữ bà run run: \"Những điều bà chưa làm\".",
+        "vi": "Trên cửa tủ lạnh dán một tờ giấy, nét chữ bà run run: \"Những điều bà chưa làm\".",
         "en": "On the fridge is a note in Grandma's shaky hand: \"Things I haven't done yet\"."
       },
       {
         "s": "narr",
-        "vi": "Điều số 1: \"Làm lại cái bánh bông lan cho ông.\"",
+        "vi": "Điều thứ nhất: \"Làm lại cái bánh bông lan cho ông.\"",
         "en": "Number 1: \"Bake that sponge cake for Grandpa again.\""
       },
       {
         "s": "may",
-        "vi": "Bà ơi. Bà dạy con làm bánh nha. Mình mở tiệm, bán cho cả xóm.",
+        "vi": "Bà ơi, bà dạy con làm bánh nghen. Hai bà cháu mình mở tiệm, bán cho cả xóm.",
         "en": "Grandma. Teach me to bake? We'll open a shop for the whole street.",
         "e": "tender"
       },
       {
         "s": "suong",
-        "vi": "Dạy thì dạy. Mà làm hư bột của bà là bà khẻ tay đó.",
+        "vi": "Dạy thì bà dạy. Mà làm hư bột của bà, bà khẻ tay cho coi.",
         "en": "I'll teach you. Waste my flour and I'll smack your hand.",
         "e": "smug"
       },
       {
         "s": "khoi",
-        "vi": "Ủa, Mây! Nghe tiếng là biết bà về rồi. Tui xách đồ phụ cho.",
+        "vi": "Ủa, Mây! Đứng ngoài ngõ nghe tiếng là biết bà về rồi. Đưa đây tui xách cho.",
         "en": "Mây?! Heard your voice from the street. Let me get your bags.",
         "e": "happy"
       },
       {
         "s": "khoi",
-        "vi": "Mở tiệm hả? Có tui giao hàng. Xe tui chạy, bánh khỏi nguội.",
+        "vi": "Mở tiệm hả? Vậy để tui chạy giao. Xe tui chạy lẹ lắm, bánh tới tay còn nóng hổi.",
         "en": "A shop? I'll deliver. My bike's fast, your cakes stay warm.",
         "e": "smug"
       }
@@ -132,30 +132,30 @@
     "lines": [
       {
         "s": "narr",
-        "vi": "Tuần thứ hai. Cửa sổ bếp thành quầy bán, hàng xóm bắt đầu ghé.",
+        "vi": "Tuần thứ hai. Ô cửa sổ bếp thành quầy bán, hàng xóm bắt đầu ghé mua.",
         "en": "Week two. The kitchen window is now a counter, and neighbours drop by."
       },
       {
         "s": "suong",
-        "vi": "Trứng muối phải để nguyên lòng đỏ, đừng bóp. Bóp là mất vị.",
+        "vi": "Cái trứng muối phải để nguyên, đừng bóp nát. Bóp ra là mất cái vị béo bùi.",
         "en": "Keep the salted yolk whole. Squash it and the flavour's gone.",
         "e": "neutral"
       },
       {
         "s": "may",
-        "vi": "Dạ! Con ghi vô sổ rồi.",
+        "vi": "Dạ! Con ghi vô sổ liền.",
         "en": "Got it! Writing it down.",
         "e": "happy"
       },
       {
         "s": "khoi",
-        "vi": "Bả nói câu đó hồi tụi mình tám tuổi rồi. Tui còn nhớ nè.",
+        "vi": "Câu đó bà nói hồi tụi mình mới tám tuổi lận. Tui còn nhớ như in.",
         "en": "She told us that when we were eight. I still remember.",
         "e": "smug"
       },
       {
         "s": "suong",
-        "vi": "Thằng Khôi hồi đó ăn vụng hết nửa mâm bánh.",
+        "vi": "Thằng Khôi hồi đó ăn vụng hết nửa mâm bánh của bà đó con.",
         "en": "And Khôi ate half the tray behind my back.",
         "e": "happy"
       }
@@ -166,30 +166,30 @@
     "lines": [
       {
         "s": "may",
-        "vi": "Bà ơi, đường đâu hết rồi? Hôm qua còn nguyên bịch.",
+        "vi": "Bà ơi, bịch đường đâu rồi bà? Hôm qua con thấy còn nguyên mà.",
         "en": "Grandma, where's the sugar? There was a full bag yesterday.",
         "e": "shock"
       },
       {
         "s": "suong",
-        "vi": "Bà cất trong tủ lạnh. Cho kiến khỏi bò.",
+        "vi": "Bà cất trong tủ lạnh rồi. Để ngoài kiến nó bu.",
         "en": "In the fridge. Keeps the ants out.",
         "e": "neutral"
       },
       {
         "s": "narr",
-        "vi": "Trong tủ lạnh: bịch đường, cái điều khiển TV, và một chiếc dép.",
+        "vi": "Mở tủ lạnh ra: bịch đường, cái điều khiển ti vi, và một chiếc dép.",
         "en": "In the fridge: the sugar, the TV remote, and one slipper."
       },
       {
         "s": "may",
-        "vi": "…Dạ. Cất vậy cũng hay, khỏi kiến thiệt.",
+        "vi": "…Dạ. Bà cất vậy cũng phải, khỏi lo kiến thiệt.",
         "en": "…Right. No ants, for sure.",
         "e": "tender"
       },
       {
         "s": "khoi",
-        "vi": "(nhỏ giọng) Bác sĩ nói bà sẽ quên dần. Có gì cứ kêu tui.",
+        "vi": "(nói nhỏ) Bác sĩ dặn bà sẽ quên nhiều hơn. Có chuyện gì cứ kêu tui một tiếng.",
         "en": "(quietly) The doctor said she'll keep forgetting more. Call me anytime.",
         "e": "neutral"
       }
@@ -200,18 +200,18 @@
     "lines": [
       {
         "s": "narr",
-        "vi": "Cuối tuần có đám giỗ bên nhà bác Tư. Cả xóm đặt bánh ở tiệm Mây.",
+        "vi": "Cuối tuần là đám giỗ bên nhà bác Tư. Cả xóm rủ nhau đặt bánh ở tiệm Mây.",
         "en": "This weekend is the memorial at Uncle Tư's. The whole street ordered from Mây."
       },
       {
         "s": "khoi",
-        "vi": "Năm chục cái?! Tui chở hai chuyến chắc rớt bánh xe.",
+        "vi": "Năm chục cái lận?! Chở hai chuyến chắc xe tui rớt bánh luôn quá.",
         "en": "Fifty cakes?! Two runs and my bike falls apart.",
         "e": "shock"
       },
       {
         "s": "suong",
-        "vi": "Hồi xưa bà làm một trăm cái một mình. Lo nướng đi.",
+        "vi": "Hồi xưa bà làm cả trăm cái một mình đó. Lo mà nướng đi.",
         "en": "I used to make a hundred alone. Get baking.",
         "e": "smug"
       }
@@ -222,35 +222,35 @@
     "lines": [
       {
         "s": "narr",
-        "vi": "Đêm đó, bếp chỉ còn ánh đèn vàng. Bà đứng cạnh Mây, chỉ từng bước.",
+        "vi": "Đêm ấy, căn bếp chỉ còn ngọn đèn vàng. Bà đứng sát bên Mây, chỉ cho cô từng chút một.",
         "en": "That night only the yellow kitchen light is on. Grandma stands beside Mây, step by step."
       },
       {
         "s": "suong",
-        "vi": "Ông thích bánh hơi cháy cạnh. Nướng thêm hai phút nữa.",
+        "vi": "Ông con thích bánh hơi cháy cạnh. Để thêm hai phút nữa.",
         "en": "Grandpa liked the edges a little burnt. Two more minutes.",
         "e": "tender"
       },
       {
         "s": "may",
-        "vi": "Cháy cạnh hả bà? Con tưởng phải vàng đều.",
+        "vi": "Cháy cạnh hả bà? Con tưởng phải vàng đều mới đẹp.",
         "en": "Burnt edges? I thought it should be evenly golden.",
         "e": "neutral"
       },
       {
         "s": "suong",
-        "vi": "Bánh ngon là bánh hợp người ăn, không phải hợp sách.",
+        "vi": "Bánh ngon là bánh hợp với người ăn, chớ đâu phải hợp với sách.",
         "en": "A good cake suits the person eating it, not the book.",
         "e": "happy"
       },
       {
         "s": "narr",
-        "vi": "Bà đặt một miếng bánh trước tấm ảnh ông trên bàn thờ, thắp nén nhang.",
+        "vi": "Bà cắt một miếng, đặt lên bàn thờ trước di ảnh ông, rồi thắp một nén nhang.",
         "en": "Grandma sets a slice before Grandpa's photo on the altar and lights incense."
       },
       {
         "s": "suong",
-        "vi": "Ông ơi, cháu nó làm đó. Ngon hơn bà làm nữa.",
+        "vi": "Ông ơi, cháu nó làm đó. Ngon hơn bà làm nữa ông à.",
         "en": "Look, dear. Our granddaughter made this. Better than mine.",
         "e": "tender"
       },
@@ -262,17 +262,17 @@
       },
       {
         "s": "bot",
-        "vi": "Meo. (dụi đầu vào chân Mây)",
+        "vi": "Meo. (cọ đầu vào chân Mây)",
         "en": "Meow. (bumps his head against Mây's leg)"
       },
       {
         "s": "narr",
-        "vi": "Trên tờ giấy ở tủ lạnh, điều số 1 đã được gạch ngang.",
+        "vi": "Trên tờ giấy dán tủ lạnh, điều thứ nhất đã được gạch đi.",
         "en": "On the fridge note, number 1 is crossed out."
       },
       {
         "s": "khoi",
-        "vi": "(nhắn tin) Mai tui đem bảng hiệu qua. Tên tiệm nghĩ chưa?",
+        "vi": "(tin nhắn) Mai tui mang tấm bảng hiệu qua. Tiệm mình tính đặt tên gì đây?",
         "en": "(text) Bringing a sign tomorrow. Got a name for the shop yet?",
         "e": "happy"
       }
