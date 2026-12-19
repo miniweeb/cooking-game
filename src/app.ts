@@ -25,6 +25,7 @@ import { defaultSettings, sanitizeSettings, type GameSettings } from './core/set
 import { StoryView } from './ui/storyView';
 import { scenesAfter, scenesBefore, worldScenes } from './game/story';
 import { cycleChar, resolveChars } from './game/chars';
+import { LOAN, REPAY, TEO_DAY_PRICE, TEO_WEEK_PRICE, answerLoan, hireTeo, loanAsk, repayLoan, teoTick } from './game/helpers';
 import { CHARACTERS, backupDue, isUnlocked, achievementsMenu, levelSelect, lobbyMenu, nameMenu, partySummary, shopMenu, settingsMenu, slotsMenu, type MenuHost } from './ui/menus';
 
 type Mode = 'title' | 'menu' | 'brief' | 'countdown' | 'play' | 'pause' | 'result' | 'market';
@@ -321,17 +322,96 @@ export class App implements MenuHost {
       if (spot?.kind === 'plot') {
         const owned = spot.index < slot.garden.size;
         ui.setPrompt(walking ? plotPromptHtml(slot.garden.plots[spot.index] ?? null, owned, spot.index === slot.garden.size, PLOT_PRICES[spot.index] ?? 0, this.marketKey(), now) : '');
-      } else ui.setPrompt(!gardenUnlocked(slot) && m.pos.x < GATE_X + 2 ? `🔒 ${t('garden.locked')}` : '');
+      } else if (spot?.kind === 'gate' && gardenUnlocked(slot)) ui.setPrompt(walking ? t('teo.prompt', { key: this.marketKey() }) : '');
+      else ui.setPrompt(!gardenUnlocked(slot) && m.pos.x < GATE_X + 2 ? `🔒 ${t('garden.locked')}` : '');
     }
     if (walking && spot?.kind === 'stall' && (inp!.pick || inp!.useTap) && stallOpen(STALLS[spot.index].food, (id) => isUnlocked(this.save, id))) this.talkTo(spot.index);
     // plants grow while you watch
     this.marketTick += dt;
     if (this.marketTick > 1) {
       this.marketTick = 0;
+      this.teoCatchUp();
       if (slot.garden.plots.some((p) => p && growth(p, now) < 1)) m.refreshPlots(this.marketState());
     }
     if (walking && spot?.kind === 'plot' && (inp!.pick || inp!.useTap)) this.plotAction(spot);
+    if (walking && spot?.kind === 'gate' && gardenUnlocked(slot) && (inp!.pick || inp!.useTap)) this.teoPanel();
     m.render(this.view.renderer);
+  }
+
+  /** Apply Tèo's garden visits since last time and tell the player what he did. */
+  private teoCatchUp() {
+    const slot = this.save.slot();
+    if (!slot) return;
+    const r = teoTick(slot, Date.now());
+    if (!r.harvests) return;
+    this.save.persist();
+    this.market?.refreshPlots(this.marketState());
+    this.notify(t('teo.report', { n: r.harvests, coins: r.coins }), 'good');
+  }
+
+  /** Talk to Tèo at the garden gate: hire him for a day or a week. */
+  private teoPanel() {
+    const slot = this.save.current();
+    const now = Date.now();
+    const back = () => this.setPanel(this.marketGhost);
+    const left = slot.helpers.teoUntil - now;
+    const status = left > 0 ? t('teo.working', { h: Math.ceil(left / 3_600_000) }) : t('teo.idle');
+    const hire = (days: 1 | 7) => {
+      if (hireTeo(slot, days, Date.now())) {
+        audio.play('confirm');
+        this.save.persist();
+        this.teoCatchUp();
+        this.notify(t(days === 7 ? 'teo.hiredWeek' : 'teo.hiredDay'), 'good');
+        this.teoPanel();
+      } else this.notify(t('garden.noCoins'), 'bad');
+    };
+    const p = new Panel(
+      this.ui,
+      'vendor-talk',
+      `<div class="talk"><span class="sk-por">${portrait('teo', 'happy', skinOf(slot, 'teo'))}</span><div><b>${t('char.teo')}</b><p>${status}</p><p class="mk-note">${t('teo.note')}</p></div></div>`,
+      [
+        { label: t('teo.day', { n: TEO_DAY_PRICE }), cls: slot.coins < TEO_DAY_PRICE ? 'disabled' : '', action: () => hire(1) },
+        { label: t('teo.week', { n: TEO_WEEK_PRICE }), cls: slot.coins < TEO_WEEK_PRICE ? 'disabled' : '', action: () => hire(7) },
+        { label: t('market.bye'), action: back },
+      ],
+      { footer: navHint(this.input) },
+    );
+    p.onBack = back;
+    this.swapMarketPanel(p);
+  }
+
+  /** Vy's loan question (after 2-4) and repayment (after 5-4); then `then`. */
+  private vyEvents(cleared: string, then: () => void) {
+    const slot = this.save.slot();
+    if (!slot || this.net || this.bot) return then();
+    const paid = repayLoan(slot, cleared);
+    if (paid) {
+      this.save.persist();
+      this.notify(t('vy.repaid', { n: paid }), 'good');
+      audio.play('star');
+    }
+    if (!loanAsk(slot, cleared)) return then();
+    const answer = (lend: boolean) => {
+      if (!answerLoan(slot, lend)) return this.notify(t('garden.noCoins'), 'bad');
+      this.save.persist();
+      this.notify(t(lend ? 'vy.lent' : 'vy.refused'), lend ? 'good' : 'info');
+      then();
+    };
+    this.mode = 'menu';
+    this.rebuild = null;
+    this.hud.show(false);
+    this.setPanel(
+      new Panel(
+        this.ui,
+        'vendor-talk',
+        `<div class="talk"><span class="sk-por">${portrait('vy', 'sad', skinOf(slot, 'vy'))}</span><div><b>${t('char.vy')}</b><p>${t('vy.ask', { n: LOAN, back: REPAY })}</p></div></div>`,
+        [
+          { label: t('vy.lend', { n: LOAN }), cls: slot.coins < LOAN ? 'disabled primary' : 'primary', action: () => answer(true) },
+          { label: t('vy.refuse'), action: () => answer(false) },
+        ],
+        { footer: navHint(this.input) },
+      ),
+    );
   }
 
   /** Vendor chat: ask about the ingredient, take the daily quiz, or say bye. */
@@ -1018,7 +1098,8 @@ export class App implements MenuHost {
           this.resultShown = true;
           setTimeout(() => {
             const after = g.stars() > 0 && !this.bot && !this.net && this.levelId !== 'lab' ? scenesAfter(this.levelId) : [];
-            this.playStory(after, () => this.showResult());
+            const cleared = g.stars() > 0 ? this.levelId : '';
+            this.playStory(after, () => this.vyEvents(cleared, () => this.showResult()));
           }, 1600);
         }
       }

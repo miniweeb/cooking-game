@@ -85,3 +85,8 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Viết lại w1.json: mở đầu ở văn phòng lúc 3 giờ sáng (nền "office" mới), về quê gặp bà + Bột + Khôi, tờ "Những điều bà chưa làm".
 - 1-2: bà dạy bánh trứng muối; 1-3: bà cất đường trong tủ lạnh (dấu hiệu bệnh, viết nhẹ, không đùa về bệnh); 1-4: đám giỗ bác Tư.
 - Kết tháng: làm bánh bông lan cho ông, gạch điều ước số 1.
+
+## Thuê Tèo + Vy mượn xu
+- Tèo (cổng nhà vườn): 25 xu/ngày, 150 xu/tuần. Ghé mỗi 3 tiếng thật (kể cả khi tắt game): hái cây chín, trồng lại hạt cũ, tưới. Ghé 3 tiếng/lần để cây 1 phút không bị hái 1.440 lần/ngày.
+- Vy: sau màn 2-4 hỏi mượn 400 xu, KHÔNG hứa trả. Sau 5-4, nếu đã cho mượn, bất ngờ trả 800 xu. Từ chối thì không mất gì.
+- Lưu trong slot.helpers (save tự thêm mặc định, không cần đổi version).

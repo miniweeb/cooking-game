@@ -387,3 +387,8 @@ table.controls tr.head td { font-weight: 800; color: var(--coral-d); }
 .panel::-webkit-scrollbar { width: 6px; }
 .panel::-webkit-scrollbar-track { background: transparent; }
 .panel::-webkit-scrollbar-thumb { background: #e8a87c; border-radius: 99px; }
+/* helper chats (Tèo, Vy): small portrait beside the text */
+.panel .talk { display: flex; gap: 1em; align-items: center; text-align: left; max-width: 30em; margin: 0 auto .6em; }
+.panel .talk .sk-por { flex: 0 0 6.5em; width: 6.5em; height: 6.5em; display: block; }
+.panel .talk .sk-por svg { width: 100%; height: 100%; }
+.panel .talk p { margin: .3em 0; }

@@ -470,5 +470,20 @@
   "skin.vy_default": "Pink apron",
   "skin.vy_lavender": "Lavender",
   "skin.vy_matcha": "Matcha",
-  "skin.vy_night": "City night"
+  "skin.vy_night": "City night",
+  "teo.prompt": "{key}: ask Tèo to help in the garden",
+  "teo.idle": "Need a gardener? Watering, mowing, picking. I do it all!",
+  "teo.working": "I'm on your garden, about {h} more hours.",
+  "teo.note": "Tèo stops by every 3 hours: picks what's ripe, replants the same seed, waters. Works even with the game closed.",
+  "teo.day": "Hire for 1 day · {n} coins",
+  "teo.week": "Hire for 1 week · {n} coins",
+  "teo.hiredDay": "Tèo's on the job for a day!",
+  "teo.hiredWeek": "Tèo's on the job all week!",
+  "teo.report": "Tèo picked {n} times, earned {coins} coins",
+  "vy.ask": "Mây… could I borrow {n} coins? I know it's a lot. It's a family thing… I'll tell you some day.",
+  "vy.lend": "Give Vy {n} coins",
+  "vy.refuse": "Sorry, I can't right now",
+  "vy.lent": "Vy takes it and keeps thanking you.",
+  "vy.refused": "Vy nods. \"I understand.\"",
+  "vy.repaid": "Vy presses an envelope into Mây's hand: {n} coins and a note, \"Thank you.\""
 }

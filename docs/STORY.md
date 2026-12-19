@@ -39,7 +39,7 @@ Bệnh tiến triển nhẹ qua các tháng: quên vặt → gọi nhầm tên �
 
 ## Mạch phụ
 - **Khôi**: thích Mây, bà nhìn ra và hay trêu. Tháng 5 định nói thì bà đi lạc. Tháng 6 mới nói.
-- **Vy**: cuối tháng 2 mượn **400 xu**, hứa sau tháng 5 trả **800 xu**. Người chơi chọn cho mượn / từ chối.
+- **Vy**: cuối tháng 2 hỏi mượn **400 xu**, không hứa có trả hay không. Sau tháng 5 bất ngờ trả **800 xu**. Người chơi chọn cho mượn / từ chối.
   Drama chỉ trong thoại (gọi điện lén, mắt đỏ, Khôi nghi). Tháng 5 lộ: lo tiền mổ cho mẹ, trả đủ.
   Từ chối: Vy vẫn ở lại, chỉ lỡ tiền lời và một cảnh.
 - **Tèo**: thuê chăm vườn **25 xu/ngày** hoặc **150 xu/tuần** (tưới, cắt cỏ, thu hoạch tự vào kho).

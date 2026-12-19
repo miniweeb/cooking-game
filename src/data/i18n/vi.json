@@ -470,5 +470,20 @@
   "skin.vy_default": "Tạp dề hồng",
   "skin.vy_lavender": "Oải hương",
   "skin.vy_matcha": "Trà xanh",
-  "skin.vy_night": "Đêm phố"
+  "skin.vy_night": "Đêm phố",
+  "teo.prompt": "{key}: gọi Tèo phụ vườn",
+  "teo.idle": "Chị ơi, thuê em làm vườn không? Tưới cây, cắt cỏ, hái rau, em làm hết!",
+  "teo.working": "Em đang lo vườn cho chị nè, còn khoảng {h} tiếng nữa.",
+  "teo.note": "Tèo ghé vườn mỗi 3 tiếng: hái cây chín, trồng lại hạt cũ, tưới cây. Chạy cả khi tắt game.",
+  "teo.day": "Thuê 1 ngày · {n} xu",
+  "teo.week": "Thuê 1 tuần · {n} xu",
+  "teo.hiredDay": "Tèo nhận việc 1 ngày!",
+  "teo.hiredWeek": "Tèo nhận việc cả tuần!",
+  "teo.report": "Tèo hái {n} lần, lời {coins} xu",
+  "vy.ask": "Chị Mây… em hỏi mượn chị {n} xu được không? Em biết là nhiều. Chuyện nhà em… để sau em kể chị nghe.",
+  "vy.lend": "Đưa Vy {n} xu",
+  "vy.refuse": "Xin lỗi, chị chưa cho được",
+  "vy.lent": "Vy cầm tiền, cúi đầu cảm ơn mãi.",
+  "vy.refused": "Vy gật đầu: \"Dạ, em hiểu mà.\"",
+  "vy.repaid": "Vy dúi vào tay Mây một phong bì: {n} xu, kèm mảnh giấy \"Em cảm ơn chị.\""
 }

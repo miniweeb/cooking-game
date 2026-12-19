@@ -41,6 +41,8 @@ export interface SlotData {
   garden: Garden;
   /** market quiz: food -> day it was last answered */
   quiz: Record<string, string>;
+  /** story helpers: Tèo's paid garden time, Vy's loan state */
+  helpers: { teoUntil: number; teoNext?: number; vyLoan: '' | 'lent' | 'refused' | 'repaid' };
 }
 
 export interface GardenPlot {
@@ -88,6 +90,7 @@ export function emptySlot(now = Date.now()): SlotData {
     achievements: [],
     garden: { size: GARDEN_START, plots: Array(GARDEN_START).fill(null) },
     quiz: {},
+    helpers: { teoUntil: 0, vyLoan: '' },
   };
 }
 
@@ -177,6 +180,11 @@ export function sanitizeSlot(s: AnyObj): SlotData {
     achievements: [...new Set(strList(s.achievements))].slice(0, 200),
     garden: cleanGarden(s.garden),
     quiz: strRecord(s.quiz),
+    helpers: {
+      teoUntil: num((s.helpers as AnyObj | undefined)?.teoUntil, 0),
+      teoNext: num((s.helpers as AnyObj | undefined)?.teoNext, 0),
+      vyLoan: (['lent', 'refused', 'repaid'] as const).find((x) => x === (s.helpers as AnyObj | undefined)?.vyLoan) ?? '',
+    },
   };
 }
 
