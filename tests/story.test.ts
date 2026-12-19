@@ -27,6 +27,6 @@ describe('story data', () => {
     expect(scenesAfter('1-3')).toEqual([]);
     // month 1 introduces the wish list and closes with wish #1 crossed out
     expect(SCENES['1-1-pre'].lines.some((l) => l.vi.includes('Những điều bà chưa làm'))).toBe(true);
-    expect(SCENES['w1-close'].lines.some((l) => l.vi.includes('gạch ngang'))).toBe(true);
+    expect(SCENES['w1-close'].lines.some((l) => l.vi.includes('gạch đi'))).toBe(true);
   });
 });
