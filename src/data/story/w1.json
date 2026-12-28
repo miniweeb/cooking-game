@@ -5,47 +5,55 @@
       {
         "s": "narr",
         "vi": "Ba giờ sáng. Mây choàng tỉnh, gục mặt trên bàn phím, lưng áo ướt đẫm mồ hôi.",
-        "en": "3 a.m. Mây jolts awake at her desk, heart still pounding."
+        "en": "3 a.m. Mây jolts awake at her desk, heart still pounding.",
+        "cg": "office"
       },
       {
         "s": "may",
         "vi": "Bà…",
         "en": "Grandma…",
-        "e": "shock"
+        "e": "shock",
+        "cg": "office"
       },
       {
         "s": "narr",
         "vi": "Trong mơ, bà đứng nơi cửa bếp, vẫy tay với cô một cái. Rồi bà quay lưng đi, không ngoảnh lại.",
-        "en": "In the dream, Grandma waved from the kitchen door, then walked away and didn't come back."
+        "en": "In the dream, Grandma waved from the kitchen door, then walked away and didn't come back.",
+        "cg": "office"
       },
       {
         "s": "may",
         "vi": "Mơ thôi mà. Ngủ thêm chút, tám giờ còn phải nộp báo cáo.",
         "en": "Just a dream. Sleep, then the report's due at eight.",
-        "e": "tired"
+        "e": "tired",
+        "cg": "office"
       },
       {
         "s": "narr",
         "vi": "Màn hình sáng trắng, bốn mươi bảy thư chưa đọc. Góc bàn là tấm ảnh cũ: hai bà cháu lem luốc bột mì, cười toe.",
-        "en": "On screen: 47 unread emails. Beside it: a photo of her and Grandma, both covered in flour."
+        "en": "On screen: 47 unread emails. Beside it: a photo of her and Grandma, both covered in flour.",
+        "cg": "office"
       },
       {
         "s": "may",
         "vi": "Hồi đó mình hứa lớn lên sẽ cùng bà mở tiệm bánh…",
         "en": "Back then I said I'd open a bakery with her when I grew up.",
-        "e": "sad"
+        "e": "sad",
+        "cg": "office"
       },
       {
         "s": "may",
         "vi": "Giờ lớn rồi đây. Lương tháng trả tiền trọ xong là vừa hết.",
         "en": "Well, I grew up. The pay covers rent. That's it.",
-        "e": "tired"
+        "e": "tired",
+        "cg": "office"
       },
       {
         "s": "may",
         "vi": "Lần cuối mình cười cho ra cười là hồi nào vậy ta…",
         "en": "When was the last time I was actually happy…",
-        "e": "neutral"
+        "e": "neutral",
+        "cg": "office"
       },
       {
         "s": "narr",
@@ -60,52 +68,61 @@
       {
         "s": "narr",
         "vi": "Căn nhà cũ vẫn y như xưa: giàn bông giấy đỏ rực, chuông gió leng keng, con mèo cam nằm chình ình giữa thềm.",
-        "en": "The old house hasn't changed: bougainvillea, wind chime, and an orange cat sprawled across the step."
+        "en": "The old house hasn't changed: bougainvillea, wind chime, and an orange cat sprawled across the step.",
+        "cg": "gate"
       },
       {
         "s": "bot",
         "vi": "Meo. (vẫn nằm im, không thèm nhích lấy một li)",
-        "en": "Meow. (does not move an inch)"
+        "en": "Meow. (does not move an inch)",
+        "cg": "gate"
       },
       {
         "s": "suong",
         "vi": "Mây đó hả con? Trời đất ơi, về sao hổng nói bà một tiếng!",
         "en": "Mây! Goodness, is that you?",
-        "e": "happy"
+        "e": "happy",
+        "cg": "gate"
       },
       {
         "s": "may",
         "vi": "Dạ, con về ở với bà luôn nè bà.",
         "en": "Yeah. I'm home for good, Grandma.",
-        "e": "tender"
+        "e": "tender",
+        "cg": "gate"
       },
       {
         "s": "suong",
         "vi": "Vô nhà đi con, bà mới nấu nồi chè đậu. Mà… con về hồi nào vậy?",
         "en": "Come in, I just made sweet soup. Oh… when did you get here?",
-        "e": "happy"
+        "e": "happy",
+        "cg": "gate"
       },
       {
         "s": "may",
         "vi": "Dạ… con mới về đó bà.",
         "en": "I… just got here, Grandma.",
-        "e": "neutral"
+        "e": "neutral",
+        "cg": "gate"
       },
       {
         "s": "narr",
         "vi": "Trên cửa tủ lạnh dán một tờ giấy, nét chữ bà run run: \"Những điều bà chưa làm\".",
-        "en": "On the fridge is a note in Grandma's shaky hand: \"Things I haven't done yet\"."
+        "en": "On the fridge is a note in Grandma's shaky hand: \"Things I haven't done yet\".",
+        "cg": "fridge"
       },
       {
         "s": "narr",
         "vi": "Điều thứ nhất: \"Làm lại cái bánh bông lan cho ông.\"",
-        "en": "Number 1: \"Bake that sponge cake for Grandpa again.\""
+        "en": "Number 1: \"Bake that sponge cake for Grandpa again.\"",
+        "cg": "fridge"
       },
       {
         "s": "may",
         "vi": "Bà ơi, bà dạy con làm bánh nghen. Hai bà cháu mình mở tiệm, bán cho cả xóm.",
         "en": "Grandma. Teach me to bake? We'll open a shop for the whole street.",
-        "e": "tender"
+        "e": "tender",
+        "cg": "fridge"
       },
       {
         "s": "suong",
@@ -246,29 +263,34 @@
       {
         "s": "narr",
         "vi": "Bà cắt một miếng, đặt lên bàn thờ trước di ảnh ông, rồi thắp một nén nhang.",
-        "en": "Grandma sets a slice before Grandpa's photo on the altar and lights incense."
+        "en": "Grandma sets a slice before Grandpa's photo on the altar and lights incense.",
+        "cg": "altar"
       },
       {
         "s": "suong",
         "vi": "Ông ơi, cháu nó làm đó. Ngon hơn bà làm nữa ông à.",
         "en": "Look, dear. Our granddaughter made this. Better than mine.",
-        "e": "tender"
+        "e": "tender",
+        "cg": "altar"
       },
       {
         "s": "may",
         "vi": "…",
         "en": "…",
-        "e": "sad"
+        "e": "sad",
+        "cg": "altar"
       },
       {
         "s": "bot",
         "vi": "Meo. (cọ đầu vào chân Mây)",
-        "en": "Meow. (bumps his head against Mây's leg)"
+        "en": "Meow. (bumps his head against Mây's leg)",
+        "cg": "altar"
       },
       {
         "s": "narr",
         "vi": "Trên tờ giấy dán tủ lạnh, điều thứ nhất đã được gạch đi.",
-        "en": "On the fridge note, number 1 is crossed out."
+        "en": "On the fridge note, number 1 is crossed out.",
+        "cg": "fridge-1"
       },
       {
         "s": "khoi",

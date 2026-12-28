@@ -90,3 +90,9 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Tèo (cổng nhà vườn): 25 xu/ngày, 150 xu/tuần. Ghé mỗi 3 tiếng thật (kể cả khi tắt game): hái cây chín, trồng lại hạt cũ, tưới. Ghé 3 tiếng/lần để cây 1 phút không bị hái 1.440 lần/ngày.
 - Vy: sau màn 2-4 hỏi mượn 400 xu, KHÔNG hứa trả. Sau 5-4, nếu đã cho mượn, bất ngờ trả 800 xu. Từ chối thì không mất gì.
 - Lưu trong slot.helpers (save tự thêm mặc định, không cần đổi version).
+
+## Chân dung & tranh minh họa (học từ game thời trang/dress-up)
+- Chân dung vẽ lại: mắt nhiều lớp (lòng trắng, mống mắt chuyển màu, 2 đốm sáng, mi trên có đuôi, nếp mí), mày thon, môi có màu, má hồng gạch chéo, bóng tóc đổ lên trán, tóc có dải sáng + sợi tóc, quần áo có hoa văn (sọc, khăn rằn), đường may, túi, phụ kiện (scrunchie, kẹp, trâm ngọc, kính, băng cá nhân).
+- Nét viền dùng màu tối của chính mảng màu thay vì một màu mực chung → mềm, hiện đại hơn.
+- 5 tranh minh họa (src/ui/cg.ts): văn phòng 3 giờ sáng, về tới cổng nhà, tờ điều ước trên tủ lạnh (bản thường + bản đã gạch), bàn thờ ông. Dùng lại chân dung nên mặt khớp với thoại. Câu đối viết chữ Việt ("Uống nước / nhớ nguồn") để khỏi lỗi font chữ Hán.
+- Dòng thoại có trường "cg" để hiện tranh; tranh hiện trọn (letterbox), mờ dần vào + zoom chậm.

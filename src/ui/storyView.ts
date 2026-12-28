@@ -3,6 +3,7 @@ import { audio } from '../audio/audio';
 import { getLang, t } from '../core/i18n';
 import { padLabel, type Input } from '../core/input';
 import { SCENES } from '../game/story';
+import { cg } from './cg';
 import { portrait, type Emotion } from './portraits';
 
 const SIDE_LEFT = new Set(['may', 'khoi', 'teo']);
@@ -56,7 +57,9 @@ function backdrop(bg: string): string {
 export class StoryView {
   private el: HTMLElement;
   private queue: string[] = [];
-  private lines: { s: string; e?: string; vi: string; en: string }[] = [];
+  private lines: { s: string; e?: string; vi: string; en: string; cg?: string }[] = [];
+  private bgId = '';
+  private cgId = '';
   private i = 0;
   private shown = 0;
   private full = '';
@@ -100,6 +103,9 @@ export class StoryView {
     const sc = SCENES[id];
     this.lines = sc.lines;
     this.i = 0;
+    this.bgId = sc.bg;
+    this.cgId = '';
+    this.el.classList.remove('cg');
     this.el.innerHTML = `<svg class="bg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${backdrop(sc.bg)}</svg>
       <div class="por left"></div><div class="por right"></div>
       <div class="box"><div class="name"></div><p class="text"></p><div class="foot"><span class="hint"></span><button class="btn skip">${t('story.skip')}</button></div></div>`;
@@ -108,6 +114,19 @@ export class StoryView {
 
   private showLine() {
     const ln = this.lines[this.i];
+    // full-screen illustration for this line (portraits hide while it shows)
+    const want = ln.cg ?? '';
+    if (want !== this.cgId) {
+      const bg = this.el.querySelector('.bg') as SVGElement;
+      bg.innerHTML = want ? cg(want) : backdrop(this.bgId);
+      // illustrations show whole (letterboxed above the text box); plain backdrops fill the screen
+      bg.setAttribute('preserveAspectRatio', want ? 'xMidYMid meet' : 'xMidYMid slice');
+      bg.classList.remove('swap');
+      void (bg as unknown as HTMLElement).getBoundingClientRect();
+      bg.classList.add('swap');
+      this.el.classList.toggle('cg', !!want);
+      this.cgId = want;
+    }
     const narr = ln.s === 'narr';
     const left = SIDE_LEFT.has(ln.s);
     const box = this.el.querySelector('.box')!;

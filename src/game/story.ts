@@ -6,6 +6,8 @@ export interface StoryLine {
   e?: string;
   vi: string;
   en: string;
+  /** full-screen illustration id (src/ui/cg.ts) shown with this line */
+  cg?: string;
 }
 export interface Scene {
   bg: string;
