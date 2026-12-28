@@ -104,3 +104,9 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - HUD: ô điểm nảy + đồng xu bắn ra khi giao bánh.
 - Truyện: nhân vật đang nói "thở" nhẹ, mũi tên ▼ nhún khi chữ chạy xong, khung rung khi nhân vật hốt hoảng/giận.
 - Tôn trọng prefers-reduced-motion: tắt hết hiệu ứng chuyển động.
+
+## Mô hình 3D đầu bếp chi tiết hơn
+- Mắt nhiều lớp như chân dung 2D (lòng trắng, mống mắt màu riêng từng người, con ngươi, 2 đốm sáng, viền mi + đuôi mi), lông mày, mũi, tai, lưỡi, dải bóng trên tóc.
+- Trang phục khớp chân dung: Mây áo sọc + cổ sen + túi mây + bông tai + scrunchie; Khôi áo khoác mở để lộ áo thun in bánh răng, nón ngược có quai trước trán, vết dầu trên má; Vy tạp dề viền bèo, túi trái tim, dây chuyền, 2 kẹp tóc, đuôi ngựa xoăn; Tèo yếm jean (màu mặc định đổi sang xanh jean), nút vàng, áo in lá, băng cá nhân.
+- Chung: tay áo phồng, cổ tay áo trên bàn tay, giày có đế + mũi giày, nơ tạp dề sau lưng.
+- Chỉ 2 đầu bếp dùng model này nên số mesh tăng không ảnh hưởng hiệu năng. Xem nhanh: `npx vite` rồi mở /scripts/chef-preview.html.

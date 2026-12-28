@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- Dev-only turntable of the 3D chefs: npx vite, then open /scripts/chef-preview.html -->
+<html><body style="margin:0;background:#fdf0d5"><script type="module">
+import * as THREE from 'three';
+import { chefView } from '/src/render/models.ts';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1400, 700); r.setPixelRatio(1); document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0xfdf0d5);
+sc.add(new THREE.HemisphereLight(0xffffff, 0xb08060, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(2, 5, 4); sc.add(d);
+const cam = new THREE.PerspectiveCamera(30, 2, 0.1, 100); cam.position.set(0, 2.2, 7.5); cam.lookAt(0, 0.8, 0);
+const yaw = Number(new URLSearchParams(location.search).get('yaw') ?? 0);
+['may', 'khoi', 'vy', 'teo'].forEach((c, i) => { const v = chefView(c, 0x4cc9f0); v.group.position.x = -2.7 + i * 1.8; v.group.rotation.y = yaw; sc.add(v.group); });
+r.render(sc, cam); document.title = 'ready';
+</script></body></html>

@@ -458,8 +458,12 @@ const LOOKS: Record<string, Look> = {
   may: { shirt: 0xff7a6b, apron: 0xfffaf0, skin: PAL.skin, hair: 0x3b2626, accent: 0xff4f6d },
   khoi: { shirt: 0xffd166, apron: 0x2ec4b6, skin: PAL.skin2, hair: 0x1f1b24, accent: 0x118ab2 },
   vy: { shirt: 0xf4a3b8, apron: 0xffffff, skin: PAL.skin, hair: 0x7b2d26, accent: 0xd4af37 },
-  teo: { shirt: 0x8ac926, apron: 0xfff3dc, skin: PAL.skin, hair: 0x7a4a2a, accent: 0xff9f1c },
+  teo: { shirt: 0x8ac926, apron: 0x5b84c4, skin: PAL.skin, hair: 0x7a4a2a, accent: 0xff9f1c },
 };
+
+const jacketedCuff = (c: string, L: Look) => (c === 'khoi' ? L.apron : L.shirt);
+const IRIS: Record<string, number> = { may: 0x6b3e26, khoi: 0x4a3424, vy: 0x5c8a3a, teo: 0x8a5a2b };
+const SHOE: Record<string, number> = { may: 0x7a4a3a, khoi: 0x2ec4b6, vy: 0xe07a96, teo: 0x3a86ff };
 
 export interface ChefSkin {
   look: { shirt?: string; apron?: string; accent?: string; hair?: string };
@@ -484,37 +488,68 @@ export function chefView(character: string, playerColor: number, skin?: ChefSkin
   const shirtM = mat(L.shirt, { detail: 'fabric', repeat: 2 });
   const apronM = mat(L.apron, { detail: 'fabric', repeat: 1 });
   body.add(at(sph(0.3, L.shirt, 16, shirtM), 0, 0.42, 0, [1, 1.05, 0.9]));
-  body.add(at(cyl(0.29, 0.31, 0.12, L.apron, 16, apronM), 0, 0.3, 0.02, [1, 1, 0.92]));
-  body.add(at(rbox(0.32, 0.3, 0.06, 0.03, L.apron, apronM), 0, 0.42, 0.25));
+  const jacketed = character === 'khoi';
+  if (!jacketed) {
+    body.add(at(cyl(0.29, 0.31, 0.12, L.apron, 16, apronM), 0, 0.3, 0.02, [1, 1, 0.92]));
+    body.add(at(rbox(0.32, 0.3, 0.06, 0.03, L.apron, apronM), 0, 0.42, 0.25));
+  }
   // apron details: front pocket with a stitched edge, neck strap, two buttons on the shirt
-  body.add(at(rbox(0.16, 0.08, 0.02, 0.01, L.apron, mat(L.apron, { detail: 'fabric', repeat: 3 })), 0, 0.36, 0.285));
-  body.add(at(box(0.15, 0.008, 0.005, 0xffffff), 0, 0.395, 0.297));
-  for (const x of [-0.12, 0.12]) {
+  if (!jacketed) body.add(at(rbox(0.16, 0.08, 0.02, 0.01, L.apron, mat(L.apron, { detail: 'fabric', repeat: 3 })), 0, 0.36, 0.285));
+  if (!jacketed) body.add(at(box(0.15, 0.008, 0.005, 0xffffff), 0, 0.395, 0.297));
+  for (const x of jacketed ? [] : [-0.12, 0.12]) {
     const strap = at(cyl(0.015, 0.015, 0.24, L.apron, 6, apronM), x, 0.62, 0.2);
     strap.rotation.z = x > 0 ? -0.5 : 0.5;
     body.add(strap);
   }
-  body.add(at(sph(0.035, L.accent, 8), 0, 0.46, 0.29));
+  if (!jacketed) body.add(at(sph(0.035, L.accent, 8), 0, 0.46, 0.29));
   for (const y of [0.66, 0.6]) body.add(at(sph(0.016, 0xffffff, 6), 0.0, y, 0.27));
 
   const head = new THREE.Group();
   head.position.set(0, 0.98, 0);
   body.add(head);
   head.add(at(sph(0.36, L.skin, 20), 0, 0, 0, [1, 0.95, 0.95]));
-  // face
-  const eyeL = at(sph(0.05, PAL.ink, 10), -0.12, 0.03, 0.31, [0.8, 1.15, 0.6]);
-  const eyeR = at(sph(0.05, PAL.ink, 10), 0.12, 0.03, 0.31, [0.8, 1.15, 0.6]);
-  const shineL = at(sph(0.015, 0xffffff, 6), -0.105, 0.06, 0.345);
-  const shineR = at(sph(0.015, 0xffffff, 6), 0.135, 0.06, 0.345);
-  head.add(eyeL, eyeR, shineL, shineR);
+  // ---- face: layered anime eyes (white, coloured iris, pupil, two highlights, lash line), brows, nose, ears
+  const iris = IRIS[character] ?? IRIS.may;
+  const mkEye = (x: number) => {
+    const g = new THREE.Group();
+    g.position.set(x, 0.03, 0.302);
+    g.add(at(sph(0.058, 0xffffff, 12), 0, 0, 0, [0.85, 1.1, 0.45]));
+    g.add(at(sph(0.046, iris, 12), 0, -0.006, 0.017, [0.8, 1.05, 0.42]));
+    g.add(at(sph(0.026, PAL.ink, 10), 0, -0.006, 0.03, [0.8, 1, 0.4]));
+    g.add(at(sph(0.015, 0xffffff, 6), x > 0 ? 0.014 : -0.014, 0.022, 0.041));
+    g.add(at(sph(0.007, 0xffffff, 5), x > 0 ? -0.013 : 0.013, -0.024, 0.04));
+    const lash = at(torus(0.052, 0.012, PAL.ink, Math.PI), 0, 0.004, 0.012, [0.95, 1.12, 0.5]);
+    g.add(lash);
+    // little outer flick
+    g.add(at(box(0.03, 0.012, 0.01, PAL.ink), x > 0 ? 0.052 : -0.052, 0.035, 0.01).rotateZ(x > 0 ? 0.6 : -0.6));
+    return g;
+  };
+  const eyeL = mkEye(-0.12);
+  const eyeR = mkEye(0.12);
+  head.add(eyeL, eyeR);
+  const browC = new THREE.Color(L.hair).multiplyScalar(0.85).getHex();
+  for (const x of [-0.12, 0.12]) head.add(at(rbox(0.09, 0.018, 0.015, 0.008, browC), x, 0.135, 0.3).rotateZ(x > 0 ? -0.12 : 0.12));
+  head.add(at(sph(0.016, new THREE.Color(L.skin).multiplyScalar(0.85).getHex(), 6), 0, -0.04, 0.336));
+  for (const x of [-0.34, 0.34]) head.add(at(sph(0.07, L.skin, 10), x, -0.01, 0, [0.45, 1, 0.75]));
   head.add(at(sph(0.05, 0xff9aa2, 8), -0.21, -0.07, 0.27, [1, 0.6, 0.4]));
   head.add(at(sph(0.05, 0xff9aa2, 8), 0.21, -0.07, 0.27, [1, 0.6, 0.4]));
   const mouth = at(torus(0.05, 0.012, 0x7a2e3b, Math.PI), 0, -0.1, 0.32);
   mouth.rotation.z = Math.PI;
   head.add(mouth);
+  head.add(at(sph(0.028, 0xff6f86, 8), 0, -0.13, 0.31, [1, 0.5, 0.4]));
+  // hair gloss: a lighter arc across the crown
+  const gloss = at(torus(0.3, 0.018, new THREE.Color(L.hair).lerp(new THREE.Color(0xffffff), 0.35).getHex(), Math.PI * 0.55), 0, 0.12, 0.05);
+  gloss.rotation.set(-0.6, 0, Math.PI * 0.22);
+
+  // ---- clothes: sleeve caps, collar, apron bow at the back
+  for (const x of [-0.27, 0.27]) body.add(at(sph(0.115, L.shirt, 10, shirtM), x, 0.58, 0, [1, 0.85, 1]));
+  if (character !== 'khoi') {
+    for (const x of [-0.06, 0.06]) body.add(at(sph(0.07, L.apron, 8, apronM), x, 0.33, -0.29, [1.2, 0.7, 0.5]).rotateZ(x > 0 ? -0.5 : 0.5));
+    body.add(at(sph(0.03, L.apron, 6, apronM), 0, 0.33, -0.29));
+  }
 
   if (character === 'khoi') {
-    // messy spiky hair + backwards cap
+    // messy spiky hair + backwards cap with its strap on the forehead
     head.add(at(sph(0.37, L.hair, 16), 0, 0.08, -0.04, [1, 0.8, 1]));
     for (let i = 0; i < 6; i++) {
       const a = -0.9 + i * 0.36;
@@ -522,49 +557,92 @@ export function chefView(character: string, playerColor: number, skin?: ChefSkin
       s.rotation.set(0.9, 0, -Math.sin(a) * 0.9);
       head.add(s);
     }
-    head.add(at(sph(0.34, L.accent, 16), 0, 0.17, -0.02, [1.02, 0.6, 1.02]));
+    head.add(at(sph(0.36, L.accent, 16), 0, 0.16, -0.03, [1.06, 0.64, 1.06]));
     const bill = at(rbox(0.36, 0.04, 0.24, 0.02, L.accent), 0, 0.17, -0.36);
     bill.rotation.x = -0.2;
     head.add(bill);
     head.add(at(sph(0.04, 0xffffff, 8), 0, 0.37, -0.02));
+    head.add(at(rbox(0.12, 0.05, 0.03, 0.01, new THREE.Color(L.accent).multiplyScalar(0.7).getHex()), 0, 0.2, 0.3).rotateX(-0.4));
+    head.add(at(sph(0.03, 0x5a4a50, 6), 0.2, -0.12, 0.27, [1.4, 0.6, 0.3]));
+    // open jacket (the "apron" colour) over the tee, with a collar and a gear print on the tee
+    const jacket = new THREE.Mesh(new THREE.SphereGeometry(0.315, 18, 12, Math.PI / 2 + 0.42, Math.PI * 2 - 0.84), apronM.clone());
+    (jacket.material as THREE.Material).side = THREE.DoubleSide;
+    body.add(at(jacket, 0, 0.42, 0, [1, 1.05, 0.92]));
+    for (const x of [-0.1, 0.1]) body.add(at(rbox(0.1, 0.06, 0.03, 0.015, L.apron, apronM), x, 0.7, 0.18).rotateZ(x > 0 ? 0.5 : -0.5));
+    body.add(at(torus(0.045, 0.014, 0x3a2b3f), 0, 0.5, 0.275));
+    body.add(at(sph(0.016, 0x3a2b3f, 6), 0, 0.5, 0.28));
+    for (const x of [-0.27, 0.27]) body.add(at(sph(0.12, L.apron, 10, apronM), x, 0.58, 0, [1, 0.85, 1]));
   } else if (character === 'vy') {
-    // Vy: long auburn hair swept into a low side ponytail, gold hair clip, side-parted bangs
+    // Vy: auburn hair in a long side ponytail with a curl, two gold clips, side-parted bangs
     head.add(at(sph(0.37, L.hair, 16), 0, 0.08, -0.05, [1.02, 0.88, 1.02]));
     head.add(at(sph(0.14, L.hair, 12), 0.3, -0.12, -0.12, [0.8, 1.2, 0.8]));
-    head.add(at(cyl(0.09, 0.04, 0.34, L.hair, 10), 0.34, -0.36, -0.1));
-    head.add(at(sph(0.05, L.accent, 8), 0.3, 0.02, -0.1));
+    head.add(at(cyl(0.09, 0.05, 0.34, L.hair, 10), 0.34, -0.36, -0.1));
+    head.add(at(sph(0.06, L.hair, 10), 0.32, -0.55, -0.06));
+    head.add(at(torus(0.07, 0.025, L.accent), 0.32, -0.2, -0.11).rotateX(Math.PI / 2));
+    head.add(at(rbox(0.1, 0.03, 0.03, 0.01, L.accent), -0.22, 0.22, 0.22).rotateZ(0.5));
+    head.add(at(rbox(0.1, 0.03, 0.03, 0.01, L.accent), -0.26, 0.15, 0.2).rotateZ(0.5));
     const fringe = at(sph(0.2, L.hair, 12), -0.1, 0.22, 0.2, [1.2, 0.55, 0.6]);
     fringe.rotation.z = 0.35;
     head.add(fringe);
+    head.add(at(sph(0.11, L.hair, 10), 0.14, 0.2, 0.22, [1, 0.55, 0.55]));
+    head.add(gloss);
+    // ruffled apron hem, heart pocket, gold necklace
+    for (let i = 0; i < 9; i++) {
+      const a = -1.2 + i * 0.3;
+      body.add(at(sph(0.045, L.apron, 6, apronM), Math.sin(a) * 0.3, 0.24, Math.cos(a) * 0.28, [1, 0.6, 0.6]));
+    }
+    for (const x of [-0.022, 0.022]) body.add(at(sph(0.03, 0xff6f91, 8), x, 0.375, 0.3, [1, 1, 0.4]));
+    body.add(at(cone(0.042, 0.05, 0xff6f91, 8), 0, 0.345, 0.3).rotateZ(Math.PI));
+    body.add(at(torus(0.12, 0.008, L.accent), 0, 0.7, 0.11).rotateX(Math.PI / 2 - 0.5));
+    body.add(at(sph(0.022, L.accent, 6), 0, 0.66, 0.235));
   } else if (character === 'teo') {
-    // Tèo: the kid helper — round bowl cut, orange sweatband, freckles, one stubborn cowlick
+    // Tèo: the kid helper — bowl cut, orange sweatband, freckles, a cowlick and a band-aid
     head.add(at(sph(0.38, L.hair, 16), 0, 0.1, -0.02, [1.02, 0.82, 1.02]));
     head.add(at(cyl(0.37, 0.39, 0.06, L.accent, 18), 0, 0.12, 0.0));
     const lick = at(cone(0.05, 0.2, L.hair, 6), 0.05, 0.44, -0.05);
     lick.rotation.z = -0.5;
     head.add(lick);
     for (const fx of [-0.17, -0.13, 0.13, 0.17]) head.add(at(sph(0.012, 0xc47a4a, 5), fx, -0.02 + Math.abs(fx) * 0.1, 0.31));
+    head.add(at(rbox(0.09, 0.035, 0.02, 0.012, 0xf6d7b0), -0.2, -0.02, 0.27).rotateZ(0.4).rotateY(-0.5));
+    // overall buttons + leaf print on the tee
+    for (const x of [-0.12, 0.12]) body.add(at(sph(0.025, 0xffd166, 8), x, 0.55, 0.27));
+    for (const [x, y, z] of [[-0.2, 0.5, 0.17], [0.22, 0.45, 0.16], [0.0, 0.6, -0.26], [-0.15, 0.4, -0.22]])
+      body.add(at(sph(0.035, 0x2d6a4f, 6), x, y, z, [1.4, 0.6, 0.5]).rotateZ(0.6));
   } else {
-    // Mây: dark hair with a high bun and a coral headband with a bow
+    // Mây: dark hair with a high bun (scrunchie), coral headband with a bow, earrings, striped tee, cloud pocket
     head.add(at(sph(0.37, L.hair, 16), 0, 0.1, -0.05, [1, 0.85, 1]));
     head.add(at(sph(0.17, L.hair, 12), 0, 0.42, -0.15));
+    head.add(at(torus(0.12, 0.035, L.accent), 0, 0.32, -0.12).rotateX(Math.PI / 2 - 0.3));
+    head.add(at(torus(0.1, 0.012, new THREE.Color(L.hair).multiplyScalar(1.6).getHex(), Math.PI), 0, 0.46, -0.06).rotateY(Math.PI / 2));
     const band = at(torus(0.335, 0.04, L.accent), 0, 0.16, -0.02);
     band.rotation.x = Math.PI / 2 - 0.25;
     head.add(band);
     head.add(at(sph(0.07, L.accent, 8), 0.26, 0.3, -0.1, [1.3, 0.8, 0.6]));
     head.add(at(sph(0.07, L.accent, 8), 0.36, 0.26, -0.12, [1.3, 0.8, 0.6]));
-    // bangs
     for (let i = 0; i < 3; i++) head.add(at(sph(0.1, L.hair, 10), -0.14 + i * 0.14, 0.2, 0.25, [1, 0.6, 0.6]));
-    // side strand
-    head.add(at(cyl(0.05, 0.035, 0.32, L.hair, 8), -0.33, -0.05, 0.06));
+    for (const x of [-0.33, 0.33]) head.add(at(cyl(0.04, 0.022, 0.24, L.hair, 8), x, -0.02, 0.1).rotateZ(x > 0 ? 0.12 : -0.12));
+    for (const x of [-0.345, 0.345]) head.add(at(sph(0.022, 0xffffff, 6), x, -0.1, 0.03));
+    head.add(gloss);
+    for (const y of [0.5, 0.58, 0.66]) {
+      const dy = (y - 0.42) / 0.315;
+      body.add(at(torus(0.3 * Math.sqrt(1 - dy * dy) + 0.004, 0.012, 0xffffff), 0, y, 0, [1, 1, 0.9]).rotateX(Math.PI / 2));
+    }
+    for (const [x, y] of [[-0.035, 0.365], [0, 0.375], [0.035, 0.365]]) body.add(at(sph(0.028, L.accent, 8), x, y, 0.3, [1, 0.8, 0.4]));
+    for (const x of [-0.07, 0.07]) body.add(at(sph(0.06, 0xffffff, 8), x, 0.71, 0.17, [1, 0.45, 0.8]).rotateZ(x > 0 ? -0.3 : 0.3));
   }
 
   if (skin?.hat) head.add(hatModel(skin.hat, L));
 
   const handL = at(sph(0.1, L.skin, 10), -0.36, 0.45, 0.08);
   const handR = at(sph(0.1, L.skin, 10), 0.36, 0.45, 0.08);
-  const footL = at(sph(0.11, 0x4a3b47, 10), -0.13, 0.06, 0.03, [1, 0.6, 1.3]);
-  const footR = at(sph(0.11, 0x4a3b47, 10), 0.13, 0.06, 0.03, [1, 0.6, 1.3]);
+  const footL = at(sph(0.11, SHOE[character] ?? 0x4a3b47, 10), -0.13, 0.06, 0.03, [1, 0.6, 1.3]);
+  const footR = at(sph(0.11, SHOE[character] ?? 0x4a3b47, 10), 0.13, 0.06, 0.03, [1, 0.6, 1.3]);
+  // cuffs on the floating hands, soles + toe caps on the shoes
+  for (const h of [handL, handR]) h.add(at(cyl(0.085, 0.095, 0.06, jacketedCuff(character, L), 10), 0, 0.085, 0));
+  for (const f of [footL, footR]) {
+    f.add(at(cyl(0.105, 0.105, 0.05, 0xf5efe6, 12), 0, -0.07, 0));
+    f.add(at(sph(0.06, SHOE[character] ?? 0x4a3b47, 8), 0, 0.02, 0.06, [1, 0.6, 0.7]));
+  }
   root.add(handL, handR, footL, footR);
 
   const ring = new THREE.Mesh(
