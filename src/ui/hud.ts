@@ -5,6 +5,7 @@ import type { GameEvent } from '../game/types';
 import type { SceneView } from '../render/scene';
 import { COUNTER_H } from '../render/models';
 import { icon } from './icons';
+import { bump, burst } from './fx';
 
 export class Hud {
   root: HTMLElement;
@@ -110,6 +111,12 @@ export class Hud {
         case 'serve': {
           const st = game.stations[e.station];
           this.popup(view, st.x, st.y, `+${e.points + e.tip}`);
+          const box = this.root.querySelector('.score-box');
+          bump(box);
+          if (box) {
+            const r = box.getBoundingClientRect();
+            burst(r.left + 28, r.top + r.height / 2, 8, 'coin', 50);
+          }
           if (e.combo >= 2) this.toast(t('msg.combo', { n: Math.min(e.combo + 1, 4) }), 'good', 1.2);
           else this.toast(t('msg.perfect'), 'good', 1.2);
           const card = this.orderCards.get(e.order);

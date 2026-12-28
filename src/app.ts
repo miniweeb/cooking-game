@@ -14,6 +14,7 @@ import { SceneView } from './render/scene';
 import { Hud } from './ui/hud';
 import { SaveStore } from './core/save';
 import { portrait } from './ui/portraits';
+import { burst, confetti, countUp, wipe } from './ui/fx';
 import { Panel, bindLabel, briefHtml, langLabel, miniHtml, navHint, resultHtml, titleHtml } from './ui/screens';
 import { icon } from './ui/icons';
 import { nextStep } from './game/guide';
@@ -190,7 +191,7 @@ export class App implements MenuHost {
   startLevel(id: string): void {
     this.levelId = id;
     if (this.net?.host) return this.netStart();
-    this.playStory(scenesBefore(id), () => this.startBrief());
+    wipe(() => this.playStory(scenesBefore(id), () => this.startBrief()));
   }
 
   /** Play unseen scenes (all of them when `replay`), marking them seen. */
@@ -801,8 +802,24 @@ export class App implements MenuHost {
 
   private quit() {
     audio.stopMusic();
-    if (this.levelId === 'lab' || this.bot) this.showTitle();
-    else this.showLevels();
+    wipe(() => {
+      if (this.levelId === 'lab' || this.bot) this.showTitle();
+      else this.showLevels();
+    });
+  }
+
+  /** Result screen: stars burst as they land, the score counts up, 3 stars rain confetti. */
+  private resultJuice(el: HTMLElement, stars: number, score: number) {
+    const total = el.querySelector('.stats .total td:last-child') as HTMLElement | null;
+    if (total) setTimeout(() => countUp(total, score, 900), 1500);
+    el.querySelectorAll('.rstar.on').forEach((s, i) =>
+      setTimeout(() => {
+        const r = s.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2, 12, 'star', 80);
+        audio.play('star');
+      }, 300 + i * 350 + 250),
+    );
+    if (stars >= 3) setTimeout(() => confetti(), 1400);
   }
 
   private showResult() {
@@ -852,6 +869,7 @@ export class App implements MenuHost {
     const p = new Panel(this.ui, 'result', resultHtml(g.score, stars, g.delivered, g.failed, g.tipsTotal, stars > 0, this.newBest, coins), items, { horizontal: true, focus: stars && nextId ? 1 : 0 });
     p.onBack = () => this.quit();
     this.setPanel(p);
+    this.resultJuice(p.el, stars, g.score);
   }
 
   // ---------------------------------------------------------------- online co-op

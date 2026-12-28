@@ -166,10 +166,17 @@ export class StoryView {
     this.renderText();
     this.renderHint();
     if (!narr) audio.play('ui');
+    if (ln.e === 'shock' || ln.e === 'angry') {
+      this.el.classList.remove('shake');
+      void this.el.offsetWidth;
+      this.el.classList.add('shake');
+    }
   }
 
   private renderText() {
-    (this.el.querySelector('.text') as HTMLElement).textContent = this.full.slice(0, Math.floor(this.shown));
+    const el = this.el.querySelector('.text') as HTMLElement;
+    el.textContent = this.full.slice(0, Math.floor(this.shown));
+    el.classList.toggle('done', this.shown >= this.full.length);
   }
 
   private renderHint() {

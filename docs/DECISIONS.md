@@ -96,3 +96,11 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Nét viền dùng màu tối của chính mảng màu thay vì một màu mực chung → mềm, hiện đại hơn.
 - 5 tranh minh họa (src/ui/cg.ts): văn phòng 3 giờ sáng, về tới cổng nhà, tờ điều ước trên tủ lạnh (bản thường + bản đã gạch), bàn thờ ông. Dùng lại chân dung nên mặt khớp với thoại. Câu đối viết chữ Việt ("Uống nước / nhớ nguồn") để khỏi lỗi font chữ Hán.
 - Dòng thoại có trường "cg" để hiện tranh; tranh hiện trọn (letterbox), mờ dần vào + zoom chậm.
+
+## Hiệu ứng UI/UX (src/ui/fx.ts)
+- Nút: hiện lần lượt (stagger), vệt sáng lướt khi chọn, viền vàng "thở", bóp dẹt khi bấm, gợn sóng mực từ điểm bấm, tiếng "tink" khi rê chuột.
+- Chuyển màn: vòng tròn khép/mở (iris wipe) khi vào màn và về menu.
+- Kết quả: sao bung tia + tiếng, các dòng thống kê trượt vào, tổng điểm đếm dần, 3 sao thì mưa pháo giấy.
+- HUD: ô điểm nảy + đồng xu bắn ra khi giao bánh.
+- Truyện: nhân vật đang nói "thở" nhẹ, mũi tên ▼ nhún khi chữ chạy xong, khung rung khi nhân vật hốt hoảng/giận.
+- Tôn trọng prefers-reduced-motion: tắt hết hiệu ứng chuyển động.

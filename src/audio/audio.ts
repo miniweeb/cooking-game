@@ -98,7 +98,7 @@ class AudioEngine {
   play(name: string): void {
     if (!this.ctx) return;
     const now = performance.now();
-    const minGap: Record<string, number> = { chop: 140, sift: 120, wash: 220, spray: 90, fire: 260, step: 200 };
+    const minGap: Record<string, number> = { hover: 60, chop: 140, sift: 120, wash: 220, spray: 90, fire: 260, step: 200 };
     const last = this.throttle.get(name) ?? 0;
     if (minGap[name] && now - last < minGap[name]) return;
     this.throttle.set(name, now);
@@ -194,6 +194,9 @@ class AudioEngine {
         break;
       case 'star':
         this.tone(1046, 0.3, 'triangle', 0.25, 2093);
+        break;
+      case 'hover':
+        this.tone(1320, 0.03, 'sine', 0.06);
         break;
       case 'ui':
         this.tone(700, 0.05, 'triangle', 0.15);

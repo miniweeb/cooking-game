@@ -7,6 +7,7 @@ import { recipeChains } from '../game/recipeSteps';
 import type { LevelData } from '../game/types';
 import { icon, toolIcon } from './icons';
 import { audio } from '../audio/audio';
+import { ripple } from './fx';
 
 
 export interface MenuItem {
@@ -63,6 +64,8 @@ export class Panel {
       const b = document.createElement('button');
       b.className = `btn ${it.cls ?? ''} ${it.value || it.adjust ? 'opt' : ''}`;
       if (it.title) b.title = it.title;
+      b.style.setProperty('--i', String(i));
+      b.addEventListener('pointerdown', (e) => ripple(b, e.clientX, e.clientY));
       b.addEventListener('click', (e) => {
         audio.unlock();
         if (it.adjust && !it.action) {
@@ -74,7 +77,10 @@ export class Panel {
         audio.play('confirm');
         it.action();
       });
-      b.addEventListener('mouseenter', () => this.setFocus(i));
+      b.addEventListener('mouseenter', () => {
+        if (this.focus !== i) audio.play('hover');
+        this.setFocus(i);
+      });
       menu.appendChild(b);
       this.buttons.push(b);
     });
