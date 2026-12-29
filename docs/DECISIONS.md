@@ -110,3 +110,13 @@ Các quyết định nhỏ tự đưa ra (ngày — quyết định — lý do).
 - Trang phục khớp chân dung: Mây áo sọc + cổ sen + túi mây + bông tai + scrunchie; Khôi áo khoác mở để lộ áo thun in bánh răng, nón ngược có quai trước trán, vết dầu trên má; Vy tạp dề viền bèo, túi trái tim, dây chuyền, 2 kẹp tóc, đuôi ngựa xoăn; Tèo yếm jean (màu mặc định đổi sang xanh jean), nút vàng, áo in lá, băng cá nhân.
 - Chung: tay áo phồng, cổ tay áo trên bàn tay, giày có đế + mũi giày, nơ tạp dề sau lưng.
 - Chỉ 2 đầu bếp dùng model này nên số mesh tăng không ảnh hưởng hiệu năng. Xem nhanh: `npx vite` rồi mở /scripts/chef-preview.html.
+
+## Giao diện truyện kiểu visual novel
+- Thẻ tiêu đề kiểu phim khi mở/kết tháng (dải đen điện ảnh, chữ lộ dần, đường kẻ có mây); cảnh tuần hiện chip nhỏ góc trái "Tháng 1 · Tuần 2".
+- Mỗi cảnh có hạt bay + ánh sáng riêng: bụi nắng (tiệm ban ngày), đom đóm + ánh trăng (đêm), ánh màn hình nhấp nháy (văn phòng), cánh bông giấy rơi (cổng nhà), tàn nhang bay + ánh nến (bàn thờ), lấp lánh (tủ lạnh), khói (bếp cháy). Viền tối (vignette) ở mọi cảnh.
+- Hiệu ứng lệch lớp: nền, nhân vật, hạt bay trôi lệch nhau khi rê chuột. Tranh minh họa có nền mờ lấp hai bên.
+- Người nói bước lên, có viền sáng màu riêng; người nghe tối + mờ lại. Nhân vật trượt vào từ đúng phía.
+- Biểu cảm kiểu manga bật lên khi đổi cảm xúc (nốt nhạc, "!", mây mưa, gân giận, tim, sao, "...").
+- Chữ hiện từng ký tự (mờ → rõ, nhô lên) kèm tiếng "bíp" cao độ riêng từng người; giật mình → chớp trắng + rung, giận → viền đỏ + rung.
+- Khung thoại kính mờ, viền và hoa văn góc đổi màu theo người nói, bảng tên lệch nghiêng; lời dẫn dùng khung tối viền vàng.
+- Nút Tự chạy (phím A), Nhật ký (phím L) xem lại lời thoại, Bỏ qua.

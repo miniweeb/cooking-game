@@ -485,5 +485,9 @@
   "vy.refuse": "Sorry, I can't right now",
   "vy.lent": "Vy takes it and keeps thanking you.",
   "vy.refused": "Vy nods. \"I understand.\"",
-  "vy.repaid": "Vy presses an envelope into Mây's hand: {n} coins and a note, \"Thank you.\""
+  "vy.repaid": "Vy presses an envelope into Mây's hand: {n} coins and a note, \"Thank you.\"",
+  "story.auto": "Auto",
+  "story.log": "Log",
+  "story.open": "Prologue",
+  "story.close": "Month's end"
 }

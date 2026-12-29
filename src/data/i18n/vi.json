@@ -485,5 +485,9 @@
   "vy.refuse": "Xin lỗi, chị chưa cho được",
   "vy.lent": "Vy cầm tiền, cúi đầu cảm ơn mãi.",
   "vy.refused": "Vy gật đầu: \"Dạ, em hiểu mà.\"",
-  "vy.repaid": "Vy dúi vào tay Mây một phong bì: {n} xu, kèm mảnh giấy \"Em cảm ơn chị.\""
+  "vy.repaid": "Vy dúi vào tay Mây một phong bì: {n} xu, kèm mảnh giấy \"Em cảm ơn chị.\"",
+  "story.auto": "Tự chạy",
+  "story.log": "Nhật ký",
+  "story.open": "Mở đầu",
+  "story.close": "Cuối tháng"
 }

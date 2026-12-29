@@ -95,6 +95,15 @@ class AudioEngine {
     s.stop(t + dur + 0.02);
   }
 
+  /** Soft voice blip for dialogue text (pitch per speaker). */
+  blip(freq: number): void {
+    if (!this.ctx) return;
+    const now = performance.now();
+    if (now - (this.throttle.get('blip') ?? 0) < 55) return;
+    this.throttle.set('blip', now);
+    this.tone(freq, 0.045, 'triangle', 0.06, freq * 1.08);
+  }
+
   play(name: string): void {
     if (!this.ctx) return;
     const now = performance.now();
